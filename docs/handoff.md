@@ -21,7 +21,7 @@ The fixture is deliberately domain-light so a payments team can inherit evidence
 - `compatibilityStatus`: `example-only-not-tested`
 - decision titles, evaluation baselines, portable graph patterns, and SHA-256-bound source evidence
 
-The projection preserves `handoff/example-engineering-evidence.json` as the richer producer truth. The depth-phase export SHA-256 is `4635e36e7ee576e592e99cb0f9899f6eb47b5c95cf6da01a943a35980c5c1b4a`; every listed evidence digest is validated by `tests/test_handoff.py`. `example-only-not-tested` means the source project validated the shape and source bytes locally; it does not claim that the payments owner accepted the exact export.
+The projection preserves `handoff/example-engineering-evidence.json` as the richer producer truth. The current export SHA-256 is `c487d5c8b0daedd4d1a0352369a2f4db60f0945f73c17990be00fc76763b8a44`; every listed evidence digest is validated by `tests/test_handoff.py`. `example-only-not-tested` means the source project validated the shape and source bytes locally; it does not claim that the payments owner accepted the exact export.
 
 ## Consumer behavior
 

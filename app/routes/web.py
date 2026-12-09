@@ -13,7 +13,6 @@ from app.auth import (
     require_permission,
     verify_csrf,
 )
-from app.config import TRAINING_DIR
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
 from app.routes.context import page_context
@@ -38,7 +37,7 @@ def welcome(request: Request):
     if current_actor(request):
         return redirect("/")
     return templates(request).TemplateResponse(
-        request, "welcome.html", page_context(request, title="Choose a synthetic role")
+        request, "welcome.html", page_context(request, title="Choose a role")
     )
 
 
@@ -287,23 +286,6 @@ def decide_claim(
     except (DomainError, ValueError) as exc:
         return redirect(f"/claims/{claim_number}", error=str(exc))
     return redirect(f"/claims/{claim_number}", notice="Human decision recorded.")
-
-
-@router.get("/change-desk", response_class=HTMLResponse)
-def change_desk(request: Request):
-    require_permission(request, Permission.VIEW_CHANGE_DESK)
-    requests_data = json.loads((TRAINING_DIR / "change_requests.json").read_text())
-    threads = json.loads((TRAINING_DIR / "stakeholder_threads.json").read_text())
-    return templates(request).TemplateResponse(
-        request,
-        "change_desk.html",
-        page_context(
-            request,
-            title="Modernization change desk",
-            change_requests=requests_data["requests"],
-            stakeholder_threads=threads["threads"],
-        ),
-    )
 
 
 @router.get("/system", response_class=HTMLResponse)

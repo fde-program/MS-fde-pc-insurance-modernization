@@ -1,10 +1,10 @@
 # ADR 0003: Policies are a sequenced read-only mirror of Polaris
 
-Status: accepted (inherited; recorded retroactively for the fictional 2026-01 migration)
+Status: accepted (inherited; recorded retroactively for the 2026-01 migration)
 
 ## Context
 
-Juniper Vale's policy administration lives in the fictional Polaris system. The
+Juniper Vale's policy administration lives in the Polaris system. The
 Loss Desk never owned policy data; the AS400-era desk read nightly extracts,
 and the 2026 rewrite kept that boundary instead of building a live integration
 the carrier could not operate. Extracts arrive as pipe-delimited files with
@@ -31,6 +31,6 @@ Keep policies as a read-only mirror fed by sequenced extract files
 The mirror can be stale, and the System evidence page must say so. Open claims
 survive policy cancellation by design, which confuses anyone who expects the
 policy row to be authoritative. Quarantined rows need a human workflow nobody
-has built. Any learner extraction of policy or intake services inherits the
+has built. Any extraction of policy or intake services inherits the
 sequence, idempotency, and freeze-at-FNOL rules; deleting the mirror or
 re-reading live coverage silently breaks decided-claim reproducibility.

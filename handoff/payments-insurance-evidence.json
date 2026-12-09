@@ -46,7 +46,7 @@
     },
     {
       "name": "Scoped keyword retrieval",
-      "metric": "Exact-term retrieval stays inside the requested synthetic record scope",
+      "metric": "Exact-term retrieval stays inside the requested record scope",
       "fixture": "tests/test_modernization_baseline.py::test_keyword_retrieval_is_claim_scoped",
       "result": true,
       "limitations": "Keyword overlap is not semantic retrieval and intentionally misses the documented paraphrase case."
@@ -56,7 +56,7 @@
       "metric": "A direct forbidden mutation is rejected independently of interface visibility",
       "fixture": "tests/test_security.py::test_server_rejects_forbidden_mutation_even_when_called_directly",
       "result": true,
-      "limitations": "The local role picker is a synthetic teaching boundary, not production identity."
+      "limitations": "The local role picker is not production identity."
     },
     {
       "name": "FNOL v1 compatibility",
@@ -71,13 +71,6 @@
       "fixture": "tests/test_outbox.py",
       "result": true,
       "limitations": "The ledger file is a deterministic local sink, not Kafka or a payments network."
-    },
-    {
-      "name": "Contained depth browser acceptance",
-      "metric": "Claim/system responsiveness, legacy state, keyboard, reduced-motion, no-JavaScript, permission, and native-zoom checks",
-      "fixture": "docs/validation/browser-matrix.md",
-      "result": "passed in source project",
-      "limitations": "The consumer must rerun its own checks; this is not payments-project acceptance evidence."
     }
   ],
   "graphPatterns": [
@@ -136,58 +129,53 @@
   "evidenceFiles": [
     {
       "path": "handoff/example-engineering-evidence.json",
-      "sha256": "31aa920609a165efa5d0ae340f1abc800f8a64f3dde5b78c9eb0edb253f78b37",
+      "sha256": "b9712b2e4fac8c0f4865fc493e0e815e286ba41318fb8a451a12a86c89249136",
       "description": "Producer-owned engineering-evidence/v1 manifest with all five accepted local architecture decisions."
     },
     {
       "path": "docs/adr/0001-modular-monolith.md",
-      "sha256": "f726ac390900e3e567d9a2e43ec10626d76a16c8e16156841ce6dc0616716219",
+      "sha256": "64ab0eb2d176a7a15252a49b80e52fcb57bc16980a837511b42d3bfa6e28594a",
       "description": "Source decision for the modular application boundary."
     },
     {
       "path": "docs/adr/0002-human-authority.md",
-      "sha256": "b350b85b6a54ea86ecee051dc5a2784f86a8d2960ad29fdef3624a55ac7cbbf5",
+      "sha256": "6915aee89c813dcdda76003727fe92c0ae112b3289dddaee9a37bb3185c8447d",
       "description": "Source decision for human and server authority."
     },
     {
       "path": "docs/adr/0003-polaris-policy-mirror.md",
-      "sha256": "172e4b5097e93ab338465302fe82ebe7679b5447f200d8bb5748dba884d75d00",
+      "sha256": "c0ac4d116f64561b54f26e917b03984c18774ddec65bcbf6ed3039463d126736",
       "description": "Source decision for sequenced mirror compatibility and quarantine behavior."
     },
     {
       "path": "docs/adr/0004-fnol-v1-compatibility.md",
-      "sha256": "f18a0ea275a8b5cccbd5e014a7438b4bbb331a4119f46428f872a72a7b55fe22",
+      "sha256": "e471690e8c228a3ff9a0b394246e366ec4dd242eb7bea99e8752b722de9404a0",
       "description": "Source decision for the pinned FNOL v1 wire and idempotency contract."
     },
     {
       "path": "docs/adr/0005-transactional-payment-outbox.md",
-      "sha256": "5a62daa761c3d7c4a8e54de74cda118b8bea352324d6b0434ff4ace554abbeb9",
+      "sha256": "f1db3ef0c76a893367fda84db05578dd9d33b1252dfb94b8d45e19773630aa52",
       "description": "Source decision for transactional enqueue and at-least-once dispatch."
     },
     {
       "path": "tests/test_modernization_baseline.py",
-      "sha256": "9d638659b3c7631a42f0543c2fea3009d666940806a78a289fd64e6a0ea6fc96",
+      "sha256": "eda20fbb1ae31111278f1884ddeea0c4e65d1ae63727f23c7fae090874851071",
       "description": "Executable evidence for fallback, retrieval, and relationship-export boundaries."
     },
     {
       "path": "tests/test_security.py",
-      "sha256": "26ac97384a9fc2e343df0e4779d18747c700e00c19e2358dbddb13fe42540c0b",
+      "sha256": "21c2db23d6bcef2ae5a939af6aaa997afe0ea3d9cab819efce00b0a141581a10",
       "description": "Executable evidence for permission, CSRF, escaping, and response controls."
     },
     {
       "path": "tests/test_fnol_v1.py",
-      "sha256": "b7fcc3f2fb925c2e19f49d9fcd949b94002a8848272c2285749b996474becc34",
+      "sha256": "7d4b91dc3426a7290e851baa413e3aa1982a5f2c9f0a94db57368b6d7df4cbd6",
       "description": "Executable evidence for signature, golden response, retry, and payload-drift behavior."
     },
     {
       "path": "tests/test_outbox.py",
-      "sha256": "d8f7d9473e1bbca2dde0b9491927de045103a2ffa8a35a45d8debebc0045f8c1",
+      "sha256": "804803bcb3044a1760e5b85e24a1e0fd1d8292b2dfaabb5abec10a9165754452",
       "description": "Executable evidence for transactional enqueue, failure, restart, and duplicate-delivery pressure."
-    },
-    {
-      "path": "docs/validation/browser-matrix.md",
-      "sha256": "0bd839c6bc1a96df17f2bb7c90ef8dec014298e2ccba727f4a6b556daedda452",
-      "description": "Contained depth-phase source-project browser evidence and its explicit scope."
     }
   ]
 }

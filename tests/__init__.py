@@ -1,1 +1,1 @@
-"""Executable tests for the synthetic local starter."""
+"""Loss Desk test suite."""

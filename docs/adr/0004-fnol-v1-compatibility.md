@@ -1,6 +1,6 @@
 # ADR 0004: The FNOL bridge v1 wire contract is frozen
 
-Status: accepted (inherited; the fictional partner bridge shipped in 2019)
+Status: accepted (inherited; the partner bridge shipped in 2019)
 
 ## Context
 
@@ -28,7 +28,7 @@ Serve the old contract unchanged at `POST /api/v1/fnol`
 
 Intake carries two permanent dialects: ISO dates inside, MMDDYYYY on the v1
 wire. Any extraction of intake into its own service must keep the golden tests
-green or coordinate a partner migration that does not exist in this fictional
-world. The drift conflict is deliberately unresolved: the recorded second call
+green or coordinate a partner migration that has not been
+planned. The drift conflict is deliberately unresolved: the recorded second call
 for `RB-7731` reports worse damage than the accepted claim, and deciding who
-sees that is learner work (JVM-404).
+sees that is open (JVM-404).

@@ -69,8 +69,8 @@
     <div class="field-grid">
       <div class="field"><label for="evidence-title-input">Evidence title</label><input id="evidence-title-input" name="title" required placeholder="Repair estimate"></div>
       <div class="field"><label for="category">Category</label><select id="category" name="category" required><option value="estimate">Estimate</option><option value="statement">Statement</option><option value="photo_note">Photo note</option><option value="report">Report</option></select></div>
-      <div class="field field--wide"><label for="source">Synthetic source</label><input id="source" name="source" required placeholder="Policyholder portal simulation"><small>Name the simulated origin, not a real person or provider.</small></div>
-      <div class="field field--wide"><label for="evidence-body">Evidence text</label><textarea id="evidence-body" name="body" rows="5" minlength="20" required placeholder="Enter synthetic evidence text only."></textarea><small>Rendered as escaped text. Do not paste real customer or production data.</small></div>
+      <div class="field field--wide"><label for="source">Source</label><input id="source" name="source" required placeholder="Policyholder portal"><small>Where this evidence came from, such as a portal upload, an adjuster visit or a repair shop.</small></div>
+      <div class="field field--wide"><label for="evidence-body">Evidence text</label><textarea id="evidence-body" name="body" rows="5" minlength="20" required placeholder="Enter the evidence text."></textarea><small>Rendered as escaped text. Do not paste real customer or production data.</small></div>
     </div>
     <button type="submit" class="button button--primary">Append evidence record</button>
   </form>
@@ -92,7 +92,7 @@
       {% endif %}
     </article>
   {% else %}
-    <div class="empty-state"><strong>No evidence has been recorded.</strong><span>Add a synthetic statement or estimate to begin review.</span></div>
+    <div class="empty-state"><strong>No evidence has been recorded.</strong><span>Add a statement or estimate to begin review.</span></div>
   {% endfor %}
   </div>
 </section>

@@ -32,7 +32,7 @@ def test_documented_paraphrase_limitation_remains_visible(client, app):
     assert hits == []
 
 
-def test_relationship_export_contains_only_synthetic_record_kinds(client):
+def test_relationship_export_contains_only_known_record_kinds(client):
     from tests.conftest import choose_role
 
     choose_role(client, "theo.martin")

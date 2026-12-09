@@ -3,13 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Synthetic local policy, claim, and evidence operations for Juniper Vale Mutual.">
+  <meta name="description" content="Policy, claim, and evidence operations for Juniper Vale Mutual.">
   <title>{{ title }} | Juniper Vale Mutual Loss Desk</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}">
   <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
 </head>
 <body>
-  <!-- THESIS: a surveyor's field book for traceable insurance evidence, not a generic KPI dashboard. OWN-WORLD: cool paper, juniper ink, safety-orange signal, survey rules. STORY: queue to coverage to evidence to authorized action. FIRST VIEWPORT: work rail and open ledger. FORM: operate candidate 4, seed 315005ef. FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {% if current_actor %}
   <div class="app-shell">
@@ -22,17 +21,10 @@
         <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Open work</a>
         <a href="/policies" {% if request.url.path.startswith('/policies') %}aria-current="page"{% endif %}>Policies</a>
         <a href="/claims" {% if request.url.path.startswith('/claims') %}aria-current="page"{% endif %}>Claims</a>
-        {% if 'view_change_desk' in permissions %}
-        <a href="/change-desk" {% if request.url.path == '/change-desk' %}aria-current="page"{% endif %}>Change desk</a>
-        {% endif %}
         {% if 'view_system' in permissions %}
         <a href="/system" {% if request.url.path == '/system' %}aria-current="page"{% endif %}>System evidence</a>
         {% endif %}
       </nav>
-      <div class="rail-note">
-        <span>Synthetic local workspace</span>
-        <p>No customer, cloud, model, or email connection.</p>
-      </div>
     </aside>
     <div class="work-area">
       <header class="context-bar">
@@ -60,9 +52,6 @@
           </div>
         </details>
       </header>
-      <div class="synthetic-strip" role="note">
-        <strong>Fictional training system.</strong> Every person, policy, claim, document, and event is synthetic.
-      </div>
       <main id="main-content" class="page-frame" tabindex="-1">
         {% if notice %}<div class="notice notice--success" role="status">{{ notice }}</div>{% endif %}
         {% if error %}<div class="notice notice--error" role="alert">{{ error }}</div>{% endif %}

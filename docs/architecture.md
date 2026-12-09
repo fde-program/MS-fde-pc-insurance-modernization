@@ -10,7 +10,7 @@ Browser                         Legacy FNOL bridge v1 (pinned wire contract)
      -> authorization and CSRF       -> submissionId dedupe / drift conflict
      -> claim/evidence services  <---'
      -> repositories
-     -> SQLite synthetic state
+     -> SQLite state
           ^                             v (same decision transaction)
 Polaris extract files             payment_instructions outbox
   -> scripts.mirror_import         -> scripts.dispatch_outbox
@@ -26,21 +26,21 @@ Modernization seams
 
 ## Why this stack
 
-- The Weeks 1–5 curriculum is Python-heavy.
+- The team and its tooling are Python-first.
 - Server rendering keeps the first-day journey usable without JavaScript or a Node build.
 - FastAPI exposes clear request, service, authorization, and JSON seams.
 - SQLite makes reset and inspection deterministic with no Docker requirement.
-- A single deployment unit makes ownership and inherited coupling visible before learners choose where a seam deserves extraction.
+- A single deployment unit makes ownership and inherited coupling visible before anyone decides where a seam deserves extraction.
 
 ## Honest limits
 
-SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The keyword retriever is not Chroma or semantic retrieval. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The stakeholder thread is not email. The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application has no production identity provider, network integration, hosted telemetry backend, cloud resources, or external document store.
+SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The keyword retriever is not Chroma or semantic retrieval. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application has no production identity provider, network integration, hosted telemetry backend, cloud resources, or external document store.
 
 ## Inherited constraints
 
 These are executable, not narrative; each has tests and a reproducible pressure (see `docs/operations.md`).
 
-- Policy data is a read-only mirror of the fictional Polaris system, fed by sequenced pipe-delimited extracts. Stale or gapped files are rejected whole, malformed rows are quarantined, and re-applying a recorded file is an idempotent no-op (ADR 0003).
+- Policy data is a read-only mirror of the Polaris policy-administration system, fed by sequenced pipe-delimited extracts. Stale or gapped files are rejected whole, malformed rows are quarantined, and re-applying a recorded file is an idempotent no-op (ADR 0003).
 - Claim creation freezes the policy coverage JSON at the loss date. Later mirror changes, including cancellation, affect only new intake.
 - Coverage snapshots exist in two permanent generations: pre-migration `schemaVersion: 1` (cents, mainframe codes, and the `lim: 0` unmigrated sentinel) and current `schema_version: 2`. `app/legacy/coverage.py` is the only reader.
 - Partners submit first notice through the frozen 2019 v1 wire contract: MMDDYYYY dates, cause codes, `X-Bridge-Key`, pinned acknowledgements, idempotent `submissionId` dedupe, and audited payload-drift conflicts (ADR 0004).
@@ -63,8 +63,8 @@ These are executable, not narrative; each has tests and a reproducible pressure 
 | Legacy integrations | `app/legacy/` | snapshot generations, Polaris extract import, v1 bridge contract |
 | Payment outbox | `app/services/outbox.py`, `scripts/dispatch_outbox.py` | transactional enqueue and at-least-once local dispatch |
 | Persistence | `app/db.py`, `app/repositories.py`, `app/seed.py` | schema, deterministic fixtures, query shape |
-| Curriculum seams | `app/modernization/` | deterministic baseline interfaces and planned extension points |
-| Scenario content | `training/`, `fixtures/` | unsolved requests, delayed messages, eval cases, recorded extracts and surge traffic |
+| Modernization seams | `app/modernization/` | deterministic baseline interfaces and planned extension points |
+| Fixtures | `fixtures/`, `training/evaluation/` | recorded extracts, surge traffic, policy documents, retrieval evaluation cases |
 
 ## Request trace
 

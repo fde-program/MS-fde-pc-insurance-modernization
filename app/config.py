@@ -10,10 +10,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_path: Path = PROJECT_ROOT / ".local" / "loss-desk.db"
-    session_secret: str = "local-synthetic-session-secret"  # noqa: S105
-    environment_name: str = "synthetic-local"
+    session_secret: str = "local-dev-session-secret"  # noqa: S105
+    environment_name: str = "local"
     seed_on_start: bool = True
-    bridge_key: str = "local-synthetic-bridge-key"
+    bridge_key: str = "local-dev-bridge-key"
     outbox_ledger_path: Path = PROJECT_ROOT / ".local" / "outbox-dispatch.log"
 
     @classmethod
@@ -23,10 +23,10 @@ class Settings:
         )
         return cls(
             database_path=database_path,
-            session_secret=os.getenv("LOSS_DESK_SESSION_SECRET", "local-synthetic-session-secret"),
-            environment_name=os.getenv("LOSS_DESK_ENV", "synthetic-local"),
+            session_secret=os.getenv("LOSS_DESK_SESSION_SECRET", "local-dev-session-secret"),
+            environment_name=os.getenv("LOSS_DESK_ENV", "local"),
             seed_on_start=os.getenv("LOSS_DESK_SEED", "1") != "0",
-            bridge_key=os.getenv("LOSS_DESK_BRIDGE_KEY", "local-synthetic-bridge-key"),
+            bridge_key=os.getenv("LOSS_DESK_BRIDGE_KEY", "local-dev-bridge-key"),
             outbox_ledger_path=Path(
                 os.getenv(
                     "LOSS_DESK_OUTBOX_LEDGER",
@@ -38,5 +38,4 @@ class Settings:
 
 TEMPLATES_DIR = PROJECT_ROOT / "app" / "templates"
 STATIC_DIR = PROJECT_ROOT / "app" / "static"
-TRAINING_DIR = PROJECT_ROOT / "training"
 FIXTURES_DIR = PROJECT_ROOT / "fixtures"

@@ -7,14 +7,14 @@
       <strong>Loss Desk</strong>
     </a>
     <h1>Choose the work you need to see.</h1>
-    <p>This local role simulator demonstrates server-enforced boundaries. It is not production authentication.</p>
+    <p>This local role picker is for development and shows the server-enforced role boundaries. It is not production authentication.</p>
     <div class="local-proof">
       <strong>Local by construction</strong>
       <span>SQLite data, same-origin assets, deterministic adapters, no external sends.</span>
     </div>
   </div>
   <div class="role-ledger" aria-labelledby="role-ledger-title">
-    <h2 id="role-ledger-title">Synthetic roles</h2>
+    <h2 id="role-ledger-title">Roles</h2>
     {% for actor in actors %}
     <form action="/session" method="post" class="role-entry">
       <input type="hidden" name="actor_id" value="{{ actor.id }}">

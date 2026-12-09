@@ -1,7 +1,7 @@
 [project]
 name = "juniper-vale-loss-desk"
 version = "0.1.0"
-description = "Synthetic local P&C policy, claim, and evidence brownfield for Weeks 1-5"
+description = "Juniper Vale Mutual Loss Desk: policy, claim, and evidence operations"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -24,7 +24,6 @@ testpaths = ["tests"]
 addopts = "-q"
 
 [tool.ruff]
-exclude = [".archify", ".ua"]
 line-length = 100
 target-version = "py312"
 

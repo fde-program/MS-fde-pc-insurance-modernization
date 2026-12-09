@@ -6,8 +6,8 @@ is written in the same transaction as the human decision, and a local
 dispatcher delivers it at-least-once to a ledger file. Delivery can be
 interrupted between the ledger append and the status update, so the consumer
 contract (``payment-instruction/v1``) requires idempotent handling keyed on
-``instructionId``. The ledger file stands in for a broker; it is not Kafka and
-event streaming remains Week 6 learner work.
+``instructionId``. The ledger file stands in for a broker; no event streaming is
+wired in yet.
 """
 
 from __future__ import annotations

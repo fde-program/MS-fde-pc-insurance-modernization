@@ -37,7 +37,7 @@ def test_csrf_is_required_for_mutations(client):
 def test_untrusted_evidence_is_escaped_in_html(client, app):
     choose_role(client, "maya.chen")
     page = client.get("/claims/JVM-CL-260014")
-    body = "Synthetic <script>window.evil = true</script> evidence body with enough text."
+    body = "Statement <script>window.evil = true</script> evidence body with enough text."
     created = client.post(
         "/claims/JVM-CL-260014/evidence",
         data={
@@ -65,7 +65,6 @@ def test_security_headers_and_same_origin_assets(client):
     assert response.status_code == 200
     assert "connect-src 'self'" in response.headers["content-security-policy"]
     assert response.headers["x-frame-options"] == "DENY"
-    assert response.headers["x-loss-desk-data"] == "synthetic-local-only"
     assert "https://" not in response.text
     assert "http://" not in response.text.replace("http://testserver", "")
 

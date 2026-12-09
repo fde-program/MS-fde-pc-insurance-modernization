@@ -4,9 +4,9 @@
 
 1. Confirm `python3 --version` is 3.12 or newer and `uv --version` works.
 2. Run `uv sync --locked --group dev` from the repository root.
-3. Reset synthetic state with `uv run python -m scripts.reset_db`.
+3. Reset local data with `uv run python -m scripts.reset_db`.
 4. Start on the documented loopback listener: `uv run python run.py`.
-5. Confirm identity before browsing: `curl -s http://127.0.0.1:8765/api/health` must report `juniper-vale-loss-desk`, `synthetic-local`, and `synthetic`.
+5. Confirm identity before browsing: `curl -s http://127.0.0.1:8765/api/health` must report `"status":"ok"` and `juniper-vale-loss-desk`.
 
 ## A form returns 403
 
@@ -28,14 +28,13 @@ The dispatcher was interrupted between the ledger append and the status update (
 
 The same `submissionId` was already accepted with different content. The original claim stands; the conflict is audited as `fnol_v1.conflict`. Do not change the acknowledgement shape to "fix" this: the wire contract is frozen (ADR 0004) and pinned by `tests/test_fnol_v1.py`.
 
-## A learner request changed code shape
+## A change altered code shape
 
 - Run tests and lint.
-- Refresh `.ua/knowledge-graph.json` with `UNDERSTAND_NO_WORKTREE_REDIRECT=1` and keep auto-update disabled.
-- Regenerate or update affected Archify candidates and HTML.
-- Run the documentation drift tests.
+- Run `uv run python -m scripts.check_docs`.
+- Update `docs/repository-map.md` if files moved.
 - Update the ADR or the limit in `docs/architecture.md` that explains the change.
 
 ## Ownership
 
-Use `docs/architecture.md` for code ownership, `docs/roles-and-security.md` for authority, and the honest limits in `docs/architecture.md` before changing a seam. New learners should start with `docs/UA_ONBOARDING.md`.
+Use `docs/architecture.md` for code ownership, `docs/roles-and-security.md` for authority, and the honest limits in `docs/architecture.md` before changing a seam. New contributors should start with `README.md`, then `docs/architecture.md`.

@@ -50,7 +50,7 @@ class ToolSpec:
 
 
 class WorkflowCheckpointStore(Protocol):
-    """Week 4 seam. The starter intentionally supplies no orchestration runtime."""
+    """Checkpoint store for long-running claim workflows; no orchestration runtime is wired in."""
 
     def save(self, run_id: str, state: dict[str, Any]) -> None: ...
 
