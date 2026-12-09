@@ -1,74 +1,51 @@
-﻿# Week 1 - Tickets
+# Week 1 tickets
 
-## T-01: Review the Existing System
+Each ticket lists the user stories it serves (see `docs/week-01-user-stories.md`). Every ticket adds its own tests. All tickets are required for Week 1, including live Bedrock. Done = `ruff check`, `ruff format --check`, `pytest` and `scripts.check_docs` pass, on `feature/week-01`.
 
-- Review the current summary logic and ModelGateway.
+## T1. Facts builder (US-1, 2, 3)
 
-- Inspect claim, evidence, and policy data.
+- New module in `app/modernization/` that reads the claim, its evidence and frozen snapshot through a narrow query. It does not use `get_claim` (findings 9, 12).
+- Coverage through `coverage_view`, with unmigrated lines carrying no number.
+- Evidence inventory with `#EV-…` links, verified counts and checksum state.
+- Gap flags per spec D10; divergence compared on normalized views.
+- Tests:
+  - The 5-claim matrix.
+  - After editing the live policy row, frozen coverage values are unchanged; the divergence warning may change.
 
-- Identify limitations and risks in the inherited system.
+## T2. Model input and output guards (US-3, 4)
 
-## T-02: Prepare Claim Context
+- Build the allow-listed input from T1 facts (spec D4). Location is excluded. Scrub every free-text field sent: claim summary, evidence title, source and body.
+- Output validator (spec D5), including conflict statements that must cite at least two evidence IDs.
+- Tests:
+  - A seeded holder name, address and several `AS400-…` variants placed in every free-text field sent are absent from the captured request.
+  - A test asserts the exact set of fields sent, so a new field cannot be added silently; location is not among them.
+  - Unknown ID, invented amount, any figure for the 250902 dwelling or deductible, and recommendation language are each rejected.
 
-Related stories: US-01, US-02, US-03, US-04
+## T3. Bedrock gateway, fallback and logging (US-4, 5)
 
-- Collect relevant claim details, evidence notes,
+- Bedrock gateway implementing the existing `ModelGateway` (D2, D3); add boto3 and regenerate the lockfile. Config from environment variables only.
+- Fallback renders the facts with a "narrative and conflict check not run" notice. It does not use the clipping gateway (finding 10).
+- Allow-listed logging only (D9).
+- Tests: a fake gateway; a patched boto3 client that fails if constructed; suite passes with `AWS_*` unset; captured logs contain only allowed metadata.
 
-&#x20; and frozen policy coverage.
+## T4. Brief UI (US-1 to 5)
 
-- Exclude policyholder details and AS400 references.
+- "Claim brief" section on claim detail under the header, titled "Frozen coverage limits and deductibles" with the D12 wording; links to existing evidence anchors.
+- CSRF-protected POST that generates the narrative on demand; it checks `view_claim` on the server and writes nothing.
+- Reword the "Automation may advise later" line (finding 17).
+- Tests: row counts of claims, evidence, events, audit and outbox are unchanged; a role without `view_claim` is refused on a direct call; existing page tests still pass.
 
-- Preserve missing values and evidence references.
+## T5. Conflict case test (US-2)
 
-## T-03: Integrate Amazon Bedrock
+- In a test database only (the seed is not changed), append two statements to JVM-CL-260014 that disagree, using the existing evidence service.
+- Tests: a fake narrative naming both IDs and what differs is accepted and shown; a narrative asserting a conflict citing fewer than two IDs is rejected; fallback shows "conflict check not run".
 
-Related stories: US-01, US-02, US-03, US-04
+## T6. Minimal docs and live Bedrock check (US-5)
 
-- Connect Bedrock through the existing ModelGateway.
+- Update only the lines made false: `docs/architecture.md:37`, `docs/roles-and-security.md:25,29`. Add the Bedrock environment variable names to the existing operations or README section that needs them. Write with LF endings.
+- A manual script, outside pytest, runs the 5 seeded claims plus the T5 conflict case against live Bedrock with environment credentials. It records pass/fail only, with no output or credentials committed.
+- Needs Q3 answered (model ID, region, credentials in environment variables).
 
-- Add instructions for grounded answers.
+## Order
 
-- Handle missing and conflicting information.
-
-- Prevent claim decision recommendations.
-
-- Retain the local rules provider.
-
-## T-04: Display AI Responses
-
-Related stories: US-01, US-02, US-03
-
-- Add a simple question and response section
-
-&#x20; to the claim details page.
-
-- Display supporting evidence links.
-
-- Keep the existing claims workflow unchanged.
-
-## T-05: Test and Validate
-
-Related stories: US-01, US-02, US-03, US-04
-
-- Test answers using modern and legacy claims.
-
-- Verify that JVM-CL-250902 has no invented
-
-&#x20; dwelling limit.
-
-- Check for unsupported facts, sensitive data,
-
-&#x20; and claim decision recommendations.
-
-- Verify that tests pass without model credentials.
-
-## T-06: Prepare Demo and Documentation
-
-- Prepare a demo using several seeded claims.
-
-- Document findings and limitations.
-
-- Update the spec, user stories, and tickets
-
-&#x20; based on client feedback.
-
+T1 → T2 → T3 → T4 → T5 → T6.
