@@ -25,7 +25,7 @@ from app.modernization.contracts import ModelGateway, ModelRequest, ModelResult
 logger = logging.getLogger("loss_desk.claim_brief")
 
 FEATURE = "claim_brief"
-PROMPT_VERSION = "claim-brief-v2"
+PROMPT_VERSION = "claim-brief-v3"
 MAX_OUTPUT_UNITS = 900
 
 QUESTIONS = (
@@ -61,14 +61,14 @@ statement saying there are none.
 8. "citations" is always a list of strings, for example ["E1"] or ["{COVERAGE_SOURCE}"].
 
 Reply with one JSON object only. Start with {{ and end with }}. No text before or after it \
-and no markdown. Example of the shape:
+and no markdown. Shape only: replace every <...> placeholder; the placeholders are not content.
 {{"answers": [\
-{{"question": "evidence", "statements": [{{"text": "E1 is a statement from the caller.", \
-"citations": ["E1"]}}]}}, \
-{{"question": "gaps", "statements": [{{"text": "E1 is not yet verified.", \
-"citations": ["E1"]}}]}}, \
-{{"question": "coverage", "statements": [{{"text": "The dwelling amount is not migrated.", \
-"citations": ["{COVERAGE_SOURCE}"]}}]}}], \
+{{"question": "evidence", "statements": [{{"text": "<one sentence>", \
+"citations": ["<source>"]}}]}}, \
+{{"question": "gaps", "statements": [{{"text": "<one sentence>", \
+"citations": ["<source>"]}}]}}, \
+{{"question": "coverage", "statements": [{{"text": "<one sentence>", \
+"citations": ["<source>"]}}]}}], \
 "conflicts": []}}"""
 
 SEP = r"[\s\-/‐-―]*"
