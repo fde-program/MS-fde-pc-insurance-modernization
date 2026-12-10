@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h |
 | Depends on | Client approval |
-| Status | Not started |
+| Status | Done (merged to `dev`) |
 | Client approval | Approved 2026-12-10 (email) |
 
 ## User story

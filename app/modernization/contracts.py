@@ -11,6 +11,8 @@ class ModelRequest:
     input_text: str
     max_output_units: int = 300
     metadata: dict[str, str] = field(default_factory=dict)
+    # System-level instructions, kept apart from the (untrusted) input text.
+    instructions: str = ""
 
 
 @dataclass(frozen=True, slots=True)
