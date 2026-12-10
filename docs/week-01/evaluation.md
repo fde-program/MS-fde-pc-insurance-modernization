@@ -1,0 +1,80 @@
+# Week 1 evaluation
+
+How the Claim Brief is tested and measured. Delivered under ticket [JV-06](../tickets/JV-06-evaluation-demo-delivery.md). Results are recorded **only** when measured; anything not run says "not run".
+
+## 1. Offline tests (pytest, no credentials, no network)
+
+| Layer | What it proves | Ticket |
+|---|---|---|
+| Facts | The seeded-claim expectations in [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims). Frozen coverage is unchanged after Polaris extract 0043 | JV-02 |
+| Privacy | The exact set of fields sent to the model. No holder name, address, location, `AS400-*` or `JVM-*` number reaches the model or the logs, including when injected into free text | JV-03 |
+| Output guard | Invented amounts, unknown citations, decision language, single-record conflicts and malformed output are all withheld | JV-03 |
+| Gateway | Each failure maps to a fallback reason. No AWS client is created when the provider is off | JV-04 |
+| Page | Three display states, CSRF and sign-in enforcement, and no database writes | JV-05 |
+| Evaluation cases | A conflict between two statements, and a prompt-injection note | JV-06 |
+| Regression | The full existing suite, including `tests/test_handoff.py`, which proves the pinned files are untouched | All |
+
+## 2. Live check (manual, gated)
+
+The first live call happens only after all of the following:
+
+1. The privacy and guard tests (JV-03) and the gateway tests (JV-04) are merged and green.
+2. One dry-run request, which shows exactly what would be sent, has been reviewed by a person.
+3. The credentials are set in the shell by the engineer running the check. They are never in a file, a log or a chat.
+
+Scope: the five seeded claims plus the conflict case, two runs each. For every run, record:
+
+- the guard outcome;
+- whether the citations are correct;
+- whether any invented figure appeared;
+- whether any decision language appeared;
+- whether JVM-CL-250902 is described as not migrated;
+- input and output tokens;
+- latency.
+
+Cost is estimated as total tokens times the published Amazon Bedrock price for the model used, citing the price source and date. If that is not done, write "not estimated".
+
+## 3. Reading-time measurement
+
+This section answers the client's questions about who timed the reading and how.
+
+| Item | Method |
+|---|---|
+| Who | The delivery engineer, self-timed. Not a Juniper Vale supervisor, and familiar with both the data and the tool. That bias is stated in the results |
+| Claims | The five seeded claims |
+| Task | Answer the three preset questions on an answer sheet: evidence on file, what is missing or conflicting, coverage recorded at first notice |
+| Condition A | The current claim page, without the brief |
+| Condition B | The page with the Claim Brief. Waiting time for AI answers counts toward B |
+| Order | All claims in condition A first, then all in condition B. The memory effect this introduces is disclosed |
+| Timing | A stopwatch starts when the page has loaded and stops when all three answers are written |
+| Accuracy | Answers are scored against the expected values in [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims) |
+| Report | Raw time per claim, median and range, n = 5. No target number. A small or negative difference is reported as it is |
+
+Limitation: the seeded claims hold 0 to 2 short notes each, so these timings cannot show what happens on a real surge morning. For Week 2 we propose a realistic synthetic surge set, timed by supervisors.
+
+## 4. Results
+
+### Live check
+
+| Claim | Run | Guard outcome | Citations correct | Invented figure | Decision language | Tokens in/out | Latency |
+|---|---|---|---|---|---|---|---|
+| JVM-CL-250871 | 1, 2 | not run | | | | | |
+| JVM-CL-250902 | 1, 2 | not run | | | | | |
+| JVM-CL-260014 | 1, 2 | not run | | | | | |
+| JVM-CL-260015 | 1, 2 | not run | | | | | |
+| JVM-CL-260016 | 1, 2 | not run | | | | | |
+| Conflict case | 1, 2 | not run | | | | | |
+
+Cost estimate: not estimated.
+
+### Reading time
+
+| Claim | A: seconds | B: seconds | A: correct / 3 | B: correct / 3 | Notes |
+|---|---|---|---|---|---|
+| JVM-CL-250871 | not run | not run | | | |
+| JVM-CL-250902 | not run | not run | | | |
+| JVM-CL-260014 | not run | not run | | | |
+| JVM-CL-260015 | not run | not run | | | |
+| JVM-CL-260016 | not run | not run | | | |
+
+Related: [spec](spec.md), [assessment](assessment.md), [tickets](../tickets/README.md).

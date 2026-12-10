@@ -11,6 +11,7 @@
         "Read(.env)",
         "Read(.env.*)",
         "Read(!.env.example)",
+        "Read(~/.aws/**)",
         "Edit(.env)",
         "Edit(.env.*)"
       ],
