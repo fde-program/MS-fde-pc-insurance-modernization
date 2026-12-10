@@ -47,8 +47,8 @@ def denied(app):
     return build_model_input(app.state.repositories.get_claim("JVM-CL-250902"))
 
 
-def test_prompt_version_is_v3():
-    assert PROMPT_VERSION == "claim-brief-v3"
+def test_prompt_version_is_v2():
+    assert PROMPT_VERSION == "claim-brief-v2"
 
 
 @pytest.mark.parametrize(
@@ -67,32 +67,12 @@ def test_prompt_v2_states_the_format_rules(rule_text):
     assert rule_text in INSTRUCTIONS
 
 
-def skeleton() -> str:
-    return INSTRUCTIONS.split("the placeholders are not content.\n", 1)[1]
-
-
-def test_prompt_skeleton_is_valid_json_with_the_expected_shape():
-    data = json.loads(skeleton())
+def test_prompt_example_is_valid_json_and_passes_its_own_shape():
+    example = INSTRUCTIONS.split("Example of the shape:\n", 1)[1]
+    data = json.loads(example)
     assert [a["question"] for a in data["answers"]] == ["evidence", "gaps", "coverage"]
+    assert data["conflicts"] == []
     assert all(s["citations"] for a in data["answers"] for s in a["statements"])
-    assert data["conflicts"] == []  # an example conflict could invite invented ones
-
-
-def test_prompt_skeleton_carries_no_claim_wording():
-    data = json.loads(skeleton())
-    texts = [s["text"] for a in data["answers"] for s in a["statements"]]
-    citations = {c for a in data["answers"] for s in a["statements"] for c in s["citations"]}
-    assert set(texts) == {"<one sentence>"}
-    assert citations == {"<source>"}
-    lowered = skeleton().lower()
-    for word in ("migrated", "verified", "statement from", "dwelling", "deductible", "e1"):
-        assert word not in lowered
-
-
-def test_a_copied_skeleton_is_withheld(denied):
-    result = check_response(skeleton(), denied)
-    assert not result.accepted
-    assert result.rule == "unknown_citation"
 
 
 def test_prompt_keeps_the_safety_rules():

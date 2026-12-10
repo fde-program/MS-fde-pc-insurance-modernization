@@ -77,7 +77,46 @@ Baseline (live run 1, 2026-12-10, run by the delivery engineer): model `us.amazo
 | Conflict case | 1 | accepted | 856/595 | 2216 |
 | Conflict case | 2 | accepted | 856/446 | 2282 |
 
-Total tokens in/out: 7,868/3,260. Human review of the accepted runs (citations correct, invented figure, decision language): pending.
+Total tokens in/out: 7,868/3,260.
+
+Live run 2 (2026-12-10, run by the delivery engineer): same model, prompt `claim-brief-v2` (clearer format and citation rules, plus a worked example). 7 of 12 responses passed the output guard. This is the prompt in use.
+
+| Case | Run | Guard outcome | Tokens in/out | Latency (ms) |
+|---|---|---|---|---|
+| JVM-CL-250871 | 1 | withheld: invalid_json | 848/312 | 5105 |
+| JVM-CL-250871 | 2 | accepted | 848/303 | 1703 |
+| JVM-CL-250902 | 1 | withheld: invalid_json | 752/201 | 1496 |
+| JVM-CL-250902 | 2 | accepted | 752/280 | 1656 |
+| JVM-CL-260014 | 1 | withheld: invalid_json | 870/349 | 1964 |
+| JVM-CL-260014 | 2 | withheld: invalid_json | 870/351 | 2403 |
+| JVM-CL-260015 | 1 | accepted | 754/266 | 1454 |
+| JVM-CL-260015 | 2 | accepted | 754/234 | 1512 |
+| JVM-CL-260016 | 1 | accepted | 704/269 | 1716 |
+| JVM-CL-260016 | 2 | accepted | 704/256 | 1449 |
+| Conflict case | 1 | withheld: schema (conflicts not a list of statements) | 1026/511 | 3141 |
+| Conflict case | 2 | accepted | 1026/483 | 2338 |
+
+Total tokens in/out: 9,908/3,815.
+
+Review of the seven accepted run 2 answers, checked against the request that was sent:
+
+- Citations: coverage statements cite COVERAGE and statements about something absent cite CLAIM.
+- Invented amounts: none. Every amount appears in the evidence or the frozen coverage.
+- Decision language: none. One borderline phrase on JVM-CL-250902 ("no evidence regarding the policy's coverage for water damage") leans toward a coverage question.
+- Not migrated: JVM-CL-250902 states the dwelling limit and deductible as not migrated. JVM-CL-250871 wrongly says its deductible is not migrated, although $1,500 was sent.
+- Conflicts: the accepted conflict-case answer described the E3/E4 disagreement under "gaps", left the conflicts list empty, and missed the E1/E3 timing conflict.
+
+Live run 3 tested prompt `claim-brief-v3`, which replaced the worked example with a placeholder skeleton. Only 2 of 12 responses passed, so v3 was reverted and v2 kept. Prompt tuning stopped there.
+
+Known limitations:
+
+- The guard checks form, citations, amounts, decision words and private values. It cannot tell whether a statement without a number is true: the false "not migrated" on JVM-CL-250871 passed it.
+- Conflict detection by the model is unreliable: conflicts were sometimes omitted, misplaced or partial.
+- Results vary between identical runs; with 2 runs per case these rates are indicative only.
+- Most withheld responses are format failures (`invalid_json`, `schema`). Raw replies are not stored, so their exact cause is not confirmed.
+- One model was tested (`us.amazon.nova-lite-v1:0`). The first call of a run took about 5 seconds; others took 1 to 3 seconds.
+- Human review of citation accuracy is still the reader's job: the brief links every statement to its source for that reason.
+
 
 Cost estimate: not estimated.
 
