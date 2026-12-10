@@ -272,6 +272,16 @@ html.js [data-disclosure-panel]:not(.is-open) { display: none; }
 .action-bench p { margin-top: var(--space-sm); color: var(--color-rail-muted); }
 .action-forms { display: grid; gap: var(--space-lg); }
 .action-forms form { display: grid; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-panel); background: var(--color-paper); color: var(--color-ink); }
+.claim-brief { display: grid; gap: var(--space-lg); margin-bottom: var(--space-2xl); padding: var(--space-xl) 0; border-top: 1px solid var(--color-ink); }
+.brief-heading p { margin-top: var(--space-2xs); color: var(--color-muted); }
+.brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-xl); }
+.brief-block h3 { margin-bottom: var(--space-sm); }
+.brief-evidence, .brief-flags { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.brief-evidence small { display: block; color: var(--color-muted); }
+.brief-flags li { padding: var(--space-xs) var(--space-sm); border-left: 0.25rem solid var(--color-warning); background: var(--color-warning-soft); }
+.brief-ai { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-panel); }
+.brief-ai--fallback { border: 1px dashed var(--color-muted); background: var(--color-paper-2); color: var(--color-ink-2); }
+.brief-ai--fallback small { display: block; margin-top: var(--space-2xs); color: var(--color-muted); }
 .permission-state { display: grid; gap: var(--space-2xs); margin-top: var(--space-2xl); padding: var(--space-lg); background: var(--color-info-soft); color: var(--color-ink); }
 .evidence-ledger { display: grid; border-top: 1px solid var(--color-ink); }
 .evidence-entry { padding: var(--space-xl) 0; border-bottom: 1px solid var(--color-rule); }
