@@ -122,12 +122,23 @@ Cost estimate: not estimated.
 
 ### Reading time
 
-| Claim | A: seconds | B: seconds | A: correct / 3 | B: correct / 3 | Notes |
-|---|---|---|---|---|---|
-| JVM-CL-250871 | not run | not run | | | |
-| JVM-CL-250902 | not run | not run | | | |
-| JVM-CL-260014 | not run | not run | | | |
-| JVM-CL-260015 | not run | not run | | | |
-| JVM-CL-260016 | not run | not run | | | |
+Session run 2026-12-10 by the delivery engineer (self-timed). Condition A: `main`, no brief. Condition B: feature branch with the brief and AI answers (prompt `claim-brief-v2`).
+
+| Claim | A: seconds (approx.) | B: AI response, seconds | B: AI outcome |
+|---|---|---|---|
+| JVM-CL-250871 | ~120 | 3 | withheld, `invalid_json` |
+| JVM-CL-250902 | ~90 | 4 | withheld, `invalid_json` |
+| JVM-CL-260014 | ~100 | 4 | withheld, `invalid_json` |
+| JVM-CL-260015 | ~60 | 4 | AI accepted |
+| JVM-CL-260016 | ~40 | 3.8 | AI accepted |
+
+Condition A: median ~90 s, range ~40 to ~120 s (n = 5, approximate stopwatch times).
+
+What this does and does not show:
+- B times are the AI response latency only, not the time to read and answer the three questions. A and B are therefore not comparable, and no reading-time improvement is claimed.
+- Answer accuracy was not scored for either condition, so the correct-answer columns are omitted.
+- In condition B, 3 of 5 AI responses were withheld as `invalid_json`; those claims showed recorded facts only. This adds to the format-failure limitation above.
+- Biases: one engineer timed themselves, knows the data and the tool, and ran condition A first.
+- A fair comparison needs B timed end to end (page loaded to third answer written), answers scored against [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims), and ideally supervisors as readers. Proposed for Week 2.
 
 Related: [spec](spec.md), [assessment](assessment.md), [tickets](../tickets/README.md).
