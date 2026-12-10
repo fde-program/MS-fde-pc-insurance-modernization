@@ -1,0 +1,1 @@
+{% if citation.evidence_number %}<a class="brief-ai__cite" href="#{{ citation.evidence_number }}"><code>{{ citation.evidence_number }}</code></a>{% elif citation.alias == "COVERAGE" %}<a class="brief-ai__cite" href="#brief-coverage">frozen coverage</a>{% else %}<a class="brief-ai__cite" href="#claim-record">claim record</a>{% endif %}
