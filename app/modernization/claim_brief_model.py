@@ -445,7 +445,8 @@ def generate_answers(
         outcome = BriefOutcome("fallback", reason=type(exc).__name__)
     else:
         if result.fallback_used:
-            outcome = BriefOutcome("fallback", reason="provider_fallback", result=result)
+            reason = result.fallback_reason or "provider_fallback"
+            outcome = BriefOutcome("fallback", reason=reason, result=result)
         else:
             guard = check_response(result.output_text, brief_input)
             state = "ai" if guard.accepted else "withheld"

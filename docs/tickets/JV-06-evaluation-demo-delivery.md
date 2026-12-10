@@ -6,7 +6,7 @@
 | Estimate | 3-4h of engineering, plus about 1h of reading-time measurement and 30 minutes of live check, both done by hand |
 | Depends on | JV-05 |
 | Status | Not started |
-| Client approval | Changes requested 2026-12-10 (email): describe how each claim is timed and who times it. Revised below; awaiting re-approval |
+| Client approval | Approved 2026-12-10 (email), after a requested revision to the reading-time method |
 
 ## User story
 

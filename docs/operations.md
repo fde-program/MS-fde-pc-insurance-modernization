@@ -73,3 +73,34 @@ See ADR 0005; the ledger file is a broker stand-in, not Kafka.
 `uv run python -m scripts.reset_db` recreates the database and clears the
 dispatch ledger. Fixtures under `fixtures/` are committed and never mutated by
 the scripts.
+
+## Claim Brief model provider (optional)
+
+The Claim Brief works without any model. By default
+`LOSS_DESK_MODEL_PROVIDER` is `none`, no AWS client is created, and the page
+shows recorded facts with the fallback notice. Tests never need these
+variables.
+
+To try Amazon Bedrock, set the variables in the PowerShell session that runs
+the app. [.env.example](../.env.example) lists the names; never commit values.
+
+```powershell
+$env:LOSS_DESK_MODEL_PROVIDER = "bedrock"
+$env:LOSS_DESK_BEDROCK_MODEL_ID = "<model or inference profile ID>"
+$env:AWS_REGION = "<region>"
+# Credentials: one of the two options below, typed or pasted only in this session.
+$env:AWS_BEARER_TOKEN_BEDROCK = "<Bedrock API key>"
+# or: $env:AWS_ACCESS_KEY_ID, $env:AWS_SECRET_ACCESS_KEY, $env:AWS_SESSION_TOKEN
+uv run python run.py
+```
+
+Credentials are read only by the standard AWS SDK chain; the app never stores
+or logs them. Close the session or run
+`Remove-Item Env:AWS_BEARER_TOKEN_BEDROCK` when finished.
+
+Limits: 5-second connect timeout, 20-second read timeout, one attempt. Any
+failure shows the fallback notice and logs one warning with a named reason:
+`not_configured`, `missing_credentials`, `connection_failure`, `timeout`,
+`throttled`, `access_denied`, `service_error`, `malformed_response` or
+`unexpected_error`. The log line never contains the error text, the prompt or
+the response.
