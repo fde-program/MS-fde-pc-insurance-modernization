@@ -1,6 +1,6 @@
 """Legacy FNOL partner bridge, wire version 1.
 
-The fictional roadside and agency partners still submit first notice of loss
+The roadside and agency partners still submit first notice of loss
 through the 2019 bridge contract: MMDDYYYY dates, Polaris loss-cause codes, a
 shared `X-Bridge-Key` header that predates the role cookie, and the pinned
 ``fnol-ack/v1`` acknowledgement shape. The bridge retries aggressively and can

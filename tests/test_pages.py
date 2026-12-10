@@ -14,11 +14,10 @@ def test_role_specific_navigation_and_permission_state(client):
     choose_role(client, "eli.brooks")
     adjuster_page = client.get("/claims/JVM-CL-260014")
     assert "Update claim state" in adjuster_page.text
-    assert "Change desk" not in adjuster_page.text
+    assert "System evidence" not in adjuster_page.text
 
     choose_role(client, "theo.martin")
     technical_page = client.get("/")
-    assert "Change desk" in technical_page.text
     assert "System evidence" in technical_page.text
 
 

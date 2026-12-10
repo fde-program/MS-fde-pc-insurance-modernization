@@ -15,7 +15,7 @@ def app(tmp_path):
     settings = Settings(
         database_path=tmp_path / "loss-desk-test.db",
         session_secret="test-only-secret",  # noqa: S106
-        environment_name="synthetic-test",
+        environment_name="test",
         seed_on_start=True,
     )
     seed_database(settings.database_path)

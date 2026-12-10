@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Juniper Vale Mutual Loss Desk",
-        description="Synthetic local property-and-casualty training application.",
+        description="Policy, claim, and evidence operations for Juniper Vale Mutual.",
         version="0.1.0",
         lifespan=lifespan,
         docs_url="/api/docs",
@@ -77,7 +77,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         for header, value in SECURITY_HEADERS.items():
             response.headers[header] = value
-        response.headers["X-Loss-Desk-Data"] = "synthetic-local-only"
         return response
 
     @app.exception_handler(HTTPException)

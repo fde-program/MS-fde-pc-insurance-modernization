@@ -1,6 +1,6 @@
 """Polaris policy-administration mirror import.
 
-Juniper Vale's policies live in the fictional Polaris policy administration
+Juniper Vale's policies live in the Polaris policy administration
 system. The Loss Desk owns only a nightly read-only mirror, fed by a
 pipe-delimited extract that still carries Polaris conventions: MMDDYYYY dates,
 ``LAST, FIRST`` uppercase names, single-letter status codes, and integer-cent

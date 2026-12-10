@@ -10,13 +10,13 @@
 | Verify or reject evidence | No | No | Yes | No |
 | Change claim state | No | Yes | No | No |
 | Approve or deny claim | No | Yes | No | No |
-| Read change desk and system evidence | No | No | No | Yes |
+| Read system evidence | No | No | No | Yes |
 
 The UI hides unavailable controls, but `app/auth.py` performs the decisive server check. Tests call forbidden endpoints directly to prove hidden controls are not the security boundary.
 
 ## Local session model
 
-The role switcher sets an HTTP-only, same-site cookie containing one committed synthetic actor ID. It is a teaching simulator, not authentication. It is safe only for the loopback local application with synthetic data. A production system would require real identity, session rotation, revocation, and organizational role mapping.
+The role switcher sets an HTTP-only, same-site cookie containing one committed actor ID. It is a local development convenience, not authentication. It is safe only for the loopback local application with fixture data. A production system would require real identity, session rotation, revocation, and organizational role mapping.
 
 Mutation forms include an HMAC CSRF token bound to the actor ID. Responses include a same-origin Content Security Policy, frame denial, no-referrer policy, content-type protection, and a restrictive browser permissions policy.
 

@@ -15,7 +15,6 @@ def health(request: Request) -> dict[str, str]:
         "status": "ok",
         "application": "juniper-vale-loss-desk",
         "environment": request.app.state.settings.environment_name,
-        "data": "synthetic",
     }
 
 

@@ -27,10 +27,10 @@ def _drive_claim_to_ready(app, client) -> str:
         number = app.state.evidence_service.add(
             actor=maya,
             claim_number=claim_number,
-            title=f"Synthetic record {index}",
+            title=f"Record {index}",
             category="estimate",
             source="Local outbox test fixture",
-            body=f"Synthetic outbox evidence {index} with enough text to pass validation.",
+            body=f"Outbox evidence {index} with enough text to pass validation.",
         )
         app.state.evidence_service.review(
             actor=priya,
@@ -57,7 +57,7 @@ def test_approval_queues_a_v1_instruction_transactionally(app, client):
         actor=eli,
         claim_number=claim_number,
         decision=ClaimStatus.APPROVED,
-        reason="Verified synthetic evidence supports approval within limits.",
+        reason="Verified evidence supports approval within limits.",
         approved_amount="4300.50",
     )
     with connect(app.state.settings.database_path) as connection:
@@ -130,7 +130,7 @@ def test_denial_queues_nothing_and_decided_claims_are_immutable(app, client):
         actor=eli,
         claim_number=claim_number,
         decision=ClaimStatus.DENIED,
-        reason="The reported loss is excluded under the frozen synthetic policy form.",
+        reason="The reported loss is excluded under the frozen policy form.",
     )
     with connect(app.state.settings.database_path) as connection:
         count = connection.execute(
@@ -165,7 +165,7 @@ def test_interrupted_dispatch_resumes_without_losing_instructions(app, client, t
             actor=eli,
             claim_number=claim_number,
             decision=ClaimStatus.APPROVED,
-            reason="Verified synthetic evidence supports approval within limits.",
+            reason="Verified evidence supports approval within limits.",
             approved_amount="1200",
         )
     ledger = tmp_path / "outbox-dispatch.log"

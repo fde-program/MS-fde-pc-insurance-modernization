@@ -34,7 +34,6 @@ class Permission(StrEnum):
     VERIFY_EVIDENCE = "verify_evidence"
     TRANSITION_CLAIM = "transition_claim"
     DECIDE_CLAIM = "decide_claim"
-    VIEW_CHANGE_DESK = "view_change_desk"
     VIEW_SYSTEM = "view_system"
 
 
@@ -68,7 +67,6 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         {
             Permission.VIEW_POLICY,
             Permission.VIEW_CLAIM,
-            Permission.VIEW_CHANGE_DESK,
             Permission.VIEW_SYSTEM,
         }
     ),

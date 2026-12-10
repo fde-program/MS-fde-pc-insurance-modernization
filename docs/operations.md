@@ -1,7 +1,7 @@
 # Operations runbook
 
 Three inherited integrations create reproducible operational pressure. Every
-case below is deterministic, local, and synthetic; nothing contacts a network.
+case below is deterministic and local; nothing contacts a network.
 The technical-lead **System evidence** page is the first screen for all of them.
 
 ## Pressure 1: duplicate and conflicting intake (FNOL bridge v1)
@@ -25,7 +25,7 @@ client.
 | Symptom | A `409 CONFLICT PAYLOADDRIFT` and an `fnol_v1.conflict` audit row: the drifted second call for `RB-7731` reports worse damage than the accepted claim records. |
 | Evidence | System evidence bridge card (`duplicate retries`, `conflicts`), `fnol_submissions` counters, audit log, new `JVM-CL-*` rows in the claim register. |
 
-Open decision (learner work): who reviews a drifted second call, and
+Open decision: who reviews a drifted second call, and
 through which state?
 
 ## Pressure 2: stale, gapped, and quarantined mirror extracts (Polaris)
@@ -46,7 +46,7 @@ uv run python -m scripts.mirror_import fixtures/polaris/extract_0043.psv   # app
 | Evidence | System evidence mirror card and quarantine log, `mirror_extracts`, `mirror_import_rejects`, policy pages showing status and `mirror_updated_at`. |
 
 Recovery rule: sequences are contiguous. After a rejected night, re-request the
-missing file from (fictional) Polaris operations; the importer will not skip.
+missing file from Polaris operations; the importer will not skip.
 
 ## Pressure 3: interrupted payment dispatch (outbox)
 

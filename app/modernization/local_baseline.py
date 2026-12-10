@@ -66,7 +66,7 @@ class KeywordEvidenceRetriever(EvidenceRetriever):
 TOOL_SPECS = (
     ToolSpec(
         name="get_claim_snapshot",
-        description="Read a synthetic claim, policy snapshot, and current status.",
+        description="Read a claim, its policy snapshot, and current status.",
         input_schema={
             "type": "object",
             "properties": {"claim_number": {"type": "string", "pattern": "^JVM-CL-"}},
@@ -90,7 +90,7 @@ TOOL_SPECS = (
 
 
 def relationship_export(repositories: Repositories) -> dict[str, list[dict[str, str]]]:
-    """Relational export for Week 5 modeling; it is not a graph database execution."""
+    """Relational export of claim relationships; it does not run a graph database."""
 
     nodes: list[dict[str, str]] = []
     edges: list[dict[str, str]] = []

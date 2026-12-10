@@ -58,11 +58,11 @@
     {
       "kind": "documentation",
       "command": "uv run python -m scripts.check_docs",
-      "scope": "links, graph coverage, visualization sources, onboarding, and freshness disclosures"
+      "scope": "required documents and local links"
     }
   ],
   "limits": [
-    "Commands prove only this local synthetic starter and must be rerun in the consumer project.",
+    "Commands prove only this local application and must be rerun in the consumer project.",
     "The payload carries no insurance records or live service dependency.",
     "SQLite, fixture-fed extracts, a file ledger, keyword retrieval, and relationship JSON are local substitutes, not production services.",
     "Compatibility status remains example-only until the payments owner validates the exact exported bytes and digests."

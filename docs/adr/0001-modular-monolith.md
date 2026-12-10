@@ -4,11 +4,11 @@ Status: accepted
 
 ## Context
 
-The solo Weeks 1–5 repository needs a functioning policy, claim, and evidence journey plus model, retrieval, agent, orchestration, and graph seams. A service fleet would add deployment and coordination work before the curriculum asks learners to justify those boundaries.
+Loss Desk needs a functioning policy, claim, and evidence journey plus model, retrieval, agent, orchestration, and graph seams. A service fleet would add deployment and coordination work before the team can justify those boundaries.
 
 ## Decision
 
-Use one FastAPI process, server-rendered templates, progressive JavaScript, and SQLite. Keep business services, repositories, routes, authorization, and modernization contracts in separate modules. Extract a deployable service only when learner evidence shows an independent lifecycle, scaling profile, authority boundary, or data ownership need.
+Use one FastAPI process, server-rendered templates, progressive JavaScript, and SQLite. Keep business services, repositories, routes, authorization, and modernization contracts in separate modules. Extract a deployable service only when evidence shows an independent lifecycle, scaling profile, authority boundary, or data ownership need.
 
 ## Consequences
 

@@ -8,4 +8,4 @@ if __name__ == "__main__":
     settings.database_path.unlink(missing_ok=True)
     settings.outbox_ledger_path.unlink(missing_ok=True)
     seed_database(settings.database_path, force=True)
-    print(f"Reset synthetic database at {settings.database_path}")
+    print(f"Reset local database at {settings.database_path}")

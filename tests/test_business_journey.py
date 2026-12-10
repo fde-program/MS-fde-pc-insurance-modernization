@@ -14,8 +14,8 @@ def test_complete_claim_evidence_and_decision_journey(client, app):
             "csrf": token,
             "policy_number": "JVM-HO-20481",
             "incident_date": "2026-10-30",
-            "loss_type": "Synthetic fence impact",
-            "summary": "A fallen branch damaged two synthetic fence sections after the wind event.",
+            "loss_type": "Fence impact",
+            "summary": "A fallen branch damaged two fence sections after the wind event.",
             "location": "Rear fence at insured property",
         },
         follow_redirects=False,
@@ -34,12 +34,10 @@ def test_complete_claim_evidence_and_decision_journey(client, app):
             f"/claims/{claim_number}/evidence",
             data={
                 "csrf": csrf_from(page),
-                "title": f"Synthetic fence record {index}",
+                "title": f"Fence record {index}",
                 "category": "estimate" if index == 1 else "statement",
                 "source": "Local journey test fixture",
-                "body": (
-                    f"Synthetic evidence {index} records fence damage and a bounded repair note."
-                ),
+                "body": (f"Evidence {index} records fence damage and a bounded repair note."),
             },
             follow_redirects=False,
         )
@@ -56,7 +54,7 @@ def test_complete_claim_evidence_and_decision_journey(client, app):
             data={
                 "csrf": csrf_from(page),
                 "review_status": "VERIFIED",
-                "note": "Synthetic source and text are internally consistent.",
+                "note": "Source and text are internally consistent.",
             },
             follow_redirects=False,
         )
@@ -87,7 +85,7 @@ def test_complete_claim_evidence_and_decision_journey(client, app):
         data={
             "csrf": csrf_from(page),
             "decision": "APPROVED",
-            "reason": "Coverage snapshot and verified synthetic evidence support this decision.",
+            "reason": "Coverage snapshot and verified evidence support this decision.",
         },
         follow_redirects=True,
     )
@@ -100,7 +98,7 @@ def test_complete_claim_evidence_and_decision_journey(client, app):
             "csrf": csrf_from(page),
             "decision": "APPROVED",
             "approved_amount": "2300",
-            "reason": "Coverage snapshot and verified synthetic evidence support this decision.",
+            "reason": "Coverage snapshot and verified evidence support this decision.",
         },
         follow_redirects=False,
     )

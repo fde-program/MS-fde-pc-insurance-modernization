@@ -1,4 +1,4 @@
-"""Deterministic synthetic seed.
+"""Deterministic local seed.
 
 The seeded world is deliberately mixed-generation. Claims decided before the
 2026-01 Polaris migration keep their generation-1 coverage snapshots, AS400
@@ -175,7 +175,7 @@ EVIDENCE = [
         "claim": "JVM-CL-250871",
         "title": "Roof inspection report",
         "category": "report",
-        "body": "[AS400 DMS migration 2026-01-15] Synthetic inspection: hail spatter on south "
+        "body": "[AS400 DMS migration 2026-01-15] Inspection: hail spatter on south "
         "slope, skylight lens fractured, two shingle courses bruised.",
         "source": "Field inspection archive",
         "status": "VERIFIED",
@@ -190,7 +190,7 @@ EVIDENCE = [
         "claim": "JVM-CL-250871",
         "title": "Skylight replacement estimate",
         "category": "estimate",
-        "body": "[AS400 DMS migration 2026-01-15] Synthetic estimate: replace skylight unit and "
+        "body": "[AS400 DMS migration 2026-01-15] Estimate: replace skylight unit and "
         "flashing, example total $5,625 before deductible.",
         "source": "Contractor archive",
         "status": "VERIFIED",
@@ -205,7 +205,7 @@ EVIDENCE = [
         "claim": "JVM-CL-250902",
         "title": "Renovation discovery statement",
         "category": "statement",
-        "body": "[AS400 DMS migration 2026-01-15] Synthetic statement: contractor found dark "
+        "body": "[AS400 DMS migration 2026-01-15] Statement: contractor found dark "
         "staining and soft framing behind the laundry wall; damage appears long-standing.",
         "source": "Recorded call transcript archive",
         "status": "VERIFIED",
@@ -220,7 +220,7 @@ EVIDENCE = [
         "claim": "JVM-CL-260014",
         "title": "Repair estimate",
         "category": "estimate",
-        "body": "Synthetic estimate: replace 180 square feet of roofing and inspect sheathing. "
+        "body": "Estimate: replace 180 square feet of roofing and inspect sheathing. "
         "Example total $4,800 before deductible review.",
         "source": "Policyholder portal simulation",
         "status": "VERIFIED",
@@ -235,7 +235,7 @@ EVIDENCE = [
         "claim": "JVM-CL-260014",
         "title": "Loss statement",
         "category": "statement",
-        "body": "Synthetic statement: wind began after 14:00 local time. A branch was observed "
+        "body": "Statement: wind began after 14:00 local time. A branch was observed "
         "on the garage roof after the storm passed.",
         "source": "Recorded call transcript simulation",
         "status": "VERIFIED",
@@ -250,7 +250,7 @@ EVIDENCE = [
         "claim": "JVM-CL-260015",
         "title": "Driver statement",
         "category": "statement",
-        "body": "Synthetic statement: the vehicle was stationary at the sign when contact occurred "
+        "body": "Statement: the vehicle was stationary at the sign when contact occurred "
         "at the rear bumper.",
         "source": "Policyholder portal simulation",
         "status": "RECEIVED",
@@ -262,7 +262,7 @@ EVIDENCE = [
     },
 ]
 
-# One historical instruction proves the outbox contract predates this cohort.
+# One historical instruction shows the outbox contract predates the current team.
 PAYMENT_INSTRUCTIONS = [
     {
         "instruction_id": "JVM-PI-000001",
@@ -383,7 +383,7 @@ def seed_database(path: Path, *, force: bool = False) -> None:
                 "Migrated from AS400 DMS on 2026-01-15; intermediate status history "
                 "was not migrated."
                 if claim["migrated"]
-                else f"Synthetic seed created {claim['claim_number']}."
+                else f"Seed created {claim['claim_number']}."
             )
             connection.execute(
                 """

@@ -10,7 +10,7 @@ import re
 
 from app.db import connect
 
-BRIDGE_KEY = "local-synthetic-bridge-key"
+BRIDGE_KEY = "local-dev-bridge-key"
 
 BASE_PAYLOAD = {
     "submissionId": "TB-0001",

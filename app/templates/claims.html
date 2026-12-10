@@ -23,7 +23,7 @@
     <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></td>
   </tr>
   {% else %}
-  <tr><td colspan="6"><div class="empty-state"><strong>No claims match these filters.</strong><span>Clear the filters to return to the full synthetic register.</span><a href="/claims">Clear filters</a></div></td></tr>
+  <tr><td colspan="6"><div class="empty-state"><strong>No claims match these filters.</strong><span>Clear the filters to return to the full register.</span><a href="/claims">Clear filters</a></div></td></tr>
   {% endfor %}
   </tbody>
 </table>

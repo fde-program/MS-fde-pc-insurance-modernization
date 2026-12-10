@@ -1,1 +1,1 @@
-"""Curriculum-facing modernization seams with deterministic local defaults."""
+"""Modernization seams with deterministic local defaults."""

@@ -106,7 +106,7 @@ def test_extract_0043_updates_cancels_inserts_and_quarantines(app, client):
             "lossDesc": "A maple section came down across the detached carport roof panel.",
             "lossLoc": "Detached carport",
         },
-        headers={"X-Bridge-Key": "local-synthetic-bridge-key"},
+        headers={"X-Bridge-Key": "local-dev-bridge-key"},
     )
     assert rejected.status_code == 422
     assert rejected.json()["errCd"] == "NOPOLICY"
