@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import time
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
@@ -16,10 +18,15 @@ from app.auth import (
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_brief import (
+    AI_BADGE,
+    COOLDOWN_REASON,
     FALLBACK_NOTICE,
     FALLBACK_REASON_NOT_CONFIGURED,
+    WITHHELD_NOTICE,
     build_facts,
+    fallback_reason_text,
 )
+from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
 from app.routes.context import page_context
 
 router = APIRouter()
@@ -172,9 +179,63 @@ def create_claim(
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
 def claim_detail(request: Request, claim_number: str):
     require_permission(request, Permission.VIEW_CLAIM)
+    claim = _claim_or_404(request, claim_number)
+    # Loading the page never calls the model; answers are generated only on POST.
+    return _claim_page(request, claim, ai={"state": "idle"})
+
+
+@router.post("/claims/{claim_number}/brief", response_class=HTMLResponse)
+def claim_brief_answers(request: Request, claim_number: str, csrf: str = Form("")):
+    actor = require_permission(request, Permission.VIEW_CLAIM)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    claim = _claim_or_404(request, claim_number)
+    gateway = request.app.state.brief_gateway
+    if gateway is None:
+        return _claim_page(request, claim, ai={"state": "idle"})
+    if not _claim_brief_slot_free(request, actor.id, claim_number):
+        return _claim_page(request, claim, ai={"state": "fallback", "reason": COOLDOWN_REASON})
+    outcome = generate_answers(claim, gateway)
+    ai: dict = {"state": outcome.state}
+    if outcome.state == "ai" and outcome.guard is not None and outcome.result is not None:
+        ai.update(
+            answers=outcome.guard.answers,
+            conflicts=outcome.guard.conflicts,
+            model=outcome.result.model,
+            generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        )
+    elif outcome.state == "withheld":
+        ai.update(rule=outcome.reason)
+    else:
+        ai.update(state="fallback", reason=fallback_reason_text(outcome.reason))
+    # Nothing is stored: the answers exist only in this response.
+    return _claim_page(request, claim, ai=ai)
+
+
+def _claim_brief_slot_free(request: Request, actor_id: str, claim_number: str) -> bool:
+    """Allow one model call per actor and claim per cooldown window (refresh resends the form)."""
+    cooldown = request.app.state.brief_cooldown_seconds
+    calls: dict[tuple[str, str], float] = request.app.state.brief_last_calls
+    now = time.monotonic()
+    key = (actor_id, claim_number)
+    if cooldown > 0 and now - calls.get(key, float("-inf")) < cooldown:
+        return False
+    calls[key] = now
+    return True
+
+
+def _claim_or_404(request: Request, claim_number: str):
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail="Claim not found.")
+    return claim
+
+
+def _claim_page(request: Request, claim, *, ai: dict):
+    claim_number = claim["claim_number"]
+    ai_enabled = request.app.state.brief_gateway is not None
+    ai = {"reason": "", **ai}
+    if ai["state"] == "idle" and not ai_enabled:
+        ai = {"state": "fallback", "reason": FALLBACK_REASON_NOT_CONFIGURED}
     current = ClaimStatus(claim["status"])
     transitions = [item.value for item in request.app.state.allowed_transitions[current]]
     snapshot_view = coverage_view(claim["coverage_snapshot"])
@@ -192,8 +253,13 @@ def claim_detail(request: Request, claim_number: str):
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
             brief=build_facts(claim),
+            ai=ai,
+            ai_enabled=ai_enabled,
             ai_notice=FALLBACK_NOTICE,
-            ai_reason=FALLBACK_REASON_NOT_CONFIGURED,
+            ai_withheld_notice=WITHHELD_NOTICE,
+            ai_badge=AI_BADGE,
+            ai_prompt_version=PROMPT_VERSION,
+            ai_questions=[text for _, text in QUESTIONS],
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),

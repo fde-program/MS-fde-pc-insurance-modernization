@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 2-3h |
 | Depends on | Client approval. Can run in parallel with JV-03 |
-| Status | In progress |
+| Status | Done (merged to `dev`) |
 | Client approval | Approved 2026-12-10 (email) |
 
 ## User story

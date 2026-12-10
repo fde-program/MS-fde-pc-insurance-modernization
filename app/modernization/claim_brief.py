@@ -25,6 +25,29 @@ FALLBACK_NOTICE = (
     "No AI summary was generated. AI-based conflict checking was not performed."
 )
 FALLBACK_REASON_NOT_CONFIGURED = "No AI model is configured for this environment."
+WITHHELD_NOTICE = (
+    "AI summary withheld: the response did not pass safety checks. "
+    "Showing recorded information only."
+)
+AI_BADGE = "AI-generated draft: check cited evidence"
+
+# Short, plain reasons for the fallback notice, keyed by gateway fallback reason.
+_FALLBACK_REASON_TEXT = {
+    "not_configured": FALLBACK_REASON_NOT_CONFIGURED,
+    "missing_credentials": "The model service has no valid credentials in this session.",
+    "connection_failure": "The model service could not be reached.",
+    "timeout": "The model service did not answer in time.",
+    "throttled": "The model service is busy. Try again shortly.",
+    "access_denied": "The model service refused access.",
+}
+_FALLBACK_REASON_DEFAULT = "The model service returned an error."
+COOLDOWN_REASON = "AI answers were just requested for this claim. Wait a few seconds and try again."
+BRIEF_COOLDOWN_SECONDS = 15
+
+
+def fallback_reason_text(reason: str) -> str:
+    """Plain-language reason for the fallback notice; never echoes error details."""
+    return _FALLBACK_REASON_TEXT.get(reason, _FALLBACK_REASON_DEFAULT)
 
 
 @dataclass(frozen=True, slots=True)

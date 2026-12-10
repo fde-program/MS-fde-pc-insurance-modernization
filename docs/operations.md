@@ -104,3 +104,7 @@ failure shows the fallback notice and logs one warning with a named reason:
 `throttled`, `access_denied`, `service_error`, `malformed_response` or
 `unexpected_error`. The log line never contains the error text, the prompt or
 the response.
+
+AI answers are generated only when a user presses "Generate AI answers", are
+never saved, and are limited to one model call per user and claim every 15
+seconds (a page refresh resends the form).

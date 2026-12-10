@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/claims">Claims</a><span aria-hidden="true">/</span><code>{{ claim.claim_number }}</code></nav>
-<header class="claim-head">
+<header class="claim-head" id="claim-record">
   <div>
     <div class="claim-id-line"><h1>{{ claim.claim_number }}</h1><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></div>
     <p>{{ claim.loss_type }} on {{ claim.incident_date }}, {{ claim.location }}</p>
@@ -35,7 +35,7 @@
 
 {% if 'transition_claim' in permissions or 'decide_claim' in permissions %}
 <section class="action-bench" aria-labelledby="action-title">
-  <div><h2 id="action-title">Next authorized action</h2><p>Automation may advise later. This starter changes state only through an authorized human form.</p></div>
+  <div><h2 id="action-title">Next authorized action</h2><p>The Claim Brief informs and never decides. Claim state changes only through an authorized human form.</p></div>
   <div class="action-forms">
     {% if 'transition_claim' in permissions and transitions %}
     <form action="/claims/{{ claim.claim_number }}/transition" method="post" data-progressive-form>
