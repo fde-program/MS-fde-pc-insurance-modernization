@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h |
 | Depends on | JV-02 |
-| Status | Not started |
+| Status | In review |
 | Client approval | Approved 2026-12-10 (email) |
 
 ## User story
@@ -64,6 +64,7 @@ As the claims operations lead, I want policyholder details and our case referenc
 - Extend, do not duplicate: `ModelRequest` and `ModelResult` in [app/modernization/contracts.py](../../app/modernization/contracts.py).
 - Facts come from the JV-02 builder in `app/modernization/claim_brief.py`.
 - Treat evidence as untrusted: [docs/roles-and-security.md](../roles-and-security.md).
+- New module: `app/modernization/claim_brief_model.py` (input builder, output guard, logging), kept apart from the JV-02 facts builder.
 - New tests: `tests/test_claim_brief_privacy.py`, `tests/test_claim_brief_guard.py`.
 - Decision boundary: [ADR 0002](../adr/0002-human-authority.md). Do not edit it; its hash is pinned.
 
