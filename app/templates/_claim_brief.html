@@ -1,0 +1,35 @@
+<section class="claim-brief" aria-labelledby="brief-title" data-claim-brief>
+  <div class="brief-heading"><h2 id="brief-title">Claim brief: recorded facts</h2><p>From Loss Desk records only. The brief informs; people decide.</p></div>
+  <div class="brief-grid">
+    <div class="brief-block">
+      <h3>Evidence: {{ brief.verified_count }} of {{ brief.evidence_count }} verified</h3>
+      {% if brief.evidence %}
+      <ul class="brief-evidence">
+        {% for item in brief.evidence %}<li><div><a href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a> {{ item.title }} <span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></div><small>{{ item.category|replace('_', ' ')|title }} &middot; {{ item.source }} &middot; checksum {% if item.checksum_recorded %}recorded{% else %}awaiting backfill{% endif %}</small></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>No evidence has been recorded.</p>
+      {% endif %}
+    </div>
+    <div class="brief-block">
+      <h3>Needs attention</h3>
+      {% if brief.flags %}
+      <ul class="brief-flags">
+        {% for flag in brief.flags %}<li data-flag="{{ flag.code }}"><strong>Check:</strong> {{ flag.message }}{% for number in flag.evidence_numbers %} <a href="#{{ number }}"><code>{{ number }}</code></a>{% endfor %}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>Nothing flagged in the recorded data.</p>
+      {% endif %}
+    </div>
+    <div class="brief-block">
+      <h3>Coverage frozen at first notice</h3>
+      <dl class="fact-grid fact-grid--compact">
+        {% for line in brief.coverage.lines + brief.coverage.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
+      </dl>
+    </div>
+  </div>
+  <div class="brief-ai brief-ai--fallback" role="status" data-brief-state="fallback">
+    <p>{{ ai_notice }}</p>
+    <small>Reason: {{ ai_reason }}</small>
+  </div>
+</section>

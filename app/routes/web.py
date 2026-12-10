@@ -15,6 +15,11 @@ from app.auth import (
 )
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
+from app.modernization.claim_brief import (
+    FALLBACK_NOTICE,
+    FALLBACK_REASON_NOT_CONFIGURED,
+    build_facts,
+)
 from app.routes.context import page_context
 
 router = APIRouter()
@@ -186,6 +191,9 @@ def claim_detail(request: Request, claim_number: str):
             claim=claim,
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
+            brief=build_facts(claim),
+            ai_notice=FALLBACK_NOTICE,
+            ai_reason=FALLBACK_REASON_NOT_CONFIGURED,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),

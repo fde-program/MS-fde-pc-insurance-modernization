@@ -12,6 +12,8 @@
   </dl>
 </header>
 
+{% include "_claim_brief.html" %}
+
 <section class="claim-survey" aria-label="Claim evidence line">
   <div class="survey-block survey-block--coverage">
     <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% else %}Mirror generation 2{% endif %}</span></div>

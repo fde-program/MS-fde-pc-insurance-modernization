@@ -129,7 +129,7 @@ The recorded-facts section is identical in all three states. Labels are text, ne
 | Claim | Frozen coverage | Evidence | Flags |
 |---|---|---|---|
 | JVM-CL-250871 (Approved, pre-migration) | Dwelling $338,000; Other structures $33,800; All perils deductible $1,500 | 2 of 2 verified | Checksum awaiting backfill (JVM-EV-250119); policy no longer active (expired) |
-| JVM-CL-250902 (Denied, pre-migration) | Dwelling **Not migrated**; All perils deductible **Not migrated**; no amount anywhere | 1 of 1 verified | Fewer than 2 verified; checksum awaiting backfill (JVM-EV-250163); current policy differs |
+| JVM-CL-250902 (Denied, pre-migration) | Dwelling **Not migrated**; All perils deductible **Not migrated**; no amount anywhere | 1 of 1 verified | Fewer than 2 verified; dwelling and deductible not migrated; checksum awaiting backfill (JVM-EV-250163); current policy differs |
 | JVM-CL-260014 (Under review) | Dwelling $420,000; Other structures $42,000; All perils deductible $2,500 | 2 of 2 verified | None |
 | JVM-CL-260015 (Evidence required) | Personal auto liability $300,000; Collision deductible $1,000 | 0 of 1 verified | Fewer than 2 verified; JVM-EV-260043 awaiting review |
 | JVM-CL-260016 (Submitted) | Dwelling $365,000; Other structures $36,500; All perils deductible $1,500 | None recorded | No evidence; fewer than 2 verified |
