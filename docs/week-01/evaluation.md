@@ -36,14 +36,14 @@ Cost is estimated as total tokens times the published Amazon Bedrock price for t
 
 ## 3. Reading-time measurement
 
-This section answers the client's questions about who timed the reading and how.
+This section answers the client's questions about who timed the reading and how. The step-by-step procedure for each claim is in [JV-06](../tickets/JV-06-evaluation-demo-delivery.md#reading-time-measurement).
 
 | Item | Method |
 |---|---|
-| Who | The delivery engineer, self-timed. Not a Juniper Vale supervisor, and familiar with both the data and the tool. That bias is stated in the results |
-| Claims | The five seeded claims |
+| Who | The delivery engineer, self-timed. These are not timings by the client's supervisors. The engineer is familiar with both the data and the tool; that bias is stated in the results |
+| Claims | The five seeded claims, in a fixed order, each timed once per condition |
 | Task | Answer the three preset questions on an answer sheet: evidence on file, what is missing or conflicting, coverage recorded at first notice |
-| Condition A | The current claim page, without the brief |
+| Condition A | The current claim page without the brief, run from the `main` branch |
 | Condition B | The page with the Claim Brief. Waiting time for AI answers counts toward B |
 | Order | All claims in condition A first, then all in condition B. The memory effect this introduces is disclosed |
 | Timing | A stopwatch starts when the page has loaded and stops when all three answers are written |

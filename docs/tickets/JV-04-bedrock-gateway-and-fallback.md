@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | Client approval. Can run in parallel with JV-03 |
 | Status | Not started |
-| Client approval | Pending |
+| Client approval | Approved 2026-12-10 (email) |
 
 ## User story
 
