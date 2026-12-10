@@ -22,8 +22,8 @@ Mutation forms include an HMAC CSRF token bound to the actor ID. Responses inclu
 
 ## Untrusted content
 
-Evidence titles, sources, bodies, claim notes, filter inputs, and query messages are untrusted. Jinja autoescaping remains enabled; evidence bodies render inside escaped `<pre>` elements. SQL statements use bound parameters. The app does not render user HTML, call a model with tool authority, or send external messages.
+Evidence titles, sources, bodies, claim notes, filter inputs, and query messages are untrusted. Jinja autoescaping remains enabled; evidence bodies render inside escaped `<pre>` elements. SQL statements use bound parameters. The app does not render user HTML, call a model with tool authority, or send external messages other than the optional Claim Brief model call. Evidence text sent to the Claim Brief model is scrubbed, wrapped as untrusted data, and the model's reply is guarded before display (ADR 0006).
 
 ## Network boundary
 
-Runtime assets are local. CSP permits connections, forms, scripts, styles, and images only from the same origin, except inline data images if later needed. The application contains no runtime HTTP client. Browser QA must still start each fresh context with external name resolution denied before first navigation; CSP is defense in depth, not proof of the browser harness boundary.
+Runtime assets are local. CSP permits connections, forms, scripts, styles, and images only from the same origin, except inline data images if later needed. The only runtime HTTP client is the optional Amazon Bedrock gateway for the Claim Brief. It is off unless `LOSS_DESK_MODEL_PROVIDER=bedrock` is set, uses credentials from the default AWS credential chain (environment variables, AWS config files, SSO or instance metadata) and never stores them, and sends the allow-listed fields in ADR 0006. Tests never use it. Browser QA must still start each fresh context with external name resolution denied before first navigation; CSP is defense in depth, not proof of the browser harness boundary.

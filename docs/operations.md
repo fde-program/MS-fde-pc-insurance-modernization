@@ -108,3 +108,14 @@ the response.
 AI answers are generated only when a user presses "Generate AI answers", are
 never saved, and are limited to one model call per user and claim every 15
 seconds (a page refresh resends the form).
+
+Live check (manual, by a person only):
+
+```powershell
+uv run python -m scripts.brief_live_check          # dry run: writes the exact requests, no call
+uv run python -m scripts.brief_live_check --live   # needs the variables above; 2 runs per case
+```
+
+Both write only under `.local/brief-live-check/` and use their own seeded
+databases, never the working one. Review one dry-run request before the first
+live run, and record results in `docs/week-01/evaluation.md` only as observed.

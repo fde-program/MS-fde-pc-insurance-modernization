@@ -18,7 +18,7 @@
 ├── docs/                # Architecture, security, operations, handoff, ADRs
 ├── fixtures/            # Recorded Polaris extracts and FNOL v1 surge traffic
 ├── handoff/             # Producer evidence contract plus payments-compatible projection
-├── scripts/             # Reset, pressure, mirror import, outbox dispatch, docs checks
+├── scripts/             # Reset, pressure, mirror import, outbox dispatch, docs checks, Claim Brief live check
 ├── tests/               # Journey, security, fixture, page, seam, legacy-contract, handoff tests
 ├── training/evaluation/ # Retrieval evaluation cases
 ├── pyproject.toml       # Runtime and validation dependencies
@@ -48,6 +48,7 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Change a page | relevant route | template, CSS, page/security tests |
 | Extend a modernization seam | `app/modernization/contracts.py` | `app/modernization/local_baseline.py`, `docs/architecture.md` limits |
 | Change the Claim Brief | `app/modernization/claim_brief.py` (facts), `app/modernization/claim_brief_model.py` (model input and output guard), `app/modernization/bedrock.py` (model gateway and fallback reasons) | `app/templates/_claim_brief.html`, `claim_brief_answers()` in `app/routes/web.py`, `tests/test_claim_brief_*.py`, `docs/tickets/` |
+| Run the Claim Brief live check | `scripts/brief_live_check.py` (dry run by default) | `docs/week-01/evaluation.md`, `tests/test_claim_brief_eval.py`, `docs/adr/0006-claim-brief-model-boundary.md` |
 | Reproduce an operational pressure | `docs/operations.md` | `scripts/pressure.py`, `scripts/mirror_import.py`, `scripts/dispatch_outbox.py` |
 | Touch a legacy contract | `docs/adr/0004-fnol-v1-compatibility.md` | `app/legacy/`, `tests/test_fnol_v1.py`, `tests/test_mirror_import.py` |
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |

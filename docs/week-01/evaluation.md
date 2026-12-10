@@ -16,6 +16,8 @@ How the Claim Brief is tested and measured. Delivered under ticket [JV-06](../ti
 
 ## 2. Live check (manual, gated)
 
+Tool: `uv run python -m scripts.brief_live_check` (dry run by default; `--live` for the calls). See [operations](../operations.md#claim-brief-model-provider-optional).
+
 The first live call happens only after all of the following:
 
 1. The privacy and guard tests (JV-03) and the gateway tests (JV-04) are merged and green.
@@ -55,6 +57,8 @@ Limitation: the seeded claims hold 0 to 2 short notes each, so these timings can
 ## 4. Results
 
 ### Live check
+
+Gate 2 (dry-run request reviewed by a person): done 2026-12-10 by the delivery engineer. Offline evaluation tests: passing.
 
 | Claim | Run | Guard outcome | Citations correct | Invented figure | Decision language | Tokens in/out | Latency |
 |---|---|---|---|---|---|---|---|
