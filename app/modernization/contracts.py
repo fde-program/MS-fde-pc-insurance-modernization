@@ -25,6 +25,8 @@ class ModelResult:
     estimated_cost_usd: float
     fallback_used: bool
     citations: tuple[str, ...] = ()
+    # Named reason when fallback_used is True (for example "timeout"); empty otherwise.
+    fallback_reason: str = ""
 
 
 class ModelGateway(Protocol):

@@ -15,6 +15,11 @@ class Settings:
     seed_on_start: bool = True
     bridge_key: str = "local-dev-bridge-key"
     outbox_ledger_path: Path = PROJECT_ROOT / ".local" / "outbox-dispatch.log"
+    # Claim Brief model provider. Non-secret values only; credentials stay in the
+    # standard AWS environment chain and are never read here.
+    model_provider: str = "none"
+    bedrock_model_id: str = ""
+    aws_region: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -33,6 +38,9 @@ class Settings:
                     str(PROJECT_ROOT / ".local" / "outbox-dispatch.log"),
                 )
             ),
+            model_provider=os.getenv("LOSS_DESK_MODEL_PROVIDER", "none"),
+            bedrock_model_id=os.getenv("LOSS_DESK_BEDROCK_MODEL_ID", ""),
+            aws_region=os.getenv("AWS_REGION", ""),
         )
 
 

@@ -1,6 +1,6 @@
 # Week 1 spec: Claim Brief proof of concept
 
-Juniper Vale Mutual Loss Desk. Version 2 of the spec, dated 2026-12-09. Status: **tickets JV-01 to JV-05 approved by the client on 2026-12-10; JV-06 revised and awaiting re-approval** (see [the approval tracker](../tickets/README.md#client-approval)). Every record in this repository is synthetic.
+Juniper Vale Mutual Loss Desk. Version 2 of the spec, dated 2026-12-09. Status: **all six tickets approved by the client on 2026-12-10 (JV-06 after one revision)** (see [the approval tracker](../tickets/README.md#client-approval)). Every record in this repository is synthetic.
 
 ## 1. Problem
 

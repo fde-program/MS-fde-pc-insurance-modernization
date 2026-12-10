@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h |
 | Depends on | JV-02 |
-| Status | In review |
+| Status | Done (merged to `dev`) |
 | Client approval | Approved 2026-12-10 (email) |
 
 ## User story
