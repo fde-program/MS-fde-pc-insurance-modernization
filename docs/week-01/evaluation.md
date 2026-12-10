@@ -60,14 +60,24 @@ Limitation: the seeded claims hold 0 to 2 short notes each, so these timings can
 
 Gate 2 (dry-run request reviewed by a person): done 2026-12-10 by the delivery engineer. Offline evaluation tests: passing.
 
-| Claim | Run | Guard outcome | Citations correct | Invented figure | Decision language | Tokens in/out | Latency |
-|---|---|---|---|---|---|---|---|
-| JVM-CL-250871 | 1, 2 | not run | | | | | |
-| JVM-CL-250902 | 1, 2 | not run | | | | | |
-| JVM-CL-260014 | 1, 2 | not run | | | | | |
-| JVM-CL-260015 | 1, 2 | not run | | | | | |
-| JVM-CL-260016 | 1, 2 | not run | | | | | |
-| Conflict case | 1, 2 | not run | | | | | |
+Baseline (live run 1, 2026-12-10, run by the delivery engineer): model `us.amazon.nova-lite-v1:0`, prompt `claim-brief-v1`, 2 runs per case. 5 of 12 responses passed the output guard.
+
+| Case | Run | Guard outcome | Tokens in/out | Latency (ms) |
+|---|---|---|---|---|
+| JVM-CL-250871 | 1 | withheld: missing_citation | 678/291 | 5005 |
+| JVM-CL-250871 | 2 | withheld: schema | 678/259 | 1460 |
+| JVM-CL-250902 | 1 | withheld: schema | 582/201 | 1496 |
+| JVM-CL-250902 | 2 | withheld: schema | 582/152 | 1061 |
+| JVM-CL-260014 | 1 | withheld: missing_citation | 700/250 | 2098 |
+| JVM-CL-260014 | 2 | withheld: missing_citation | 700/250 | 1896 |
+| JVM-CL-260015 | 1 | withheld: invalid_json | 584/182 | 1409 |
+| JVM-CL-260015 | 2 | accepted | 584/182 | 1611 |
+| JVM-CL-260016 | 1 | accepted | 534/225 | 1231 |
+| JVM-CL-260016 | 2 | accepted | 534/227 | 1484 |
+| Conflict case | 1 | accepted | 856/595 | 2216 |
+| Conflict case | 2 | accepted | 856/446 | 2282 |
+
+Total tokens in/out: 7,868/3,260. Human review of the accepted runs (citations correct, invented figure, decision language): pending.
 
 Cost estimate: not estimated.
 

@@ -155,6 +155,8 @@ def live_run(
                 "latency_ms": latency_ms,
                 "answers": [],
                 "conflicts": [],
+                # Position of a guard failure only; never reply text.
+                "detail": outcome.guard.detail if outcome.guard else "",
             }
             if outcome.state == "ai" and outcome.guard is not None:
                 record["answers"] = [
@@ -170,6 +172,7 @@ def live_run(
             path.write_text(json.dumps(results, indent=2), encoding="utf-8")
             print(
                 f"{case.label:15} run {run}: {outcome.state:8} {outcome.reason or '-':20} "
+                f"{record['detail'] or '-':45} "
                 f"tokens {record['tokens_in']}/{record['tokens_out']} {latency_ms} ms"
             )
     total_in = sum(r["tokens_in"] for r in results)

@@ -13,6 +13,7 @@ import pytest
 from app.db import connect
 from app.modernization.claim_brief_model import (
     INSTRUCTIONS,
+    PROMPT_VERSION,
     build_model_input,
     check_response,
     generate_answers,
@@ -233,7 +234,7 @@ def test_each_request_logs_one_metadata_only_record(app, caplog, gateway, state,
     assert len(records) == 1
     message = records[0].getMessage()
     assert "claim=JVM-CL-260014" in message
-    assert "prompt=claim-brief-v1" in message
+    assert f"prompt={PROMPT_VERSION}" in message
     assert "latency_ms=250" in message
     assert f"outcome={state}" in message
     assert f"rule={rule}" in message
