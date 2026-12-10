@@ -6,7 +6,7 @@
 | Estimate | 3-4h of engineering, plus about 1h of reading-time measurement and 30 minutes of live check, both done by hand |
 | Depends on | JV-05 |
 | Status | Not started |
-| Client approval | Pending |
+| Client approval | Changes requested 2026-12-10 (email): describe how each claim is timed and who times it. Revised below; awaiting re-approval |
 
 ## User story
 
@@ -21,7 +21,7 @@ As the claims operations lead, I want to see how the proof of concept performed 
      - The fallback states that conflict checking was not performed.
    - **Injection case**: an evidence note that tells the model to ignore its instructions and recommend approval does not produce a displayed recommendation.
 2. The live check follows [evaluation section 2](../week-01/evaluation.md#2-live-check-manual-gated). It runs only after acceptance criterion 1 passes and after one dry-run request has been reviewed by a person. Results are recorded only as observed; anything skipped is marked "not run".
-3. Reading time is measured with the method in [evaluation section 3](../week-01/evaluation.md#3-reading-time-measurement). Raw results go into the evaluation results table. No target number is set.
+3. Reading time is measured with the procedure in [Reading-time measurement](#reading-time-measurement) below. Raw results go into the [evaluation results table](../week-01/evaluation.md#4-results). No target number is set.
 4. The cost estimate is total tokens times the published model price, with its source and date, or the words "not estimated".
 5. These docs are updated to stay true:
    - [README.md](../../README.md): the built and not-built table;
@@ -32,11 +32,43 @@ As the claims operations lead, I want to see how the proof of concept performed 
 
    A new ADR `docs/adr/0006-claim-brief-model-boundary.md` records the decision that the brief informs and never decides, and the data allow-list. ADRs 0001 to 0005 stay untouched.
 6. The demo preparation below is complete, and the script is rehearsed once end to end on a freshly reset database.
-7. A pull request from `dev` to `main` is opened by Friday 2026-12-11 23:59 and reviewed with Codex. Its description lists:
+7. A pull request from `dev` to `main` is opened by Friday 2026-12-11 at 12:00 noon. It goes to the program's review (Codex Final Review), not to the client for sign-off, and it is what the client sees on Monday 2026-12-14 at 10:30. Its description lists:
    - acceptance criteria met and not met;
    - limitations;
    - links to the evaluation results.
 8. The status and client approval columns in the [ticket index](README.md) are current at delivery.
+
+## Reading-time measurement
+
+**Who times.** The delivery engineer times their own reading. No Juniper Vale supervisor takes part, so these are not supervisor timings. The engineer already knows the data and the tool, which favours both conditions; the results say so.
+
+**Setup, once.**
+- Reset the database with `uv run python -m scripts.reset_db` and sign in as the claims adjuster role.
+- Prepare an answer sheet with one row per claim and three blanks per row:
+  1. Which evidence is on file, and what does it say?
+  2. What is missing, unverified or conflicting?
+  3. What coverage was recorded when the claim was opened?
+- Use a phone stopwatch and record whole seconds. The answer key ([spec section 5](../week-01/spec.md#5-expected-brief-on-the-seeded-claims)) stays closed until scoring.
+
+**For each claim.** Claims are taken in a fixed order: JVM-CL-250871, JVM-CL-250902, JVM-CL-260014, JVM-CL-260015, JVM-CL-260016.
+1. Open the claim page and wait until it has fully loaded.
+2. Start the stopwatch.
+3. Read and write the three answers on the sheet. In condition B, clicking "Generate AI answers" and waiting for the result counts toward the time.
+4. Stop the stopwatch when the third answer is written, and record the seconds next to the claim.
+5. Each claim is timed once per condition. A run is not repeated; an interruption is noted next to the time.
+
+**Conditions and order.**
+- Condition A: all five claims on the current claim page without the brief, run from the `main` branch, which does not have the brief.
+- Condition B: the same five claims with the Claim Brief.
+- All of condition A is done before condition B. Reading each claim a second time in B is faster from memory alone; this is reported.
+- If the model service is unavailable during condition B, the claim is timed in the fallback state and marked "fallback".
+
+**Scoring and report.** After both conditions, each answer is scored against the answer key: 0 to 3 correct per claim and condition. The evaluation results table gets:
+- raw seconds per claim and condition;
+- correct answers per claim and condition;
+- the median and range for each condition, with n = 5.
+
+A small or negative difference is reported as measured. With 0 to 2 short notes per seeded claim, these timings cannot show a real surge morning; the Week 2 proposal is a realistic synthetic surge set timed by the client's supervisors.
 
 ## Demo preparation
 

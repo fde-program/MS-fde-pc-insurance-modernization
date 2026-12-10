@@ -5,8 +5,8 @@
 | Priority | P1 |
 | Estimate | 2h |
 | Depends on | None. This is documentation and may proceed before client approval |
-| Status | In review |
-| Client approval | Pending |
+| Status | Done (merged to `dev`) |
+| Client approval | Approved 2026-12-10 (email) |
 
 ## User story
 

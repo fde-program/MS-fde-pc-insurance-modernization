@@ -6,7 +6,7 @@
 | Estimate | 3-4h |
 | Depends on | JV-02 |
 | Status | Not started |
-| Client approval | Pending |
+| Client approval | Approved 2026-12-10 (email) |
 
 ## User story
 
