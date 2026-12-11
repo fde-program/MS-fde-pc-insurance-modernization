@@ -266,7 +266,8 @@ def build_model_input(claim: Mapping[str, Any]) -> BriefInput:
     payload = {
         "claim": {
             "loss_type": scrub(claim["loss_type"]),
-            "incident_date": claim["incident_date"],
+            # Free text from the web form (only the FNOL v1 bridge parses it), so scrubbed.
+            "incident_date": scrub(claim["incident_date"]),
             "status": claim["status"],
             "summary": scrub(claim["summary"]),
         },
