@@ -111,6 +111,7 @@ Live run 3 tested prompt `claim-brief-v3`, which replaced the worked example wit
 Known limitations:
 
 - The guard checks form, citations, amounts, decision words and private values. It cannot tell whether a statement without a number is true: the false "not migrated" on JVM-CL-250871 passed it.
+- Decision language is caught by a word and phrase list. After the live runs, an independent review got phrasings such as "should grant this claim", "the insurer owes the holder" and "coverage applies" past it; the list was extended to withhold them (guard only, prompt unchanged). Replaying the added patterns over the 92 answer statements stored in the three live-run result files matched none, so no recorded result changes. A paraphrase outside the list can still pass.
 - Conflict detection by the model is unreliable: conflicts were sometimes omitted, misplaced or partial.
 - Results vary between identical runs; with 2 runs per case these rates are indicative only.
 - Most withheld responses are format failures (`invalid_json`, `schema`). Raw replies are not stored, so their exact cause is not confirmed.

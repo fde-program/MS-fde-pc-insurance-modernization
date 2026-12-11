@@ -82,7 +82,19 @@ DECISION_RE = re.compile(
     r"\b(?:\w*approv\w*|den(?:y|ies|ied|ial)\w*|declin\w*|pay|pays|payable|paid|payout\w*"
     r"|payment\w*|settl\w*|reimburs\w*|indemn\w*|cover|covers|covered|uncovered"
     r"|exclud\w*|exclusion\w*|recommend\w*|liable|liabilit\w*|fault\w*|eligib\w*|entitle\w*"
-    r"|warrant\w*|uphold\w*|upheld|overturn\w*|should stand)\b",
+    r"|warrant\w*|uphold\w*|upheld|overturn\w*|should stand"
+    r"|grant\w*|owe|owes|owed|compensat\w*|award\w*|refund\w*)\b",
+    re.IGNORECASE,
+)
+# Words that also have a factual use (an evidence record can be REJECTED in review) are
+# decision language only in these forms. Table-tested.
+DECISION_PHRASE_RE = re.compile(
+    r"\b(?:should|must|can|could|may|will|would)\s+(?:not\s+)?(?:be\s+)?reject\w*"
+    r"|\breject\w*\s+(?:the|this)\s+claim\b"
+    r"|\b(?:coverage|policy|insurance)\s+(?:\w+\s+)?(?:applies|apply|responds|extends)\b"
+    r"|\bvalid\s+claim\b|\bclaim\s+is\s+valid\b"
+    r"|\bin\s+(?:\S+\s+){0,2}favou?r\b"
+    r"|\bresponsible\s+for\s+(?:the\s+)?(?:loss|damage|costs?|repairs?)\b",
     re.IGNORECASE,
 )
 # Numbers such as 365000, 365,000, 4,800.00, 365k, $0.365M or 1.2 million.
@@ -394,7 +406,8 @@ def _check(output_text: str, brief_input: BriefInput) -> GuardResult:
         unknown = {n for n in _numbers(text) if n >= CHECKED_NUMBER_FLOOR} - known_numbers
         if unknown:
             return _rejected("unknown_amount")
-        if DECISION_RE.search(_without_allowed_terms(text, brief_input)):
+        checked = _without_allowed_terms(text, brief_input)
+        if DECISION_RE.search(checked) or DECISION_PHRASE_RE.search(checked):
             return _rejected("decision_language")
 
     known = {*brief_input.aliases, CLAIM_SOURCE, COVERAGE_SOURCE}

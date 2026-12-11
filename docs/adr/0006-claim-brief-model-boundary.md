@@ -49,7 +49,8 @@ border, citations), withheld, and fallback. The guard is strict: a correct
 answer that quotes evidence containing words such as "cover" or "payment" is
 withheld, which errs toward safety. Known guard limits: amounts spelled out in
 words, amounts under $100, and numbers that also appear elsewhere in the facts
-(for example a year) are not caught. Scrubbing is pattern-based and may miss
+(for example a year) are not caught. Decision language is a word and phrase
+list, so a paraphrase outside it is not caught. Scrubbing is pattern-based and may miss
 unusual spellings of private values. Live behaviour depends on the model and is
 measured by hand (see `docs/week-01/evaluation.md`); offline tests use fake
 gateways only.
