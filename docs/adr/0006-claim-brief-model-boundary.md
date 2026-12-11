@@ -47,9 +47,11 @@ policy coverage, none of which may reach a model.
 The page has three visibly different states: AI answers (badge, icon, double
 border, citations), withheld, and fallback. The guard is strict: a correct
 answer that quotes evidence containing words such as "cover" or "payment" is
-withheld, which errs toward safety. Known guard limits: amounts spelled out in
-words, amounts under $100, and numbers that also appear elsewhere in the facts
-(for example a year) are not caught. Decision language is a word and phrase
+withheld, which errs toward safety. Explicit currency amounts ("$99", "99 dollars")
+are checked at any size against the currency amounts in the facts. Known guard
+limits: amounts spelled out in words, numbers under 100 written without a currency
+marker, and numbers that also appear elsewhere in the facts (for example a year)
+are not caught. Decision language is a word and phrase
 list, so a paraphrase outside it is not caught. Scrubbing is pattern-based and may miss
 unusual spellings of private values. Live behaviour depends on the model and is
 measured by hand (see `docs/week-01/evaluation.md`); offline tests use fake

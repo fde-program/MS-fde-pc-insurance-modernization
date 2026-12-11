@@ -122,8 +122,15 @@ def _normalise(text: str) -> str:
     return SPACES_RE.sub(" ", DASHES_RE.sub("-", text)).strip()
 
 
-# Small numbers (counts, days, times) are not checked against the facts.
+# Small numbers that are not money (counts, days, times) are not checked against the facts.
 CHECKED_NUMBER_FLOOR = 100
+# Explicit currency amounts ("$99", "US$1.5k", "USD 300", "99 dollars") are always checked,
+# whatever their size, against the currency amounts in the facts that were sent.
+_AMOUNT = r"\d[\d,]*(?:\.\d+)?(?:\s*(?:k|thousand|mn|million|bn|billion)\b|m\b)?"
+CURRENCY_RE = re.compile(
+    rf"(?:US\$|\$|\bUSD\s*)\s*({_AMOUNT})|({_AMOUNT})\s*(?:dollars?|USD)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,7 +266,8 @@ def build_model_input(claim: Mapping[str, Any]) -> BriefInput:
     payload = {
         "claim": {
             "loss_type": scrub(claim["loss_type"]),
-            "incident_date": claim["incident_date"],
+            # Free text from the web form (only the FNOL v1 bridge parses it), so scrubbed.
+            "incident_date": scrub(claim["incident_date"]),
             "status": claim["status"],
             "summary": scrub(claim["summary"]),
         },
@@ -274,7 +282,7 @@ def build_model_input(claim: Mapping[str, Any]) -> BriefInput:
             {
                 "alias": alias,
                 "title": scrub(row["title"]),
-                "category": row["category"],
+                "category": scrub(row["category"]),
                 "review_status": row["status"],
                 "source": scrub(row["source"]),
                 "body": scrub(row["body"]),
@@ -317,6 +325,13 @@ def _numbers(text: str) -> set[Decimal]:
         if unit:
             value *= MULTIPLIERS[unit.strip().lower()]
         found.add(value.normalize())
+    return found
+
+
+def _currency_amounts(text: str) -> set[Decimal]:
+    found: set[Decimal] = set()
+    for prefixed, suffixed in CURRENCY_RE.findall(text):
+        found |= _numbers(prefixed or suffixed)
     return found
 
 
@@ -402,7 +417,10 @@ def _check(output_text: str, brief_input: BriefInput) -> GuardResult:
             return _rejected("private_echo")
 
     known_numbers = _numbers(brief_input.request.input_text)
+    known_currency = _currency_amounts(brief_input.request.input_text)
     for text in texts:
+        if _currency_amounts(text) - known_currency:
+            return _rejected("unknown_amount")
         unknown = {n for n in _numbers(text) if n >= CHECKED_NUMBER_FLOOR} - known_numbers
         if unknown:
             return _rejected("unknown_amount")
