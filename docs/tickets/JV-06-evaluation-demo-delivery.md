@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h of engineering, plus about 1h of reading-time measurement and 30 minutes of live check, both done by hand |
 | Depends on | JV-05 |
-| Status | In progress |
+| Status | In review (PR to `dev`); AC3 partially met, AC6 rehearsal pending |
 | Client approval | Approved 2026-12-10 (email), after a requested revision to the reading-time method |
 
 ## User story

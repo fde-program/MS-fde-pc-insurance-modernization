@@ -180,9 +180,48 @@ What this does and does not show:
 - In condition B, 3 of 5 AI responses were withheld as `invalid_json`; those claims showed recorded facts only. This adds to the format-failure limitation above.
 - Biases: one engineer timed themselves, knows the data and the tool, and ran condition A first.
 - A fair comparison needs B timed end to end (page loaded to third answer written), answers scored against [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims), and ideally supervisors as readers. Proposed for Week 2.
-- Estimated figures, kept apart from these measurements, are in [Engineer's estimates](#engineers-estimates-not-measured-not-part-of-the-results) below.
+- Condition B was then timed end to end and both conditions were scored: see [Scored session](#scored-session-condition-b-end-to-end) below. Earlier estimates are kept, superseded, in [Engineer's estimates](#engineers-estimates-not-measured-not-part-of-the-results).
+
+#### Scored session (condition B end to end)
+
+Run 2026-12-10 by the delivery engineer (self-timed), after the session above. Condition B: feature branch with the brief and AI answers (prompt `claim-brief-v2`), timed from page loaded to third answer written, including the wait for AI answers. Condition A times are those of the session above.
+
+Scoring rule, fixed on 2026-12-10 before the sheets were scored, against [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims). One point per question, all or nothing:
+- Evidence: the number of records and each record's review status match the "Evidence" column (for JVM-CL-260016, none recorded).
+- Missing, unverified or conflicting: every item in the "Flags" column is named (for JVM-CL-260014, none).
+- Coverage: every frozen amount is correct, JVM-CL-250902 is given as not migrated, and no live amount is used.
+
+| Claim | A: seconds | A: score | B: seconds | B: AI outcome | B: score |
+|---|---|---|---|---|---|
+| JVM-CL-250871 | ~120 | 3 of 3 | ~120 (reported as about the same as A) | withheld | 3 of 3 |
+| JVM-CL-250902 | ~90 | 3 of 3 | ~90 (reported as about the same as A) | withheld | 3 of 3 |
+| JVM-CL-260014 | ~100 | 3 of 3 | ~100 (reported as about the same as A) | withheld | 3 of 3 |
+| JVM-CL-260015 | ~60 | 3 of 3 | 20 | AI accepted | 3 of 3 |
+| JVM-CL-260016 | ~40 | 3 of 3 | 20 | AI accepted | 3 of 3 |
+
+| | Condition A | Condition B |
+|---|---|---|
+| Median | 90 s | 90 s |
+| Range | 40 to 120 s | 20 to 120 s |
+| Total | 410 s | 350 s |
+| Correct answers | 15 of 15 | 15 of 15 |
+
+Difference, as measured and reported:
+- All five claims: 60 s less in B (410 s to 350 s, 15%); the median is unchanged.
+- The two claims with accepted AI answers: 60 s less (100 s to 40 s, 60%; 40 s on JVM-CL-260015 and 20 s on JVM-CL-260016). n = 2.
+- The three claims where the AI answer was withheld: no difference observed; those pages showed recorded facts only.
+- Accuracy: no difference; every answer was correct in both conditions.
+
+Timing limitations:
+- Condition A times are approximate, and the three withheld B times were reported as about the same as A rather than as separate whole-second readings. The procedure asks for whole seconds, so those values are indicative only.
+- The saving rests on two claims, both with little evidence (one record and none). The three claims with the most content were all withheld, so no saving is shown where reading takes longest.
+- One engineer timed and scored their own reading, knows the data, the tool and the answer key, and ran condition A first; the claims had also been read during earlier evaluation work. All of this favours B.
+- Every answer scored 3 of 3, so the scoring cannot separate the two conditions on accuracy.
+- These are not supervisor timings and not a surge morning. The Week 2 proposal stands: a realistic synthetic surge set timed by the client's supervisors.
 
 #### Engineer's estimates (not measured, not part of the results)
+
+Superseded by the scored session above; kept for the record.
 
 Recalled by the delivery engineer after the 2026-12-10 session; not stopwatch-timed
 under the approved procedure. Condition B was not timed end to end, and for the
