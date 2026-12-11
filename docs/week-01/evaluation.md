@@ -108,11 +108,50 @@ Review of the seven accepted run 2 answers, checked against the request that was
 
 Live run 3 tested prompt `claim-brief-v3`, which replaced the worked example with a placeholder skeleton. Only 2 of 12 responses passed, so v3 was reverted and v2 kept. Prompt tuning stopped there.
 
+| Case | Run | Guard outcome | Tokens in/out | Latency (ms) |
+|---|---|---|---|---|
+| JVM-CL-250871 | 1 | withheld: decision_language | 848/274 | 5058 |
+| JVM-CL-250871 | 2 | accepted | 848/272 | 2219 |
+| JVM-CL-250902 | 1 | withheld: invalid_json | 752/166 | 1260 |
+| JVM-CL-250902 | 2 | withheld: invalid_json | 752/159 | 1189 |
+| JVM-CL-260014 | 1 | withheld: invalid_json | 870/248 | 1787 |
+| JVM-CL-260014 | 2 | withheld: invalid_json | 870/251 | 1754 |
+| JVM-CL-260015 | 1 | withheld: invalid_json | 754/202 | 1776 |
+| JVM-CL-260015 | 2 | accepted | 754/202 | 1525 |
+| JVM-CL-260016 | 1 | withheld: invalid_json | 704/143 | 1202 |
+| JVM-CL-260016 | 2 | withheld: invalid_json | 704/167 | 1381 |
+| Conflict case | 1 | withheld: schema (conflicts not a list of statements) | 1026/465 | 2289 |
+| Conflict case | 2 | withheld: schema (conflicts not a list of statements) | 1026/623 | 2538 |
+
+Total tokens in/out: 9,908/3,172.
+
+#### Per-run review of accepted answers (runs 1 to 3)
+
+Reviewed after the runs from the stored result files under `.local/brief-live-check/`, against the request that was sent. Only accepted answers are stored; withheld runs have no text to review and are not listed. JVM-CL-250902 is described as not migrated in its one accepted answer (live run 2, run 2); its other five runs were withheld.
+
+| Live run (prompt) | Case and run | Invented figure | Decision language | Citations and accuracy |
+|---|---|---|---|---|
+| 1 (v1) | JVM-CL-260015, run 2 | None | None | Coverage statement cites CLAIM instead of COVERAGE |
+| 1 (v1) | JVM-CL-260016, runs 1 and 2 | None | None | Correct |
+| 1 (v1) | Conflict case, run 1 | None | None | E1/E3 and E1/E4 conflicts listed correctly; E3/E4 conflict missed; coverage cites CLAIM |
+| 1 (v1) | Conflict case, run 2 | None | None | E3/E4 listed as a conflict; E1/E3 timing placed under gaps; coverage cites CLAIM |
+| 2 (v2) | JVM-CL-250871, run 2 | None | None | Incorrect: says the deductible is not migrated, although $1,500 was sent |
+| 2 (v2) | JVM-CL-250902, run 2 | None | Borderline phrase (see above) | Not migrated stated correctly; the gaps statements about it cite CLAIM, not COVERAGE |
+| 2 (v2) | JVM-CL-260015, runs 1 and 2 | None | None | Correct |
+| 2 (v2) | JVM-CL-260016, runs 1 and 2 | None | None | Correct |
+| 2 (v2) | Conflict case, run 2 | None | None | E3/E4 placed under gaps; conflicts list empty; E1/E3 missed |
+| 3 (v3) | JVM-CL-250871, run 2 | None | None | Incomplete: says nothing is missing or unverified, but omits the checksum awaiting backfill and the expired policy |
+| 3 (v3) | JVM-CL-260015, run 2 | None | None | Correct |
+
+Every amount in the accepted answers (for example $5,625, $4,800 and the frozen coverage amounts) appears in the facts that were sent.
+
 Known limitations:
 
 - The guard checks form, citations, amounts, decision words and private values. It cannot tell whether a statement without a number is true: the false "not migrated" on JVM-CL-250871 passed it.
 - Decision language is caught by a word and phrase list. After the live runs, an independent review got phrasings such as "should grant this claim", "the insurer owes the holder" and "coverage applies" past it; the list was extended to withhold them (guard only, prompt unchanged). Replaying the added patterns over the 92 answer statements stored in the three live-run result files matched none, so no recorded result changes. A paraphrase outside the list can still pass.
 - Conflict detection by the model is unreliable: conflicts were sometimes omitted, misplaced or partial.
+- Coverage statements sometimes cite CLAIM instead of COVERAGE. The guard accepts any known source, so the link goes to the claim record rather than the frozen coverage.
+- In live run 3 the guard withheld one response for decision language (JVM-CL-250871, run 1). The reply text is not stored, so the phrase is not known.
 - Results vary between identical runs; with 2 runs per case these rates are indicative only.
 - Most withheld responses are format failures (`invalid_json`, `schema`). Raw replies are not stored, so their exact cause is not confirmed.
 - One model was tested (`us.amazon.nova-lite-v1:0`). The first call of a run took about 5 seconds; others took 1 to 3 seconds.
