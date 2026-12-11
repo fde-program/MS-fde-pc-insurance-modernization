@@ -8,6 +8,7 @@ never read, stored or logged here.
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -117,9 +118,14 @@ class BedrockGateway:
         region: str,
         *,
         client_factory: ClientFactory = default_client_factory,
+        input_usd_per_1k: float | None = None,
+        output_usd_per_1k: float | None = None,
     ) -> None:
         self.model_id = model_id.strip()
         self.region = region.strip()
+        # Cost is estimated only when both prices are valid; otherwise it stays 0.0.
+        self.input_usd_per_1k = _valid_price(input_usd_per_1k)
+        self.output_usd_per_1k = _valid_price(output_usd_per_1k)
         self._client_factory = client_factory
         self._client: Any = None
 
@@ -161,18 +167,28 @@ class BedrockGateway:
         if not texts or not all(isinstance(text, str) for text in texts):
             raise ValueError("response has no text content")
         usage = response["usage"]
+        input_units = int(usage["inputTokens"])
+        output_units = int(usage["outputTokens"])
         return ModelResult(
             provider=PROVIDER,
             model=self.model_id,
             output_text="".join(texts),
-            input_units=int(usage["inputTokens"]),
-            output_units=int(usage["outputTokens"]),
-            # Not estimated here: 0.0 means "not estimated", not "free". No model price is
-            # verified for this project, so cost is worked out from the logged token counts
-            # (tokens x published price, with its source and date; see docs/operations.md).
-            estimated_cost_usd=0.0,
+            input_units=input_units,
+            output_units=output_units,
+            estimated_cost_usd=self._cost(input_units, output_units),
             fallback_used=False,
         )
+
+    def _cost(self, input_units: int, output_units: int) -> float:
+        """Estimated on-demand cost in US dollars, or 0.0 ("not estimated") without prices.
+
+        An estimate only: billing can differ for other service tiers, batch or prompt caching.
+        """
+        if self.input_usd_per_1k is None or self.output_usd_per_1k is None:
+            return 0.0
+        cost = input_units / 1000 * self.input_usd_per_1k
+        cost += output_units / 1000 * self.output_usd_per_1k
+        return round(cost, 10)
 
     def _fallback(self, reason: str, *, input_units: int = 0, output_units: int = 0) -> ModelResult:
         logger.warning("model_gateway provider=%s outcome=fallback reason=%s", PROVIDER, reason)
@@ -182,7 +198,8 @@ class BedrockGateway:
             output_text="",
             input_units=input_units,
             output_units=output_units,
-            estimated_cost_usd=0.0,
+            # A cut-off reply still used tokens; every other fallback reports none.
+            estimated_cost_usd=self._cost(input_units, output_units),
             fallback_used=True,
             fallback_reason=reason,
         )
@@ -191,6 +208,13 @@ class BedrockGateway:
 def _units(value: Any) -> int:
     """Token count from a usage field, or 0 when it is missing or not a whole number."""
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
+def _valid_price(value: Any) -> float | None:
+    """A price per 1,000 tokens, or None when it is missing, not a number or negative."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) and value >= 0 else None
 
 
 def build_brief_gateway(
@@ -205,7 +229,11 @@ def build_brief_gateway(
     provider = settings.model_provider.strip().lower()
     if provider == PROVIDER:
         return BedrockGateway(
-            settings.bedrock_model_id, settings.aws_region, client_factory=client_factory
+            settings.bedrock_model_id,
+            settings.aws_region,
+            client_factory=client_factory,
+            input_usd_per_1k=settings.bedrock_input_usd_per_1k,
+            output_usd_per_1k=settings.bedrock_output_usd_per_1k,
         )
     if provider not in ("", "none"):
         logger.warning("model_gateway unknown provider ignored; AI answers are off")

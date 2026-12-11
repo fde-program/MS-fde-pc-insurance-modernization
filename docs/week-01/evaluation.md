@@ -158,7 +158,14 @@ Known limitations:
 - Human review of citation accuracy is still the reader's job: the brief links every statement to its source for that reason.
 
 
-Cost estimate: not estimated.
+Cost estimate: about $0.0041 for the three live runs (27,684 input and 10,247 output tokens). Total tokens times the published on-demand price for Amazon Nova Lite in US East (N. Virginia): $0.00006 per 1,000 input tokens and $0.00024 per 1,000 output tokens (AWS Price List for Amazon Bedrock, us-east-1, publication date 2026-12-04, checked 2026-12-11; see [operations](../operations.md)). The region used for the runs was not recorded, and billing for the `us.` cross-region profile was not verified, so this is an estimate.
+
+| Live run | Tokens in/out | Estimated cost (USD) |
+|---|---|---|
+| 1 (v1) | 7,868/3,260 | 0.00125 |
+| 2 (v2) | 9,908/3,815 | 0.00151 |
+| 3 (v3) | 9,908/3,172 | 0.00136 |
+| Total | 27,684/10,247 | 0.00412 |
 
 ### Reading time
 
