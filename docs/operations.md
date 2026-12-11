@@ -88,6 +88,9 @@ the app. [.env.example](../.env.example) lists the names; never commit values.
 $env:LOSS_DESK_MODEL_PROVIDER = "bedrock"
 $env:LOSS_DESK_BEDROCK_MODEL_ID = "<model or inference profile ID>"
 $env:AWS_REGION = "<region>"
+# Optional, for cost estimates (see Cost below):
+$env:LOSS_DESK_BEDROCK_INPUT_USD_PER_1K = "<price>"
+$env:LOSS_DESK_BEDROCK_OUTPUT_USD_PER_1K = "<price>"
 # Credentials: one of the two options below, typed or pasted only in this session.
 $env:AWS_BEARER_TOKEN_BEDROCK = "<Bedrock API key>"
 # or: $env:AWS_ACCESS_KEY_ID, $env:AWS_SECRET_ACCESS_KEY, $env:AWS_SESSION_TOKEN
@@ -108,10 +111,23 @@ guardrail or content-filter stop is `content_filtered`. Neither reaches the
 output guard. The log line never contains the error text, the prompt or
 the response.
 
-Cost: the gateway does not estimate cost, so `estimated_cost_usd` is always
-0.0, meaning "not estimated" rather than free. Each call logs `tokens_in` and
-`tokens_out`; a cost estimate is total tokens times the published model price,
-recorded with its source and date, or the words "not estimated".
+Cost: when both `LOSS_DESK_BEDROCK_INPUT_USD_PER_1K` and
+`LOSS_DESK_BEDROCK_OUTPUT_USD_PER_1K` are set, the gateway reports
+`estimated_cost_usd` = input tokens / 1000 x input price + output tokens / 1000 x
+output price, including for a reply cut off at the token limit. If either is
+unset, not a number or negative, `estimated_cost_usd` is 0.0, meaning "not
+estimated" rather than free. Prices belong to one model and region: update them
+when `LOSS_DESK_BEDROCK_MODEL_ID` or `AWS_REGION` changes. It is an estimate of
+on-demand use; billing can differ for other service tiers, batch or prompt
+caching.
+
+Verified price for Amazon Nova Lite (`us.amazon.nova-lite-v1:0`), on-demand,
+US East (N. Virginia): $0.00006 per 1,000 input tokens and $0.00024 per 1,000
+output tokens. Source: AWS Price List for Amazon Bedrock, us-east-1
+(https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-east-1/index.json),
+publication date 2026-12-04, effective 2026-12-01, checked 2026-12-11. Whether
+the `us.` cross-region inference profile is billed at the same rate was not
+verified.
 
 AI answers are generated only when a user presses "Generate AI answers", are
 never saved, and are limited to one model call per user and claim every 15
