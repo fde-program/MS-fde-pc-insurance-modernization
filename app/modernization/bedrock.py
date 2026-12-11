@@ -167,6 +167,9 @@ class BedrockGateway:
             output_text="".join(texts),
             input_units=int(usage["inputTokens"]),
             output_units=int(usage["outputTokens"]),
+            # Not estimated here: 0.0 means "not estimated", not "free". No model price is
+            # verified for this project, so cost is worked out from the logged token counts
+            # (tokens x published price, with its source and date; see docs/operations.md).
             estimated_cost_usd=0.0,
             fallback_used=False,
         )

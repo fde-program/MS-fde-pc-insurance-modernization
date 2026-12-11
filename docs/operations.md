@@ -108,6 +108,11 @@ guardrail or content-filter stop is `content_filtered`. Neither reaches the
 output guard. The log line never contains the error text, the prompt or
 the response.
 
+Cost: the gateway does not estimate cost, so `estimated_cost_usd` is always
+0.0, meaning "not estimated" rather than free. Each call logs `tokens_in` and
+`tokens_out`; a cost estimate is total tokens times the published model price,
+recorded with its source and date, or the words "not estimated".
+
 AI answers are generated only when a user presses "Generate AI answers", are
 never saved, and are limited to one model call per user and claim every 15
 seconds (a page refresh resends the form).
