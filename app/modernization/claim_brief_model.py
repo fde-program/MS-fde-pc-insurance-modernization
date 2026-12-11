@@ -85,11 +85,12 @@ PHONE_RE = re.compile(
 )
 
 # Decision or determination language the brief must never use. Table-tested.
+# "faulty" (faulty wiring) is descriptive and allowed; fault, faults and at fault are not.
 # The claim's own status code and coverage line labels are removed before matching.
 DECISION_RE = re.compile(
     r"\b(?:\w*approv\w*|den(?:y|ies|ied|ial)\w*|declin\w*|pay|pays|payable|paid|payout\w*"
     r"|payment\w*|settl\w*|reimburs\w*|indemn\w*|cover|covers|covered|uncovered"
-    r"|exclud\w*|exclusion\w*|recommend\w*|liable|liabilit\w*|fault\w*|eligib\w*|entitle\w*"
+    r"|exclud\w*|exclusion\w*|recommend\w*|liable|liabilit\w*|fault(?!y\b)\w*|eligib\w*|entitle\w*"
     r"|warrant\w*|uphold\w*|upheld|overturn\w*|should stand"
     r"|grant\w*|owe|owes|owed|compensat\w*|award\w*|refund\w*)\b",
     re.IGNORECASE,
