@@ -39,6 +39,8 @@ _FALLBACK_REASON_TEXT = {
     "timeout": "The model service did not answer in time.",
     "throttled": "The model service is busy. Try again shortly.",
     "access_denied": "The model service refused access.",
+    "output_truncated": "The model reply was cut off before it was complete.",
+    "content_filtered": "The model service blocked the reply.",
 }
 _FALLBACK_REASON_DEFAULT = "The model service returned an error."
 COOLDOWN_REASON = "AI answers were just requested for this claim. Wait a few seconds and try again."

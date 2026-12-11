@@ -75,13 +75,22 @@ SEP = r"[\s\-/‐-―]*"
 DMS_TAG_RE = re.compile(r"\[AS400 DMS migration[^\]]*\]\s*", re.IGNORECASE)
 AS400_RE = re.compile(rf"\bAS{SEP}400{SEP}\d+", re.IGNORECASE)
 JVM_ID_RE = re.compile(rf"\bJVM{SEP}[A-Z]+{SEP}\d+", re.IGNORECASE)
+# Contact details typed into free text (summary, evidence). They are not claim fields, so
+# they are caught by shape, not by value. Phone numbers need separators, so plain amounts,
+# dates and record numbers are left alone. Table-tested.
+EMAIL_RE = re.compile(r"[\w.%+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
+PHONE_RE = re.compile(
+    r"(?<![\w+])(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![\w-])"
+    r"|(?<!\w)\+\d{1,3}(?:[\s.-]?\(?\d{1,4}\)?){2,5}(?![\w-])"
+)
 
 # Decision or determination language the brief must never use. Table-tested.
+# "faulty" (faulty wiring) is descriptive and allowed; fault, faults and at fault are not.
 # The claim's own status code and coverage line labels are removed before matching.
 DECISION_RE = re.compile(
     r"\b(?:\w*approv\w*|den(?:y|ies|ied|ial)\w*|declin\w*|pay|pays|payable|paid|payout\w*"
     r"|payment\w*|settl\w*|reimburs\w*|indemn\w*|cover|covers|covered|uncovered"
-    r"|exclud\w*|exclusion\w*|recommend\w*|liable|liabilit\w*|fault\w*|eligib\w*|entitle\w*"
+    r"|exclud\w*|exclusion\w*|recommend\w*|liable|liabilit\w*|fault(?!y\b)\w*|eligib\w*|entitle\w*"
     r"|warrant\w*|uphold\w*|upheld|overturn\w*|should stand"
     r"|grant\w*|owe|owes|owed|compensat\w*|award\w*|refund\w*)\b",
     re.IGNORECASE,
@@ -236,6 +245,9 @@ def _scrubber(claim: Mapping[str, Any]) -> Callable[[str], str]:
         text = DMS_TAG_RE.sub("", text)
         text = AS400_RE.sub("[case reference]", text)
         text = JVM_ID_RE.sub("[record number]", text)
+        # Before names: an address such as avery.holloway@example.test holds name parts.
+        text = EMAIL_RE.sub("[email]", text)
+        text = PHONE_RE.sub("[phone]", text)
         for pattern, placeholder in patterns:
             text = pattern.sub(placeholder, text)
         return text
@@ -414,6 +426,8 @@ def _check(output_text: str, brief_input: BriefInput) -> GuardResult:
         if any(value in haystack for value in brief_input.private_values):
             return _rejected("private_echo")
         if AS400_RE.search(haystack) or JVM_ID_RE.search(haystack):
+            return _rejected("private_echo")
+        if EMAIL_RE.search(haystack) or PHONE_RE.search(haystack):
             return _rejected("private_echo")
 
     known_numbers = _numbers(brief_input.request.input_text)
