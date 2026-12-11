@@ -31,6 +31,16 @@ ACCESS_DENIED = "access_denied"
 MALFORMED_RESPONSE = "malformed_response"
 SERVICE_ERROR = "service_error"
 UNEXPECTED_ERROR = "unexpected_error"
+# The model stopped before finishing (stopReason "max_tokens"): the reply is incomplete.
+OUTPUT_TRUNCATED = "output_truncated"
+# A Bedrock guardrail or content filter replaced or blocked the reply.
+CONTENT_FILTERED = "content_filtered"
+
+_STOP_REASON_FALLBACKS = {
+    "max_tokens": OUTPUT_TRUNCATED,
+    "guardrail_intervened": CONTENT_FILTERED,
+    "content_filtered": CONTENT_FILTERED,
+}
 
 _THROTTLING_CODES = frozenset(
     {"ThrottlingException", "TooManyRequestsException", "ServiceQuotaExceededException"}
@@ -136,6 +146,17 @@ class BedrockGateway:
 
     def _parse(self, response: Any) -> ModelResult:
         blocks = response["output"]["message"]["content"]
+        # Only a finished reply goes on to the output guard. A cut-off or filtered reply
+        # is a named fallback, not a "did not pass safety checks" withholding.
+        stop_reason = _STOP_REASON_FALLBACKS.get(response.get("stopReason"))
+        if stop_reason is not None:
+            usage = response.get("usage")
+            usage = usage if isinstance(usage, dict) else {}
+            return self._fallback(
+                stop_reason,
+                input_units=_units(usage.get("inputTokens")),
+                output_units=_units(usage.get("outputTokens")),
+            )
         texts = [block["text"] for block in blocks if isinstance(block, dict) and "text" in block]
         if not texts or not all(isinstance(text, str) for text in texts):
             raise ValueError("response has no text content")
@@ -150,18 +171,23 @@ class BedrockGateway:
             fallback_used=False,
         )
 
-    def _fallback(self, reason: str) -> ModelResult:
+    def _fallback(self, reason: str, *, input_units: int = 0, output_units: int = 0) -> ModelResult:
         logger.warning("model_gateway provider=%s outcome=fallback reason=%s", PROVIDER, reason)
         return ModelResult(
             provider=PROVIDER,
             model=self.model_id,
             output_text="",
-            input_units=0,
-            output_units=0,
+            input_units=input_units,
+            output_units=output_units,
             estimated_cost_usd=0.0,
             fallback_used=True,
             fallback_reason=reason,
         )
+
+
+def _units(value: Any) -> int:
+    """Token count from a usage field, or 0 when it is missing or not a whole number."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 
 def build_brief_gateway(

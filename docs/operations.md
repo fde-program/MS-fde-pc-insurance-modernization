@@ -101,8 +101,11 @@ or logs them. Close the session or run
 Limits: 5-second connect timeout, 20-second read timeout, one attempt. Any
 failure shows the fallback notice and logs one warning with a named reason:
 `not_configured`, `missing_credentials`, `connection_failure`, `timeout`,
-`throttled`, `access_denied`, `service_error`, `malformed_response` or
-`unexpected_error`. The log line never contains the error text, the prompt or
+`throttled`, `access_denied`, `service_error`, `malformed_response`,
+`output_truncated`, `content_filtered` or `unexpected_error`. A reply that stops
+at the output token limit (`stopReason` `max_tokens`) is `output_truncated`; a
+guardrail or content-filter stop is `content_filtered`. Neither reaches the
+output guard. The log line never contains the error text, the prompt or
 the response.
 
 AI answers are generated only when a user presses "Generate AI answers", are
