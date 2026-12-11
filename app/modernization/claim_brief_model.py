@@ -274,7 +274,7 @@ def build_model_input(claim: Mapping[str, Any]) -> BriefInput:
             {
                 "alias": alias,
                 "title": scrub(row["title"]),
-                "category": row["category"],
+                "category": scrub(row["category"]),
                 "review_status": row["status"],
                 "source": scrub(row["source"]),
                 "body": scrub(row["body"]),
