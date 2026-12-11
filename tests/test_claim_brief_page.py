@@ -9,7 +9,7 @@ import pytest
 
 from app.db import connect
 from app.modernization.claim_brief import AI_BADGE, FALLBACK_NOTICE, WITHHELD_NOTICE
-from app.modernization.claim_brief_model import QUESTIONS
+from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS
 from app.modernization.contracts import ModelRequest, ModelResult
 from tests.conftest import choose_role, csrf_from
 
@@ -161,7 +161,7 @@ def test_ai_state_has_badge_metadata_and_evidence_links(app, signed_in):
     page = ask(signed_in, DENIED).text
     assert 'data-brief-state="ai"' in page
     assert AI_BADGE in page
-    assert "fake-model-1" in page and "claim-brief-v1" in page and " UTC" in page
+    assert "fake-model-1" in page and PROMPT_VERSION in page and " UTC" in page
     assert 'class="brief-ai__icon"' in page  # text icon, not colour alone
     assert '<a class="brief-ai__cite" href="#JVM-EV-250163">' in page
     assert FALLBACK_NOTICE not in page and WITHHELD_NOTICE not in page

@@ -7,6 +7,7 @@
 - Format check: uv run ruff format --check .
 - Test: uv run pytest
 - Docs check: uv run python -m scripts.check_docs
+- Claim Brief live check (manual, user only): uv run python -m scripts.brief_live_check (dry run; --live calls Bedrock)
 
 ## Done means
 - All four checks above pass.

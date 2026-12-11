@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h |
 | Depends on | JV-02, JV-03, JV-04 |
-| Status | In review |
+| Status | Done (merged to `dev`; browser check passed) |
 | Client approval | Approved 2026-12-10 (email) |
 
 ## User story

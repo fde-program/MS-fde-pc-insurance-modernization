@@ -5,7 +5,7 @@
 | Priority | P1 |
 | Estimate | 3-4h of engineering, plus about 1h of reading-time measurement and 30 minutes of live check, both done by hand |
 | Depends on | JV-05 |
-| Status | Not started |
+| Status | In review (PR #10 to `dev`); AC3 partially met; demo rehearsed 2026-12-10 |
 | Client approval | Approved 2026-12-10 (email), after a requested revision to the reading-time method |
 
 ## User story
@@ -94,6 +94,27 @@ A small or negative difference is reported as measured. With 0 to 2 short notes 
 **Delivery**
 - Report blockers, incomplete work and limitations honestly.
 - For the Monday demo, use the same script. If model access has expired, show the fallback state and the recorded live results.
+
+**Rehearsal record**
+
+Rehearsed once end to end on 2026-12-10 by the delivery engineer (start and end times not recorded), on `feature/jv-06-evaluation-delivery` with a freshly reset database and the Bedrock model configured (prompt `claim-brief-v2`).
+
+| Step | Result |
+|---|---|
+| Pre-flight: four checks green, database reset | OK |
+| 1. JVM-CL-260014: recorded facts, then AI answers | Recorded facts OK; AI answer withheld (`invalid_json`) |
+| 2. JVM-CL-250902: not migrated, no $365,000 | OK; AI answer withheld (`invalid_json`) |
+| 3. JVM-CL-260015: unverified evidence, no coverage conclusion | OK |
+| 4. JVM-CL-260016: no evidence, nothing invented | OK |
+| 5. Mirror import of extract 0043 | OK |
+| 6. Conflicting statement appended, AI answers regenerated | Evidence added OK; AI answer withheld (`invalid_json`) |
+| 7. Restart with the provider set to `none`: fallback state | OK |
+| 8. Privacy and guard tests in a terminal | OK |
+| 9. Inherited system findings | OK |
+| 10. Results, reading-time method and limitations | OK |
+| Afterwards: credentials cleared, database reset | OK |
+
+Every AI request in the rehearsal was withheld, so the accepted AI state was not shown live. For Monday: if step 1 is withheld again, say so, then generate on JVM-CL-260015 or JVM-CL-260016 (each accepted in 4 of 6 recorded runs), and keep the recorded accepted answers in the evaluation results at hand.
 
 ## Technical references
 

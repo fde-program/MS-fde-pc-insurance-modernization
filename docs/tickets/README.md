@@ -10,8 +10,8 @@ Tickets for the Claim Brief proof of concept ([spec](../week-01/spec.md)). Each 
 | [JV-02](JV-02-recorded-facts-brief.md) | Recorded-facts brief (no AI) | P1 | Approval | 3-4h | Done (merged to `dev`) | Approved 2026-12-10 |
 | [JV-03](JV-03-privacy-boundary-and-output-guard.md) | Model privacy boundary and output guard | P1 | JV-02 | 3-4h | Done (merged to `dev`) | Approved 2026-12-10 |
 | [JV-04](JV-04-bedrock-gateway-and-fallback.md) | Bedrock gateway with safe fallback | P1 | Approval | 2-3h | Done (merged to `dev`) | Approved 2026-12-10 |
-| [JV-05](JV-05-ai-answers-on-claim-page.md) | AI answers on the claim page, distinguishable at a glance | P1 | JV-02, JV-03, JV-04 | 3-4h | In review | Approved 2026-12-10 |
-| [JV-06](JV-06-evaluation-demo-delivery.md) | Evaluation, demo and delivery | P1 | JV-05 | 3-4h, plus about 1.5h of manual measurement | Not started | Approved 2026-12-10 (after revision) |
+| [JV-05](JV-05-ai-answers-on-claim-page.md) | AI answers on the claim page, distinguishable at a glance | P1 | JV-02, JV-03, JV-04 | 3-4h | Done (merged to `dev`) | Approved 2026-12-10 |
+| [JV-06](JV-06-evaluation-demo-delivery.md) | Evaluation, demo and delivery | P1 | JV-05 | 3-4h, plus about 1.5h of manual measurement | In review (PR #10 to `dev`); AC3 partially met; demo rehearsed 2026-12-10 | Approved 2026-12-10 (after revision) |
 
 Order: JV-01, then client approval, then JV-02, then JV-03 and JV-04 in parallel, then JV-05, then JV-06.
 
