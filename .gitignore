@@ -7,3 +7,12 @@ __pycache__/
 *.pyc
 coverage.xml
 htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json

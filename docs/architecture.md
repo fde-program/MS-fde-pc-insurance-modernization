@@ -34,7 +34,7 @@ Modernization seams
 
 ## Honest limits
 
-SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The keyword retriever is not Chroma or semantic retrieval. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application has no production identity provider, network integration, hosted telemetry backend, cloud resources, or external document store.
+SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The keyword retriever is not Chroma or semantic retrieval. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The Claim Brief can call Amazon Bedrock when a person configures it in the shell; it is off by default, has no tools, stores nothing, and its output passes a deterministic guard that cannot catch every possible error (ADR 0006). The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application has no production identity provider, network integration, hosted telemetry backend, cloud resources, or external document store. The only outbound call is the optional Claim Brief model request described above.
 
 ## Inherited constraints
 

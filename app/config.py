@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,15 @@ class Settings:
     seed_on_start: bool = True
     bridge_key: str = "local-dev-bridge-key"
     outbox_ledger_path: Path = PROJECT_ROOT / ".local" / "outbox-dispatch.log"
+    # Claim Brief model provider. Non-secret values only; credentials stay in the
+    # standard AWS environment chain and are never read here.
+    model_provider: str = "none"
+    bedrock_model_id: str = ""
+    aws_region: str = ""
+    # Optional on-demand prices for the configured model, in US dollars per 1,000 input
+    # and output tokens. Used only to estimate cost; unset means "not estimated".
+    bedrock_input_usd_per_1k: float | None = None
+    bedrock_output_usd_per_1k: float | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -33,7 +43,21 @@ class Settings:
                     str(PROJECT_ROOT / ".local" / "outbox-dispatch.log"),
                 )
             ),
+            model_provider=os.getenv("LOSS_DESK_MODEL_PROVIDER", "none"),
+            bedrock_model_id=os.getenv("LOSS_DESK_BEDROCK_MODEL_ID", ""),
+            aws_region=os.getenv("AWS_REGION", ""),
+            bedrock_input_usd_per_1k=_price(os.getenv("LOSS_DESK_BEDROCK_INPUT_USD_PER_1K")),
+            bedrock_output_usd_per_1k=_price(os.getenv("LOSS_DESK_BEDROCK_OUTPUT_USD_PER_1K")),
         )
+
+
+def _price(raw: str | None) -> float | None:
+    """A price from the environment, or None when it is unset, not a number or negative."""
+    try:
+        value = float((raw or "").strip())
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value >= 0 else None
 
 
 TEMPLATES_DIR = PROJECT_ROOT / "app" / "templates"

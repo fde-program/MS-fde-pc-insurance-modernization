@@ -11,6 +11,8 @@ from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
+from app.modernization.bedrock import build_brief_gateway
+from app.modernization.claim_brief import BRIEF_COOLDOWN_SECONDS
 from app.modernization.local_baseline import (
     TOOL_SPECS,
     DeterministicSummaryGateway,
@@ -63,6 +65,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.evidence_service = EvidenceService(repositories)
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
+    # Claim Brief gateway: None unless LOSS_DESK_MODEL_PROVIDER selects a provider.
+    app.state.brief_gateway = build_brief_gateway(active_settings)
+    # One model call per actor and claim per window; a page refresh resends the form.
+    app.state.brief_cooldown_seconds = BRIEF_COOLDOWN_SECONDS
+    app.state.brief_last_calls = {}
     app.state.retriever = KeywordEvidenceRetriever(repositories)
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS

@@ -1,0 +1,69 @@
+<section class="claim-brief" aria-labelledby="brief-title" data-claim-brief>
+  <div class="brief-heading"><h2 id="brief-title">Claim brief: recorded facts</h2><p>From Loss Desk records only. The brief informs; people decide.</p></div>
+  <div class="brief-grid">
+    <div class="brief-block">
+      <h3>Evidence: {{ brief.verified_count }} of {{ brief.evidence_count }} verified</h3>
+      {% if brief.evidence %}
+      <ul class="brief-evidence">
+        {% for item in brief.evidence %}<li><div><a href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a> {{ item.title }} <span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></div><small>{{ item.category|replace('_', ' ')|title }} &middot; {{ item.source }} &middot; checksum {% if item.checksum_recorded %}recorded{% else %}awaiting backfill{% endif %}</small></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>No evidence has been recorded.</p>
+      {% endif %}
+    </div>
+    <div class="brief-block">
+      <h3>Needs attention</h3>
+      {% if brief.flags %}
+      <ul class="brief-flags">
+        {% for flag in brief.flags %}<li data-flag="{{ flag.code }}"><strong>Check:</strong> {{ flag.message }}{% for number in flag.evidence_numbers %} <a href="#{{ number }}"><code>{{ number }}</code></a>{% endfor %}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>Nothing flagged in the recorded data.</p>
+      {% endif %}
+    </div>
+    <div class="brief-block" id="brief-coverage">
+      <h3>Coverage frozen at first notice</h3>
+      <dl class="fact-grid fact-grid--compact">
+        {% for line in brief.coverage.lines + brief.coverage.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
+      </dl>
+    </div>
+  </div>
+  {% if ai.state == "ai" %}
+  <div class="brief-ai brief-ai--ai" role="region" aria-labelledby="brief-ai-title" data-brief-state="ai">
+    <p class="brief-ai__badge" id="brief-ai-title"><span class="brief-ai__icon" aria-hidden="true">AI</span> {{ ai_badge }}</p>
+    <p class="brief-ai__meta">Model {{ ai.model }} &middot; prompt {{ ai_prompt_version }} &middot; generated {{ ai.generated_at }} &middot; not saved</p>
+    {% for answer in ai.answers %}
+    <h3>{{ answer.question }}</h3>
+    <ul class="brief-ai__statements">
+      {% for statement in answer.statements %}<li>{{ statement.text }} {% for citation in statement.citations %}{% include "_claim_brief_cite.html" %} {% endfor %}</li>{% endfor %}
+    </ul>
+    {% endfor %}
+    <h3>Conflicts between records</h3>
+    {% if ai.conflicts %}
+    <ul class="brief-ai__statements">
+      {% for statement in ai.conflicts %}<li>{{ statement.text }} {% for citation in statement.citations %}{% include "_claim_brief_cite.html" %} {% endfor %}</li>{% endfor %}
+    </ul>
+    {% else %}
+    <p>The AI named no conflicts. Check the evidence before relying on that.</p>
+    {% endif %}
+  </div>
+  {% elif ai.state == "withheld" %}
+  <div class="brief-ai brief-ai--withheld" role="status" data-brief-state="withheld">
+    <p>{{ ai_withheld_notice }}</p>
+    <small>Failed check: {{ ai.rule|replace('_', ' ') }}</small>
+  </div>
+  {% elif ai.state == "fallback" %}
+  <div class="brief-ai brief-ai--fallback" role="status" data-brief-state="fallback">
+    <p>{{ ai_notice }}</p>
+    <small>Reason: {{ ai.reason }}</small>
+  </div>
+  {% endif %}
+  {% if ai_enabled %}
+  <form class="brief-ask" method="post" action="/claims/{{ claim.claim_number }}/brief" data-brief-ask>
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <p>Ask the three preset questions about this claim. Answers are drafts, are not saved and never decide the claim.</p>
+    <ol>{% for question in ai_questions %}<li>{{ question }}</li>{% endfor %}</ol>
+    <button class="button button--secondary" type="submit">{% if ai.state == "idle" %}Generate AI answers{% else %}Generate again{% endif %}</button>
+  </form>
+  {% endif %}
+</section>

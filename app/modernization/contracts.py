@@ -11,6 +11,8 @@ class ModelRequest:
     input_text: str
     max_output_units: int = 300
     metadata: dict[str, str] = field(default_factory=dict)
+    # System-level instructions, kept apart from the (untrusted) input text.
+    instructions: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +25,8 @@ class ModelResult:
     estimated_cost_usd: float
     fallback_used: bool
     citations: tuple[str, ...] = ()
+    # Named reason when fallback_used is True (for example "timeout"); empty otherwise.
+    fallback_reason: str = ""
 
 
 class ModelGateway(Protocol):
