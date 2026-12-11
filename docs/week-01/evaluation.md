@@ -141,5 +141,34 @@ What this does and does not show:
 - In condition B, 3 of 5 AI responses were withheld as `invalid_json`; those claims showed recorded facts only. This adds to the format-failure limitation above.
 - Biases: one engineer timed themselves, knows the data and the tool, and ran condition A first.
 - A fair comparison needs B timed end to end (page loaded to third answer written), answers scored against [spec section 5](spec.md#5-expected-brief-on-the-seeded-claims), and ideally supervisors as readers. Proposed for Week 2.
+- Estimated figures, kept apart from these measurements, are in [Engineer's estimates](#engineers-estimates-not-measured-not-part-of-the-results) below.
+
+#### Engineer's estimates (not measured, not part of the results)
+
+Recalled by the delivery engineer after the 2026-12-10 session; not stopwatch-timed
+under the approved procedure. Condition B was not timed end to end, and for the
+withheld claims B is set equal to A. A for JVM-CL-260015 and JVM-CL-260016 was
+revised from the recorded ~60 s and ~40 s. Answer accuracy was not scored.
+
+| Claim | A estimate (s) | B estimate (s) | AI outcome | Accuracy A / B |
+|---|---|---|---|---|
+| JVM-CL-250871 | 120 | 120 (set equal to A) | withheld | not scored / not scored |
+| JVM-CL-250902 | 90 | 90 (set equal to A) | withheld | not scored / not scored |
+| JVM-CL-260014 | 100 | 100 (set equal to A) | withheld | not scored / not scored |
+| JVM-CL-260015 | 70 (recorded ~60) | 30 | AI accepted | not scored / not scored |
+| JVM-CL-260016 | 50 (recorded ~40) | 20 | AI accepted | not scored / not scored |
+
+| | Condition A | Condition B |
+|---|---|---|
+| Median | 90 s | 90 s |
+| Range | 50 to 120 s | 20 to 120 s |
+| Total | 430 s | 360 s |
+
+Estimated time saving, overall: 70 s of 430 s (16%), n = 5; the median is unchanged.
+Estimated time saving, AI-accepted claims only: 70 s of 120 s (58%), 35 s per claim, n = 2.
+
+These estimates do not meet the approved reading-time method (JV-06 acceptance
+criterion 3). The zero saving on withheld claims follows from setting B equal to A,
+not from a measurement. A measured comparison is proposed for Week 2.
 
 Related: [spec](spec.md), [assessment](assessment.md), [tickets](../tickets/README.md).
