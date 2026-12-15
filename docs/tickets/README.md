@@ -4,15 +4,15 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 2 tickets
 
-Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Proposed 2026-12-15 for review as a set by the coverage review lead. Implementation starts only after written approval is recorded below.
+Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Proposed 2026-12-15 for review as a set by the coverage review lead, and approved by email the same day without changes (see the approval record below).
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
-| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Proposed | Pending |
-| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Proposed | Pending |
-| [T3](T3-grounded-answers-on-claim-page.md) | Grounded policy-wording answers on the claim page | P1 | T1, T2 | 4-6h, plus the live answer review | Proposed | Pending |
-| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for the live review | 3-5h | Proposed | Pending |
-| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Proposed | Pending |
+| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Approved, not started | Approved 2026-12-15 |
+| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Approved, not started | Approved 2026-12-15 |
+| [T3](T3-grounded-answers-on-claim-page.md) | Grounded policy-wording answers on the claim page | P1 | T1, T2 | 4-6h, plus the live answer review | Approved, not started | Approved 2026-12-15 |
+| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for the live review | 3-5h | Approved, not started | Approved 2026-12-15 |
+| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Approved, not started | Approved 2026-12-15 |
 
 Total estimate: 18-27h, plus the manual live runs.
 
@@ -30,7 +30,7 @@ Delivery: each ticket branch merges into `dev` by pull request. The delivery pul
 
 | Date | Approver | Channel | Spec version | Tickets covered | Conditions or changes requested |
 |---|---|---|---|---|---|
-| Pending | Coverage review lead | Email | 1 | T1 to T5 | Approval requested by Wednesday 2026-12-16 morning |
+| 2026-12-15 | Coverage review lead | Email | 1 | T1 to T5 approved | None; approved without changes |
 
 ## Week 1 tickets
 

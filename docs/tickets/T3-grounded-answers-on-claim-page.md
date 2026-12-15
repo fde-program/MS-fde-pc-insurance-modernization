@@ -6,8 +6,8 @@
 | Estimate | 4-6h, plus the gated live answer review before the key expires |
 | Depends on | T1, T2 |
 | Blocks | T4 (live answer review) |
-| Status | Proposed |
-| Client approval | Pending |
+| Status | Approved, not started |
+| Client approval | Approved 2026-12-15 by email, without changes |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.4 and 3.5. Requirements: W2-CR1, W2-CR2, W2-CR4, W2-CR7, W2-CR8, W2-CR9.
 

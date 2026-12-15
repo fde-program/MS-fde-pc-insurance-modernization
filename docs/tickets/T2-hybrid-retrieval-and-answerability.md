@@ -6,8 +6,8 @@
 | Estimate | 5-7h, plus a manual ingestion run before the key expires |
 | Depends on | T1 (passages and resolver); a manual Titan V2 access check through the gateway |
 | Blocks | T3, T4 (retrieval metrics) |
-| Status | Proposed |
-| Client approval | Pending |
+| Status | Approved, not started |
+| Client approval | Approved 2026-12-15 by email, without changes |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.3, 3.4 and "Model access". Requirements: W2-CR1, W2-CR8, W2-CR10, W2-CR14.
 

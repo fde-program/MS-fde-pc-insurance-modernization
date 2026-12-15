@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: proposed, for approval by the coverage review lead. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: approved by the coverage review lead by email on 2026-12-15, without changes. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 

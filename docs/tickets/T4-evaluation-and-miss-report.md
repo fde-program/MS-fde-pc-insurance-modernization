@@ -6,8 +6,8 @@
 | Estimate | 3-5h (case drafting can start before approval; it is documentation only) |
 | Depends on | Spec. Retrieval metrics need T2; the live answer review needs T3 |
 | Blocks | Tuning in T2; the demo |
-| Status | Proposed |
-| Client approval | Pending |
+| Status | Approved, not started |
+| Client approval | Approved 2026-12-15 by email, without changes |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.7 and 6. Requirements: W2-CR3, W2-CR13.
 
