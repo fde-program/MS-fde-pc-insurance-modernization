@@ -1,8 +1,42 @@
-# Week 1 tickets
+# Tickets
 
-Tickets for the Claim Brief proof of concept ([spec](../week-01/spec.md)). Each ticket file holds its user story, acceptance criteria, dependencies, technical references and client approval status.
+Each ticket file holds its user story, acceptance criteria, dependencies, technical references and client approval status.
 
-## Index
+## Week 2 tickets
+
+Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Proposed 2026-12-15 for review as a set by the coverage review lead. Implementation starts only after written approval is recorded below.
+
+| ID | Title | Priority | Depends on | Estimate | Status | Client approval |
+|---|---|---|---|---|---|---|
+| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Proposed | Pending |
+| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Proposed | Pending |
+| [T3](T3-grounded-answers-on-claim-page.md) | Grounded policy-wording answers on the claim page | P1 | T1, T2 | 4-6h, plus the live answer review | Proposed | Pending |
+| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for the live review | 3-5h | Proposed | Pending |
+| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Proposed | Pending |
+
+Total estimate: 18-27h, plus the manual live runs.
+
+Order: T4 cases and T5 drafting first (documentation only), then client approval, then T1, then T2 with the corpus and evaluation-question embedding, then T3 with the live answer review, then the T4 report and T5 findings.
+
+The FDE gateway key expires Thursday 2026-12-17 at 12:05 PM. Corpus embedding, evaluation-question embedding and the live answer review are run manually by the user before then; target 11:00. Afterwards, evaluation reruns offline from stored vectors.
+
+If time runs short, cut polish, not the pipeline: drop the glossary, trim the evaluation from the 40-case target toward the required minimum of 20 custom cases (every group and category kept), and simplify the document view. Retrieval, answerability, grounded answers, clickable citations, the missing-documents report and the miss report stay.
+
+Week 1 functionality is unchanged by every Week 2 ticket: the existing test suite passes without modification.
+
+Delivery: each ticket branch merges into `dev` by pull request. The delivery pull request from `dev` to the fork's `main` is due Friday 2026-12-18 at 12:00, for the program's Codex review and the trainer's review.
+
+### Week 2 approval record
+
+| Date | Approver | Channel | Spec version | Tickets covered | Conditions or changes requested |
+|---|---|---|---|---|---|
+| Pending | Coverage review lead | Email | 1 | T1 to T5 | Approval requested by Wednesday 2026-12-16 morning |
+
+## Week 1 tickets
+
+Tickets for the Claim Brief proof of concept ([spec](../week-01/spec.md)).
+
+### Index
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
