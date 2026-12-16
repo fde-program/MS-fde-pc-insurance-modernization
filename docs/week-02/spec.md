@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: version 2, pending re-approval by the coverage review lead. Version 1 was approved by email on 2026-12-15 without changes. Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 re-approval (email, 2026-12-16): T2 and T4 approved; T1 not re-reviewed, its version 1 approval stands; T3 and T5 pending. Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 
@@ -55,7 +55,7 @@ The client also assumed that the previous contractor's three test questions pass
 
 ## 3. Proposed solution
 
-Retrieval only, scoped to one claim's policy document: the adjuster sees the exact policy wording, ranked for the question, with a citation for each passage. No model writes an answer or an explanation (version 2).
+Retrieval only, scoped to one claim's policy document: the adjuster sees the exact policy wording, ranked for the question, with a citation for each passage. No model writes an answer or an explanation (version 2). Where the requirements say "answer" or "result" (W2-CR2, W2-CR13), it means this list of passages.
 
 ```
 Claim page -> permissions and claim context -> effective-document resolver
@@ -233,7 +233,7 @@ A criterion whose evidence was not produced (for example, dense results when the
 | When | Work |
 |---|---|
 | Tue 2026-12-15 | Version 1 spec and tickets approved by email |
-| Wed 2026-12-16 | Version 2 resubmitted. While re-approval is pending (documents only): freeze the evaluation cases, held-out split and demonstration set |
+| Wed 2026-12-16 | Version 2 resubmitted; T2 and T4 approved, T1 approval stands, T3 and T5 pending. Documents only until then: freeze the evaluation cases, held-out split and demonstration set |
 | After re-approval | T1, then the T2 gateway setting, privacy boundary, embedding adapter, SQLite cache and ingestion command, tested with fakes; manual Titan access check, dry run, then live corpus and evaluation-question embedding |
 | Thu 2026-12-17, by about 11:00 | All embeddings cached and verified. The key expires at 12:05 PM; no other live step remains |
 | Thu - Fri morning | Offline: T2 search, T3 panel, K and threshold tuning on the tuning subset, frozen configuration, held-out evaluation, T4 report, T5 findings and ADR |
@@ -255,7 +255,7 @@ A criterion whose evidence was not produced (for example, dense results when the
 | Risk | Mitigation |
 |---|---|
 | The key expires Thursday 12:05 PM and building starts only after re-approval | Ingestion is the only live step; embed first; target 11:00; ingestion resumes from the cache. If re-approval or embedding does not finish in time, BM25 still works and the dense results are reported as "Not evaluated", not counted as a pass |
-| Monday demo after the key expires | Prepared questions use stored vectors; unseen questions fall back to BM25 and passages only, under the fallback notice. Key availability for the demo is an open question |
+| Monday demo after the key expires | Prepared questions use stored vectors; unseen questions fall back to keyword (BM25) results under the fallback notice. Key availability for the demo is an open question |
 | Wrong document version | Date-of-loss rule, selection reason, ambiguity and boundary handling; release-blocking cases |
 | A document amount presented as coverage | Server-inserted, labelled amounts; policy-specific validation; release-blocking cases |
 | Policyholder details or references leave our servers | One sanitization step before every external call; masked documents; payload checks in tests |
