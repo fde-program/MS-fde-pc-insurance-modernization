@@ -6,8 +6,8 @@
 | Estimate | 4-6h |
 | Depends on | Client approval of the Week 2 tickets |
 | Blocks | T2, T3, T4 (claim-based cases) |
-| Status | Approved, not started |
-| Client approval | Approved 2026-12-15 by email, without changes |
+| Status | Unchanged in spec version 2, pending re-approval of the set |
+| Client approval | Version 1 approved 2026-12-15 by email; resubmitted unchanged with version 2, pending |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.1, 3.2 and 3.6. Requirements: W2-CR2, W2-CR5, W2-CR6, W2-CR7, W2-CR14.
 
@@ -27,7 +27,7 @@ In:
 - A read-only document view with passage anchors and server-side checks.
 
 Out:
-- Embeddings, ranking and answers (T2, T3).
+- Embeddings, ranking and the results panel (T2, T3).
 - Any change to the claim coverage record, the policy page or the Claim Brief.
 
 ## Acceptance criteria

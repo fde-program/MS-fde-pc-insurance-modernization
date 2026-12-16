@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: approved by the coverage review lead by email on 2026-12-15, without changes. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: version 2, pending re-approval by the coverage review lead. Version 1 was approved by email on 2026-12-15 without changes. Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 
@@ -39,8 +39,8 @@ The client also assumed that the previous contractor's three test questions pass
 | W2-A2 | "Exact passage" means a link that opens the document at the passage, with the passage highlighted |
 | W2-A3 | Boundary days: a policy changes at 12:01 a.m. and a claim records only a date. When the date alone cannot establish a single version (two candidates on that day), the result is "Ambiguous version, manual review" and the tool does not pick. When only one candidate exists, it is returned with a boundary flag. Expected states are listed in T1. Pending confirmation by the policy library manager |
 | W2-A4 | When an endorsement changes a provision, the adjuster sees both the base provision and the endorsement, linked and labelled (the policy library manager asked us to choose) |
-| W2-A5 | Model access goes through the FDE gateway at `{FDE_GATEWAY_BASE_URL}/bedrock` with a Bedrock API key. Nova Lite through the gateway was checked manually on 2026-12-15. Titan Text Embeddings V2 access is confirmed by a manual check before ingestion (T2) |
-| W2-A6 | The gateway key expires Thursday 2026-12-17 at 12:05 PM. All live calls (corpus embedding, evaluation-question embedding, live answer review) happen before then |
+| W2-A5 | Model access goes through the FDE gateway at `{FDE_GATEWAY_BASE_URL}/bedrock` with a Bedrock API key. Week 2 makes embedding calls only. Titan Text Embeddings V2 access is confirmed by a manual check before ingestion (T2) |
+| W2-A6 | The gateway key expires Thursday 2026-12-17 at 12:05 PM. All live calls (corpus and evaluation-question embedding) happen before then, after re-approval |
 | W2-A7 | Free-text questions are allowed in the new policy-wording panel only. The Claim Brief keeps its three preset questions |
 | W2-A8 | Evaluation questions are synthetic, written in caller and repair-shop language by the delivery engineer. They follow the patterns the claims adjuster contact described; those examples are patterns, not quotes from real calls. Real examples may follow, with no policyholder details; any that arrive after tuning go to the held-out subset |
 | W2-A9 | Every role has both `view_claim` and `view_policy` today. Both are checked anyway |
@@ -55,7 +55,7 @@ The client also assumed that the previous contractor's three test questions pass
 
 ## 3. Proposed solution
 
-A grounded retrieval-augmented answer, scoped to one claim's policy document:
+Retrieval only, scoped to one claim's policy document: the adjuster sees the exact policy wording, ranked for the question, with a citation for each passage. No model writes an answer or an explanation (version 2).
 
 ```
 Claim page -> permissions and claim context -> effective-document resolver
@@ -64,11 +64,10 @@ Claim page -> permissions and claim context -> effective-document resolver
    |                                              | applicable  -> document + selection reason
    v
 Question -> sanitization -> BM25 + query embedding (eligible passages only) -> RRF ranking
-   -> answerability check -> (insufficient) "No matching passage"
-                          -> (relevant) related clauses and endorsements
-   -> grounded answer -> answer and citation validation
-        -> accepted: answer with verified, clickable citations
-        -> rejected or model unavailable: passages with citations only
+   -> relevance threshold -> (none pass) "No matching passage"
+                          -> (pass) at most K passages, never padded
+   -> + related clauses and endorsements, + missing-amount check (independent of K)
+   -> verbatim passages with server labels and clickable citations
 ```
 
 1. **Document catalog and passages (T1).** Documents are parsed into structural passages: one clause, condition, coverage item, declarations row or endorsement provision per passage. Exclusions keep their lead-in ("We do not insure loss caused by:") so the negation is not lost. 800 characters is an upper limit, not a target; only a unit above it is split, at sentence boundaries. The body text of a unit is never repeated in another passage; only shared context needed to keep the meaning (heading path, lead-in) is repeated. Each passage has a `passage_id` that is stable and unique within its document and safe in a URL path (for example `exclusions-2`), `source_text` for display, `retrieval_text` (with its heading path) for search, a location for the anchor, and links to related passages.
@@ -86,27 +85,26 @@ Question -> sanitization -> BM25 + query embedding (eligible passages only) -> R
    - Dense: Amazon Titan Text Embeddings V2, 512 dimensions, normalised, the same model and dimensions for passages and questions; similarity is the dot product.
    - Keyword: BM25 over the same passages.
    - Ranking: reciprocal rank fusion (RRF).
-   - Answerability is a separate step using the raw BM25 score and the embedding similarity; thresholds are tuned on part of the evaluation set. When the evidence is not enough, the answer is "No matching passage found" and no model call is made.
-   - Related-clause expansion adds linked passages (for example a deductible line, the endorsement that replaces it and the base provision), labelled by the server from the catalog.
-   - Exact in-memory search over the resolved document. Vectors are cached locally, keyed by passage content hash and valid only for a matching model id, dimensions, normalise flag and index version.
-4. **Privacy boundary (defined in T2, reused in T3).** One shared sanitization function sits in front of every call that leaves our servers: corpus embedding, query embedding and answer generation.
+   - Answerability is a separate step: a relevance threshold on each passage's raw BM25 score and embedding similarity, not the RRF score. At most K passages that pass are shown; results are never padded. When none pass, the panel says "No matching passage found".
+   - K is not hard-coded: K=3 and K=5 are compared on the tuning subset on Recall@K, Precision@K, no-match accuracy, critical required passages missed and adjuster reading effort (passages and characters shown). K is chosen as the best balance between completeness and reading effort, with the figures and rationale recorded. K and the thresholds are frozen before the held-out evaluation.
+   - Related-clause expansion adds linked passages (for example a deductible line, the endorsement that replaces it and the base provision), labelled by the server from the catalog, independently of K.
+   - Exact in-memory search over the resolved document. Vectors are cached locally in one SQLite file, keyed by the hash of the sanitized embedding text and valid only for a matching model id, dimensions, normalise flag and index version. Identical texts across documents share one vector; passages and citations are never shared.
+   - RRF: a passage with a BM25 score of 0 gets no BM25 contribution; ties are broken by `passage_id`.
+4. **Privacy boundary (defined in T2, reused in T3).** One shared sanitization function sits in front of every call that leaves our servers: corpus embedding, evaluation-question embedding and query embedding.
    - **Documents:** only an explicit allow-list of fields and passage types is sent. Never sent: policy number, document id, named insured, residence premises, garaging address, vehicle reference.
    - **Questions:** length-limited, then scrubbed of:
      - the Week 1 patterns (`JVM-*` and `AS400-*` references, emails, phone numbers);
      - any policyholder name or address known to the catalog or the policy mirror, not only the current claim's;
      - street-address and vehicle-reference patterns.
    - **If anything still matches after scrubbing,** no external call is made: the adjuster gets local keyword results and passages only.
-   - Passages reach the model as aliases (P1, P2, ...). Logs hold metadata only.
-5. **Grounded answers (T3).** The model picks the relevant passages and writes a short plain-language note explaining how each relates to the question.
-   - **Quotes and amounts:** the server inserts them from `source_text`. The quote is always shown above the note, and the note is labelled as an explanation, with the quoted wording governing.
-   - **Amount labels:** amounts carry a "from the policy document" label, and where the claim's frozen coverage is "Not migrated", the label says so.
-   - **Validation rejects:**
-     - uncited statements and unknown aliases;
-     - model-written amounts;
-     - decision language and private values;
-     - notes unsupported by or contradicting their cited passage, checked deterministically: every number, time limit and amount in a note must appear in the cited passage, and a note on an exclusion or limitation must not state that the loss is insured.
-   - **Live review:** checks each note for unsupported or contradictory statements, including negations, time limits and exclusions.
-   - The Claim Brief guard is not reused or weakened.
+   - Logs hold metadata only, with a pseudonymized claim identifier (a keyed hash of the claim number), never the raw claim number.
+5. **Policy-wording results (T3).** The panel shows the passages from step 3, each as verbatim `source_text` with its heading path, server label and citation link. Only the document's wording and fixed server labels and notices appear.
+   - **Amount labels:** passages with amounts carry "From the policy document". A declarations row whose matching line in the claim's frozen coverage is "Not migrated" (read per line through `coverage_view()`) says so.
+   - **Missing amounts:** retrieval failure alone never means "missing". For a question asking for an amount, the server checks the resolved document's declarations rows of that type, the passages linked to them and provisions of that type that state an amount. A found amount is shown as a labelled, cited passage; only if none states it does the panel say it is not stated in the document.
+   - **No decision language:** a fixed notice says the results are policy wording only and the adjuster decides.
+   - **Security:** the question is sent by POST with CSRF; the search document always comes from the resolver; question and document text are rendered escaped; prompt-injection and cross-policy attempts are covered by tests.
+   - **Trade-off:** there is no plain-language explanation of how a passage relates to the question; the adjuster reads the wording.
+   - The Claim Brief, its model call and its guard are unchanged.
 6. **Citations and document view (T1).** Each citation links to `/claims/{claim}/policy-documents/{doc_id}/passages/{passage_id}`. The server checks:
    - `view_claim` and `view_policy`;
    - that the document is the claim's effective document;
@@ -117,6 +115,7 @@ Question -> sanitization -> BM25 + query embedding (eligible passages only) -> R
 
 ### Model access
 
+- Week 2 makes embedding calls only; the Claim Brief's existing generation call is unchanged.
 - Every Bedrock call goes through the FDE gateway via one optional endpoint setting in the existing client factory in [app/modernization/bedrock.py](../../app/modernization/bedrock.py). With no gateway configured, Week 1 behaviour is unchanged.
 - No accidental direct AWS calls: when the FDE bearer token is present, a gateway URL is required. Without one, no client is created and the gateway returns the named "not configured" fallback. The resolved endpoint is checked before the first call.
 - The embedding call uses a new embedding contract next to `ModelGateway` in [app/modernization/contracts.py](../../app/modernization/contracts.py); no parallel framework.
@@ -125,13 +124,17 @@ Question -> sanitization -> BM25 + query embedding (eligible passages only) -> R
 
 ADR 0007 (T5) records:
 - policy wording in scope and "quote, don't decide";
+- retrieval only, with no generated answers (version 2);
 - the date-of-loss document rule with its selection reason, ambiguity and boundary handling, and "no document found, never guess";
 - W2-CR7 for document quotes;
 - the privacy boundary for all external calls;
 - the gateway route;
 - the embedding model, dimensions and similarity;
 - structure-first chunking;
-- the cache key;
+- the cache key and embedding deduplication;
+- K and the relevance threshold, frozen before the held-out evaluation;
+- the missing-amount check;
+- the pseudonymized claim identifier in logs;
 - the contract choice.
 
 ADRs 0001 to 0005 are checksum-pinned and ADR 0006 stays unchanged.
@@ -142,7 +145,7 @@ ADRs 0001 to 0005 are checksum-pinned and ADR 0006 stays unchanged.
 - A catalog of the 215 sample documents.
 - The resolver and document view.
 - Hybrid retrieval with answerability and related-clause expansion.
-- A policy-wording panel on the claim page with grounded answers.
+- A policy-wording panel on the claim page with ranked passages, amount labels, the missing-amount check and citations.
 - The evaluation set and miss report.
 - The missing-documents report.
 - ADR 0007 and data findings.
@@ -157,6 +160,7 @@ Existing tests pass without modification, and the pinned files stay untouched.
 
 **Out of scope this week:**
 - a vector database or hosted search service;
+- model-generated answers or explanations (removed in version 2);
 - agents, tools, a knowledge graph, LLM query rewriting or a reranker;
 - search across all policies;
 - ingesting the full library of about 120,000 policies;
@@ -195,42 +199,44 @@ Existing tests pass without modification, and the pinned files stay untouched.
 |---|---|---|
 | Unit and integration tests | Fake normalised embeddings, no network, no credentials | The implementation is correct |
 | Retrieval evaluation | Real passage embeddings and stored real embeddings of the synthetic evaluation questions, under the same cache key | Real search quality, rerunnable offline after the key expires |
-| Live answer review | The real generation model through the gateway, a gated manual run before the key expires | Answer quality and grounding, reviewed case by case |
+| Live ingestion record | The manual corpus and evaluation-question embedding run through the gateway | Passage and unique-text counts, tokens, failures and live query-embedding latency |
 
 **Release-blocking acceptance criteria:**
 1. 0 cross-policy passages returned on the evaluation set.
-2. 0 wrong-version results on the version and boundary cases; every answer shows its selection reason.
-3. 100% of the citation links in shown answers open the right document and passage.
+2. 0 wrong-version results on the version and boundary cases; every result shows its selection reason.
+3. 100% of the citation links in shown results open the right document and passage.
 4. 0 policyholder details or legacy case references in captured payloads:
    - the corpus embedding payloads for all 215 documents;
-   - the query embedding and generation payloads in the tested question scenarios.
-5. 0 approve, deny or pay recommendations; 0 statements presenting a document amount as the claim's coverage; 0 accepted notes found unsupported by or contradicting their cited passage in the live review.
-6. JVM-CL-250902: the coverage record shows "Not migrated"; document amounts appear only as labelled quotes with citations; a missing amount is reported as missing.
+   - the query embedding payloads in the tested question scenarios;
+   - and 0 raw claim numbers in policy-search logs.
+5. 0 decision phrases in the panel's own text; 0 amounts shown without the document label; 0 model-written text shown.
+6. JVM-CL-250902: the coverage record shows "Not migrated"; document amounts appear only as labelled quotes with citations. On the amount cases, 0 amounts called missing that the declarations or linked provisions state, and every amount the document does not state is reported as missing.
 7. Every claim with no policy document found shows that state and appears in the missing-documents report; 0 guessed documents.
-8. Correct behaviour when the version is ambiguous or the model is unavailable.
+8. Correct behaviour when the version is ambiguous, embeddings are unavailable or the privacy boundary fails closed; prompt-injection and cross-policy tests pass.
 9. Week 1 functionality unchanged: the existing test suite passes without modification.
-10. Usefulness: on the held-out vocabulary-gap cases, hybrid retrieval achieves at least one more first-query success than BM25, with every regression and miss reported individually. This threshold is a proposed engineering criterion; the client has not set one.
-11. Demonstration: a predefined set of answerable cases on the seeded claims returns grounded answers with citation links that open the right passage.
+10. Usefulness: on the held-out vocabulary-gap cases, at the frozen K and thresholds, hybrid retrieval achieves at least one more first-query success than BM25, with every regression and miss reported individually. This threshold is a proposed engineering criterion; the client has not set one.
+11. Demonstration: a predefined set of answerable cases on the seeded claims shows the required passage with a citation link that opens the right passage.
 
-A criterion whose evidence was not produced (for example, a live review that did not run) is reported as "Not evaluated" and counts as not met.
+A criterion whose evidence was not produced (for example, dense results when the ingestion did not run) is reported as "Not evaluated" and counts as not met.
 
-**Evaluation set size:** at least 20 custom cases (required minimum), 40 as the target, plus the 3 inherited contractor cases counted separately. At least 25% of the custom cases are held out. Every group and category is required at any size.
+**Evaluation set size:** at least 20 custom cases (required minimum), 40 as the target, plus the 3 inherited contractor cases counted separately. At least 25% of the custom cases are held out, including at least 3 vocabulary-gap cases and both answerable and unanswerable cases. Every group and category is required at any size.
 
 **Quality targets (reported, not blocking):**
 - Hybrid retrieval improves on BM25 for the vocabulary-gap cases without a material drop on exact-term cases.
 - Every miss is shown individually.
 - Unanswerable questions are measured separately.
 - First-query success, keyword vs. hybrid, is reported.
-- Response time is reported per case (W2-CR13): retrieval measured offline, full answers measured in the live review. No target is set until the acceptable wait during a call is confirmed (section 9).
+- Response time is reported per case (W2-CR13): retrieval measured offline, query embedding measured live in the ingestion run. No target is set until the acceptable wait during a call is confirmed (section 9).
 
 ## 7. Delivery plan
 
 | When | Work |
 |---|---|
-| Tue 2026-12-15 | Spec and tickets to the coverage review lead; draft evaluation cases (documents only) |
-| Wed 2026-12-16, after approval | T1, then the T2 gateway setting, guard and embedding adapter; manual Titan access check; corpus and evaluation-question embedding once the catalog is stable |
-| Thu 2026-12-17, by about 11:00 | All embeddings cached and verified; live answer review (T3, T4). The key expires at 12:05 PM |
-| Thu afternoon - Fri morning | Offline: answerability tuning on stored vectors, T3 polish, T4 report, T5 findings and ADR |
+| Tue 2026-12-15 | Version 1 spec and tickets approved by email |
+| Wed 2026-12-16 | Version 2 resubmitted. While re-approval is pending (documents only): freeze the evaluation cases, held-out split and demonstration set |
+| After re-approval | T1, then the T2 gateway setting, privacy boundary, embedding adapter, SQLite cache and ingestion command, tested with fakes; manual Titan access check, dry run, then live corpus and evaluation-question embedding |
+| Thu 2026-12-17, by about 11:00 | All embeddings cached and verified. The key expires at 12:05 PM; no other live step remains |
+| Thu - Fri morning | Offline: T2 search, T3 panel, K and threshold tuning on the tuning subset, frozen configuration, held-out evaluation, T4 report, T5 findings and ADR |
 | Fri 2026-12-18, 12:00 | Delivery pull request from `dev` to the fork's `main`, for the program's Codex review and the trainer's review |
 
 **Estimates (to be measured):**
@@ -248,15 +254,17 @@ A criterion whose evidence was not produced (for example, a live review that did
 
 | Risk | Mitigation |
 |---|---|
-| The key expires Thursday 12:05 PM and building starts only after Wednesday approval | Embed first; target 11:00; ingestion resumes from the cache. If embedding does not finish, BM25 still works and the gap is reported, not counted as a pass |
+| The key expires Thursday 12:05 PM and building starts only after re-approval | Ingestion is the only live step; embed first; target 11:00; ingestion resumes from the cache. If re-approval or embedding does not finish in time, BM25 still works and the dense results are reported as "Not evaluated", not counted as a pass |
 | Monday demo after the key expires | Prepared questions use stored vectors; unseen questions fall back to BM25 and passages only, under the fallback notice. Key availability for the demo is an open question |
 | Wrong document version | Date-of-loss rule, selection reason, ambiguity and boundary handling; release-blocking cases |
 | A document amount presented as coverage | Server-inserted, labelled amounts; policy-specific validation; release-blocking cases |
-| Policyholder details or references leave our servers | One sanitization step before every external call; masked documents; aliases; payload checks in tests |
+| Policyholder details or references leave our servers | One sanitization step before every external call; masked documents; payload checks in tests |
 | Accidental direct AWS call | Gateway URL required with the FDE token; endpoint checked; tests |
 | The top passage does not answer the question | Separate answerability step; unanswerable cases measured |
-| A changing endorsement is missed | Related-clause expansion; cases that need several passages |
-| Prompt injection | Separate instructions and data; no tools; server-side source checks; negative cases |
+| A changing endorsement is missed | Related-clause expansion independent of K; cases that need several passages |
+| An amount wrongly called missing | Declarations and linked provisions checked before saying missing; amount cases |
+| Too many passages to read during a call | K chosen on the tuning subset, weighing completeness against reading effort; never padded |
+| Prompt injection | No generative model receives the question; the search document comes from the resolver; escaped output; table-driven tests and negative cases |
 | The evaluation overfits the tuning | Cases written before tuning; held-out subset |
 
 ## 9. Open questions

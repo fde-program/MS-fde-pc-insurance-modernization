@@ -4,23 +4,23 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 2 tickets
 
-Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Proposed 2026-12-15 for review as a set by the coverage review lead, and approved by email the same day without changes (see the approval record below).
+Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 (2026-12-16) removes model-generated answers: the panel shows ranked policy passages with citations. The program approved resubmitting the tickets. Version 2 is resubmitted as a set, and implementation starts only after its re-approval is recorded below.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
-| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Approved, not started | Approved 2026-12-15 |
-| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Approved, not started | Approved 2026-12-15 |
-| [T3](T3-grounded-answers-on-claim-page.md) | Grounded policy-wording answers on the claim page | P1 | T1, T2 | 4-6h, plus the live answer review | Approved, not started | Approved 2026-12-15 |
-| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for the live review | 3-5h | Approved, not started | Approved 2026-12-15 |
-| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Approved, not started | Approved 2026-12-15 |
+| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Unchanged in version 2 | v1 approved 2026-12-15; v2 pending |
+| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Revised in version 2 | v1 approved 2026-12-15; v2 pending |
+| [T3](T3-policy-wording-results-on-claim-page.md) | Policy-wording results on the claim page | P1 | T1, T2 | 3-4h | Revised in version 2 | v1 approved 2026-12-15; v2 pending |
+| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for citation and missing-amount results | 3-4h | Revised in version 2 | v1 approved 2026-12-15; v2 pending |
+| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Revised in version 2 | v1 approved 2026-12-15; v2 pending |
 
-Total estimate: 18-27h, plus the manual live runs.
+Total estimate: 17-24h, plus the manual ingestion run (judgement, not measured).
 
-Order: T4 cases and T5 drafting first (documentation only), then client approval, then T1, then T2 with the corpus and evaluation-question embedding, then T3 with the live answer review, then the T4 report and T5 findings.
+Order: T4 cases, held-out split and demonstration set, and T5 drafting first (documentation only), then re-approval, then T1, then T2 with the corpus and evaluation-question embedding, then T3, then K and threshold tuning on the tuning subset and the frozen configuration, then the held-out evaluation, the T4 report and T5 findings.
 
-The FDE gateway key expires Thursday 2026-12-17 at 12:05 PM. Corpus embedding, evaluation-question embedding and the live answer review are run manually by the user before then; target 11:00. Afterwards, evaluation reruns offline from stored vectors.
+The FDE gateway key expires Thursday 2026-12-17 at 12:05 PM. Corpus and evaluation-question embedding is the only live step; the user runs it manually after re-approval and before then, target 11:00. Afterwards, evaluation reruns offline from stored vectors.
 
-If time runs short, cut polish, not the pipeline: drop the glossary, trim the evaluation from the 40-case target toward the required minimum of 20 custom cases (every group and category kept), and simplify the document view. Retrieval, answerability, grounded answers, clickable citations, the missing-documents report and the miss report stay.
+If time runs short, cut polish, not the pipeline: drop the glossary, trim the evaluation from the 40-case target toward the required minimum of 20 custom cases (every group and category kept), and simplify the document view. Retrieval, answerability, the results panel with amount labels and the missing-amount check, clickable citations, the missing-documents report and the miss report stay.
 
 Week 1 functionality is unchanged by every Week 2 ticket: the existing test suite passes without modification.
 
@@ -31,6 +31,7 @@ Delivery: each ticket branch merges into `dev` by pull request. The delivery pul
 | Date | Approver | Channel | Spec version | Tickets covered | Conditions or changes requested |
 |---|---|---|---|---|---|
 | 2026-12-15 | Coverage review lead | Email | 1 | T1 to T5 approved | None; approved without changes |
+| Pending | Coverage review lead | Email | 2 | T1 to T5 resubmitted as a set (T1 unchanged) | Version 2 removes model-generated answers; resubmission approved by the program |
 
 ## Week 1 tickets
 
