@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import quote
 
@@ -27,9 +29,22 @@ from app.modernization.claim_brief import (
     fallback_reason_text,
 )
 from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
+from app.modernization.policy_documents import Resolved
+from app.modernization.policy_results import (
+    COOLDOWN_NOTICE,
+    EMPTY_QUESTION_MESSAGE,
+    PolicyPanel,
+    build_panel,
+    build_searcher,
+    idle_panel,
+    log_question,
+    refresh_question_boundary,
+)
 from app.routes.context import page_context
+from app.routes.policy_documents import claim_resolution
 
 router = APIRouter()
+logger = logging.getLogger("loss_desk.policy_search")
 
 
 def templates(request: Request):
@@ -211,6 +226,77 @@ def claim_brief_answers(request: Request, claim_number: str, csrf: str = Form(""
     return _claim_page(request, claim, ai=ai)
 
 
+@router.post("/claims/{claim_number}/policy-wording", response_class=HTMLResponse)
+def policy_wording(
+    request: Request, claim_number: str, csrf: str = Form(""), question: str = Form("")
+):
+    """Ranked policy passages for a question (T3). Retrieval only: no model writes text.
+
+    The answer is this page itself: no redirect, so the question never reaches a URL.
+    """
+    actor = require_permission(request, Permission.VIEW_CLAIM)
+    require_permission(request, Permission.VIEW_POLICY)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    claim = _claim_or_404(request, claim_number)
+    resolved = claim_resolution(request, claim_number)
+    if resolved is None:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    context, resolution = resolved
+    pseudonym = request.app.state.policy_pseudonymizer(claim_number)
+    question = question.strip()
+    if not isinstance(resolution, Resolved):
+        panel = idle_panel(resolution)
+        log_question(pseudonym, None, panel)
+        return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
+    if not question:
+        panel = replace(idle_panel(resolution), message=EMPTY_QUESTION_MESSAGE)
+        return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
+    searcher = request.app.state.policy_searcher
+    if searcher is None:
+        searcher = build_searcher(request.app.state.settings, request.app.state.policy_catalog)
+        request.app.state.policy_searcher = searcher
+    # P06: questions are also checked against the live mirror's holders and addresses.
+    mirror = request.app.state.repositories.list_policies()
+    refresh_question_boundary(
+        searcher,
+        request.app.state.policy_catalog,
+        [(row["holder_name"] or "", row["property_address"] or "") for row in mirror],
+    )
+    # Its own cooldown key: a policy question never uses or blocks the Claim Brief's.
+    # During the cooldown no external call is made; keyword results are shown instead.
+    slot_free = _slot_free(
+        request.app.state.policy_last_calls,
+        request.app.state.policy_cooldown_seconds,
+        actor.id,
+        claim_number,
+    )
+    result = searcher.search(
+        resolution, question, method="hybrid" if slot_free else "bm25", log=False
+    )
+    panel, _ = build_panel(
+        claim_number=claim_number,
+        resolution=resolution,
+        snapshot=context["coverage_snapshot"],
+        question=question,
+        result=result,
+        boundary=searcher.boundary,
+        notice="" if slot_free else COOLDOWN_NOTICE,
+    )
+    log_question(pseudonym, result, panel, reason="" if slot_free else "cooldown")
+    return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
+
+
+def _slot_free(
+    calls: dict[tuple[str, str], float], cooldown: float, actor_id: str, claim_number: str
+) -> bool:
+    now = time.monotonic()
+    key = (actor_id, claim_number)
+    if cooldown > 0 and now - calls.get(key, float("-inf")) < cooldown:
+        return False
+    calls[key] = now
+    return True
+
+
 def _claim_brief_slot_free(request: Request, actor_id: str, claim_number: str) -> bool:
     """Allow one model call per actor and claim per cooldown window (refresh resends the form)."""
     cooldown = request.app.state.brief_cooldown_seconds
@@ -230,8 +316,20 @@ def _claim_or_404(request: Request, claim_number: str):
     return claim
 
 
-def _claim_page(request: Request, claim, *, ai: dict):
+def _policy_panel(request: Request, claim_number: str) -> PolicyPanel | None:
+    """The idle policy-wording panel. A failure here never stops the Week 1 page."""
+    try:
+        resolved = claim_resolution(request, claim_number)
+    except Exception:  # noqa: BLE001 - the claim page must render without the panel
+        logger.warning("policy_panel outcome=unavailable")
+        return None
+    return idle_panel(resolved[1]) if resolved else None
+
+
+def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None = None):
     claim_number = claim["claim_number"]
+    if policy is None:
+        policy = _policy_panel(request, claim_number)
     ai_enabled = request.app.state.brief_gateway is not None
     ai = {"reason": "", **ai}
     if ai["state"] == "idle" and not ai_enabled:
@@ -261,6 +359,7 @@ def _claim_page(request: Request, claim, *, ai: dict):
             ai_prompt_version=PROMPT_VERSION,
             ai_questions=[text for _, text in QUESTIONS],
             transitions=transitions,
+            policy=policy,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),
     )

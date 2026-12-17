@@ -1,0 +1,32 @@
+{% if policy and 'view_policy' in permissions %}
+<section class="policy-wording" aria-labelledby="policy-wording-title" data-policy-panel data-policy-state="{{ policy.state }}">
+  <div class="policy-wording__heading">
+    <h2 id="policy-wording-title">Policy wording</h2>
+    <p class="policy-wording__notice" data-policy-own>{{ policy.decision_notice }}</p>
+  </div>
+  {% if policy.can_ask %}
+  <p class="policy-wording__doc">Policy document <code>{{ policy.doc_id }}</code>. <span data-policy-own>{{ policy.selection_reason }}</span></p>
+  {% if policy.boundary %}<p class="unmigrated-mark" data-policy-own>Boundary day: check the selection reason.</p>{% endif %}
+  <form class="policy-wording__form" action="/claims/{{ claim.claim_number }}/policy-wording" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="field field--wide"><label for="policy-question">Question about the policy wording</label><textarea id="policy-question" name="question" rows="2" maxlength="2000" required placeholder="Is wind damage to the fence subject to a separate deductible?">{{ policy.question }}</textarea><small>Ask in the caller's words. Names, addresses and references are removed before any search.</small></div>
+    <button type="submit" class="button button--secondary">Find policy wording</button>
+  </form>
+  {% endif %}
+  {% if policy.message %}<p class="policy-wording__state" role="status" data-policy-own>{{ policy.message }}</p>{% endif %}
+  {% if policy.notice %}<p class="constraint-note constraint-note--warning" role="status" data-policy-own>{{ policy.notice }}</p>{% endif %}
+  {% for item in policy.missing %}<p class="policy-wording__missing" data-policy-missing><span data-policy-own>{{ item.statement }}</span>{% if item.checked_url %} <a href="{{ item.checked_url }}">Declarations checked</a>{% endif %}</p>{% endfor %}
+  {% if policy.passages %}
+  <ol class="policy-results">
+    {% for item in policy.passages %}
+    <li class="policy-result policy-result--{{ item.role }}" data-passage="{{ item.passage.passage_id }}" data-role="{{ item.role }}">
+      {% if item.label %}<p class="policy-result__label" data-policy-own>{{ item.label }}</p>{% endif %}
+      <p class="policy-result__path">{{ item.passage.heading_path|join(' / ') }}</p>
+      <blockquote class="policy-result__text" data-document-text>{{ item.passage.source_text }}</blockquote>
+      <p class="policy-result__meta">{% if item.amount_label %}<span class="policy-passage__label{% if item.not_migrated %} unmigrated-mark{% endif %}" data-amount-label data-policy-own>{{ item.amount_label }}</span> {% endif %}<a class="policy-result__cite" href="{{ item.citation }}"><code>{{ item.passage.doc_id }}</code> <code>{{ item.passage.passage_id }}</code></a></p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</section>
+{% endif %}

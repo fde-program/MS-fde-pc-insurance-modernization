@@ -77,6 +77,7 @@ Out:
    - `/claims/{claim}/policy-documents/{doc_id}/passages/{passage_id}` renders the document with each passage anchored and the target passage highlighted. The page scrolls to it through the fragment `#p-<passage_id>`, which the server never relies on, because browsers do not send it.
    - The header shows the document id and the selection reason.
    - On a claim whose frozen coverage has a "not migrated" sentinel, document amounts carry the label "From the policy document, not the claim's recorded coverage (Not migrated)" (W2-CR7).
+     Implementation note (2026-12-17, T3 review P07): the label is applied line by line, as in T3 AC4: a declarations row whose own line in the frozen coverage is "Not migrated" carries it; every other amount carries "From the policy document".
 10. **Server-side checks**, each with a test:
     - `view_claim` and `view_policy` are both required (403 without either);
     - the claim must exist (404);

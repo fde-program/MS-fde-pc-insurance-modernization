@@ -6,7 +6,7 @@
 | Estimate | 3-4h |
 | Depends on | T1, T2 |
 | Blocks | T4 (citation and missing-amount results) |
-| Status | Revised in spec version 2, approved, not started |
+| Status | In progress on `feature/t3-policy-wording-panel`; implemented and tested offline; open items below |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.4 and 3.5. Requirements: W2-CR1, W2-CR2, W2-CR4, W2-CR7, W2-CR8, W2-CR9, W2-CR13.
@@ -97,3 +97,24 @@ Out:
 ## Definition of Done
 
 The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies. In addition, the independent review specifically tries to get an unlabelled amount, a false "missing" statement, a passage from another policy or a private value into the panel or the logs.
+
+## Amount-check contract (review B05, 2026-12-17, before tuning)
+
+Fixed before tuning so T3 and the T4 metrics read amounts the same way. The evaluation's `amount_case` labels stay independent of this code; questions and subsets are unchanged.
+
+- **Amount question.** A question asks for an amount when it has an amount word: limit, deductible, how much, amount, dollar, cap, maximum or "$". A coverage name alone ("Which losses are uninsured?") does not make it an amount question.
+- **Amount types.** Each type comes from the fixed term map in `policy_results.py` and must fit the document's line of business (homeowners or auto). A limit needs a limit word and a coverage name (dwelling or house, other structures, mold, water backup, business property, and others). A deductible needs the word "deductible" and a qualifier (hail or windstorm, earthquake, collision, regular or all perils, and others). One question may ask for several types, and each is checked.
+- **Unqualified deductible.** On a homeowners policy, an unqualified "deductible" is the all-perils deductible. On an auto policy it is the collision deductible only when the question describes a collision; otherwise no type is identified and nothing is called missing.
+- **Found amounts.** A declarations row, linked passage or provision of the type that states an amount is shown as a cited passage labelled "Found by the amount check".
+- **Missing amounts.** "The <type> is not stated in policy document <doc_id>" appears only when none states it. It is never inferred from retrieval.
+- **Separate deductibles.** When a separate deductible (windstorm or hail, water backup) is not stated, the panel says so and also shows the all-perils deductible row, labelled as such. For T4, that missing statement is correct, not a false "missing".
+- **Panel state.** It reflects what is shown. "No matching passage found" appears only when nothing is shown. The log records both the panel outcome and the T2 retrieval state.
+
+## Open items before T3 is done
+
+| Item | Status |
+|---|---|
+| K and thresholds (AC3) | Open: the panel reads `policy_retrieval_config.json`, still the T2 draft. Done when T2 AC9 freezes it; no tuning in T3 |
+| Second review (B01-B05, P01-P07) | Fixed: amount contract above; question privacy refusals; access-log paths of the policy routes templated; the metadata record written at INFO; per-line labels in the T1 view too |
+| Follow-up review (R02) | Fixed: a limit name counts only when joined to its limit word ("Does mold affect my dwelling limit?" checks dwelling only); "how much" in a deductible question asks for the deductible; "storm" alone is not wind or hail; a deductible named by an unknown word ("flood deductible") is not treated as the general one |
+| Live query check | Not required: all live calls were made at ingestion (spec, Model access); the panel is tested with fake embeddings and a stubbed Titan client |

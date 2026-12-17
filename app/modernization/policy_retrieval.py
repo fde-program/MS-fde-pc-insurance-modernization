@@ -18,6 +18,7 @@ import json
 import logging
 import math
 import re
+import sqlite3
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -88,6 +89,7 @@ _LOCAL_NOTICES = {
 # Reasons the query vector was not used (logged and shown as a notice, never as text).
 MODEL_MISMATCH = "model_mismatch"
 NO_EMBEDDER = "embeddings_unavailable"
+CACHE_UNREADABLE = "cache_unreadable"  # a read error, unlike a miss, never embeds (R03)
 
 
 class ConfigNotFrozenError(RuntimeError):
@@ -207,6 +209,10 @@ class SearchResult:
     message: str = ""
     notice: str = ""
     elapsed_ms: float = 0.0
+    # The embedding model asked for the question vector ("" when none was asked) and
+    # how long getting that vector took, cache lookup included (T3 AC10 log fields).
+    embedding_model: str = ""
+    embedding_ms: float = 0.0
 
 
 def rrf_rank(
@@ -296,6 +302,9 @@ class PolicySearcher:
     key: CacheKey = CACHE_KEY
     pseudonymize: Callable[[str], str] | None = None
     clock: Callable[[], float] = time.perf_counter
+    # Questions may be checked against more known identities than passages (P06: the
+    # live policy mirror). Passages always use ``boundary``, so cache hashes never move.
+    question_boundary: PrivacyBoundary | None = None
     _doc_vectors: dict[str, dict[str, tuple[float, ...]]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -304,6 +313,10 @@ class PolicySearcher:
         # are read once per document; the app is restarted after an ingestion run.
         if self.cache is not None and self.cache.key.as_dict() != self.key.as_dict():
             raise CacheKeyMismatchError("the cache was built for another cache key")
+
+    @property
+    def _questions(self) -> PrivacyBoundary:
+        return self.question_boundary or self.boundary
 
     def document_vectors(self, passages: tuple[Passage, ...]) -> dict[str, tuple[float, ...]]:
         """Cached vectors for the document's eligible passages, validated on load."""
@@ -316,7 +329,11 @@ class PolicySearcher:
                 outbound = self.boundary.passage_input(passage)
                 if outbound.text is not None:
                     hashes[passage.passage_id] = text_hash(outbound.text)
-            stored = self.cache.get_many(hashes.values())
+            try:
+                stored = self.cache.get_many(hashes.values())
+            except sqlite3.Error:  # P05: an unreadable cache means keyword search
+                logger.warning("policy_search cache=unreadable; keyword results only")
+                return {}
             self._doc_vectors[doc_id] = {
                 pid: stored[digest] for pid, digest in hashes.items() if digest in stored
             }
@@ -324,13 +341,17 @@ class PolicySearcher:
 
     def query_vector(self, question: str) -> tuple[tuple[float, ...] | None, str]:
         """The question's vector from the cache or the embedder, or (None, reason)."""
-        return self._vector_for(self.boundary.question_input(question))
+        return self._vector_for(self._questions.question_input(question))
 
     def _vector_for(self, outbound: OutboundText) -> tuple[tuple[float, ...] | None, str]:
         if outbound.text is None:
             return None, PRIVACY_BLOCKED
         if self.cache is not None:
-            stored = self.cache.get(text_hash(outbound.text))
+            try:
+                stored = self.cache.get(text_hash(outbound.text))
+            except sqlite3.Error:  # P05, R03: keyword results, no external call
+                logger.warning("policy_search cache=unreadable; keyword results only")
+                return None, CACHE_UNREADABLE
             if stored is not None:
                 return stored, ""
         if self.embedder is None:
@@ -358,7 +379,13 @@ class PolicySearcher:
         method: Method = "hybrid",
         k: int | None = None,
         claim_number: str = "",
+        log: bool = True,
     ) -> SearchResult:
+        """Rank one resolved document's passages for a question.
+
+        ``log=False`` is for callers that write their own single record per question
+        (the T3 panel), so a question is never logged twice.
+        """
         started = self.clock()
         if isinstance(resolution, NoDocument):
             return SearchResult("no_document", None, method, message=resolution.message)
@@ -373,16 +400,32 @@ class PolicySearcher:
 
         keyword = {}
         if method != "dense":
-            keyword = bm25_scores(self.boundary.keyword_query(question), passages)
+            keyword = bm25_scores(self._questions.keyword_query(question), passages)
         dense: dict[str, float] = {}
         reason = ""
         kept_local = ""
+        embedding_model = ""
+        embedding_ms = 0.0
+        # P04: without passage vectors for this document a query vector is useless, so
+        # the question is not sent at all.
         if method != "bm25":
-            outbound = self.boundary.question_input(question)
+            outbound = self._questions.question_input(question)
             kept_local = outbound.reason if outbound.text is None else ""
+            document_vectors = self.document_vectors(passages)
+        if method == "bm25":
+            pass
+        elif outbound.text is None:
+            reason = PRIVACY_BLOCKED
+        elif not document_vectors:
+            reason = NO_EMBEDDER
+        else:
+            vector_started = self.clock()
             vector, reason = self._vector_for(outbound)
+            if outbound.text is not None:
+                embedding_model = self.key.model_id
+                embedding_ms = round((self.clock() - vector_started) * 1000, 3)
             if vector is not None:
-                for pid, stored in self.document_vectors(passages).items():
+                for pid, stored in document_vectors.items():
                     dense[pid] = sum(a * b for a, b in zip(vector, stored, strict=True))
         if method != "bm25" and not dense and not reason:
             reason = NO_EMBEDDER  # the question has a vector but the document has none
@@ -420,8 +463,11 @@ class PolicySearcher:
             message="" if shown else NO_MATCH_MESSAGE.format(doc_id=doc_id),
             notice=notice,
             elapsed_ms=round(elapsed, 3),
+            embedding_model=embedding_model,
+            embedding_ms=embedding_ms,
         )
-        self._log(result, claim_number)
+        if log:
+            self._log(result, claim_number)
         return result
 
     def _log(self, result: SearchResult, claim_number: str) -> None:

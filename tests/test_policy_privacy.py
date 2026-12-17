@@ -231,11 +231,10 @@ def test_shape_rules_do_not_mask_policy_wording():
     assert boundary.scrub(wording) == wording
 
 
-def test_pseudonymizer_uses_a_random_key_with_the_default_secret():
-    default = Settings().session_secret
-    first, second = ClaimPseudonymizer(default), ClaimPseudonymizer(default)
+def test_pseudonymizer_uses_a_random_key_when_no_log_key_is_set():
+    first, second = ClaimPseudonymizer(""), ClaimPseudonymizer()
+    assert first("JVM-CL-250902") == first("JVM-CL-250902")
     assert first("JVM-CL-250902") != second("JVM-CL-250902")
-    assert ClaimPseudonymizer("")("JVM-CL-250902") != first("JVM-CL-250902")
 
 
 def test_pseudonymizer_is_stable_for_a_real_secret_and_hides_the_number():

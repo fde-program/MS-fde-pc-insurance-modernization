@@ -6,7 +6,7 @@
 | Estimate | 5-7h, plus a manual ingestion run before the key expires |
 | Depends on | T1 (passages and resolver); a manual Titan V2 access check through the gateway |
 | Blocks | T3, T4 (retrieval metrics) |
-| Status | In progress on `feature/t2-hybrid-retrieval`; live ingestion partial (gateway throttling); open items below |
+| Status | In progress on `feature/t2-hybrid-retrieval`; live ingestion complete (560 of 560); K and thresholds open |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email, confirmed with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.3, 3.4 and "Model access". Requirements: W2-CR1, W2-CR8, W2-CR10, W2-CR13, W2-CR14.
@@ -119,5 +119,40 @@ Found in the pre-ingestion review. They change no stored vector, so they were fi
 | F06 | The searcher did not check the cache key of a cache it was given | Fixed: a cache for another key is refused; restart the app after ingestion (operations) |
 | F08 | A test expected the committed retrieval configuration to be a draft | Fixed: the refusal is tested on a prepared draft file |
 | - | Cache path and `--reset-cache` | Fixed: the path must be a `.sqlite3` file inside `.local/`; reset deletes only a vector cache |
-| - | Live evidence (AC12) | Open: 300 of 560 inputs embedded; the run stopped on persistent gateway throttling. Rerun `--live` without `--reset-cache` to finish |
-| - | K and thresholds (AC9) | Open: tuned on the tuning subset once every vector is present, then frozen |
+| - | Live evidence (AC12) | Done: 560 of 560 inputs embedded over three runs (table below) |
+| - | K and thresholds (AC9) | Open: tuned on the tuning subset now that every vector is present, then frozen |
+
+Second review (2026-12-17), fixed before tuning. None changes an embedding input: the 519 corpus and 41 question inputs and the cache key are unchanged (dry-run payloads byte-identical).
+
+| ID | Item | State |
+|---|---|---|
+| P01 | A partly removed reference ("[reference]-CL250902"), a leftover digit run or a known name joined by "-", "_" or "." could reach a query payload | Fixed: such questions stay local (keyword search). These are refusals, not new masking, so the masking rules and index version are unchanged (AC6) |
+| P04 | The question was embedded even when the document had no cached vectors | Fixed: no query embedding without passage vectors; keyword results with a notice |
+| P05 | An unreadable cache during a search raised an error | Fixed: read errors and malformed stored values fall back to keyword search |
+| P06 | Questions were checked only against fixture identities, not the live policy mirror | Fixed: question checks add the mirror's holders and addresses; passage inputs keep the ingestion boundary |
+| P08 | Each owner's vectors could be pruned when only its own phase completed | Fixed: nothing is pruned unless both phases finished complete |
+| P09 | A question phase that never ran was recorded as complete | Fixed for new records (`status: not_run`, `complete: false`); the existing records are kept as written |
+| P10 | An empty `LOSS_DESK_POLICY_VECTOR_CACHE` meant the current folder | Fixed: empty means the default path |
+| R01 | A reference fragment after punctuation ("[reference].884219") or a known name joined by other punctuation ("june/okafor") could still reach a query payload | Fixed: these questions stay local too; joined names are checked before masking. Still refusals, so AC6 is unaffected (dry-run payloads byte-identical) |
+| R03 | A failed read of the question's cached vector led to an embedding call | Fixed: a cache read error (unlike a miss) gives keyword results with no external call |
+
+### Live evidence (AC12)
+
+From the three live records and the shared journal in `.local/policy-ingest/` (records kept unedited). Run 1's record says the question phase is complete although it never ran (P09); the table shows it as not run.
+
+| | Run 1 | Run 2 | Run 3 | Total |
+|---|---|---|---|---|
+| Run id (UTC) | 20261217T060124Z | 20261217T171008Z | 20261217T172740Z | |
+| Started (US Eastern) | 01:01 | 12:10 | 12:27 | |
+| Corpus: cached / new | 0 / 300 | 300 / 215 | 515 / 4 | 519 new |
+| Questions: cached / new | not run | 0 / 40 | 40 / 1 | 41 new |
+| Successful calls | 300 | 255 | 5 | 560 |
+| Throttled attempts (journal) | 184 | 45 | 0 | 229 |
+| Measured tokens | 6,152 | 5,265 | 98 | 11,515 |
+| Estimated cost (USD) | 0.000123 | 0.000105 | 0.000002 | 0.000230 |
+| Duration (s) | 1,173.2 | 321.4 | 11.1 | 1,505.7 |
+| Vectors removed | 0 | 0 | 0 | 0 |
+| Index after run | 300 / 560 | 555 / 560 | 560 / 560 | |
+
+- Question embedding latency over the 41 unique successful calls (journal; pc-024 and pc-025 share one input and one call): median 418.1 ms, slowest 593.1 ms. These are single successful calls; the 9 throttled question attempts and their back-off are not included.
+- Deadline: the spec (W2-A6) and T4 AC9 put the key's expiry at Thursday 2026-12-17 12:05 PM. Runs 2 and 3 started at 12:10 and 12:27 US Eastern, after that time if it is Eastern; the gateway still accepted the calls. The timezone or an extension is to be confirmed with the client. The vectors are valid either way, and no further live call is planned.

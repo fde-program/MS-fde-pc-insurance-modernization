@@ -23,7 +23,7 @@
   <div id="p-{{ passage.passage_id }}" class="policy-passage{% if passage.passage_id == target.passage_id %} policy-passage--target{% endif %}"{% if passage.passage_id == target.passage_id %} aria-current="true"{% endif %}>
     <span class="policy-passage__id"><code>{{ passage.passage_id }}</code></span>
     <p class="policy-passage__text">{{ passage.source_text }}</p>
-    {% if passage.has_amount %}<span class="policy-passage__label{% if amount_not_migrated %} unmigrated-mark{% endif %}">{{ amount_label }}</span>{% endif %}
+    {% set label = amount_labels[passage.passage_id] %}{% if label[0] %}<span class="policy-passage__label{% if label[1] %} unmigrated-mark{% endif %}">{{ label[0] }}</span>{% endif %}
   </div>
   {% endfor %}
 </article>
