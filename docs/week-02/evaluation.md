@@ -1,10 +1,12 @@
 # Week 2 evaluation: policy-wording retrieval (T4)
 
-Status: complete. Configuration frozen (pipeline commit `a98a5eb`, freeze commit `5184524`, tuning run `tuning-20261217T212144+0000`). Held-out subset run once (`held-out-20261217T214319+0000`, 2026-12-17 21:43 UTC, HEAD `bed5a98`, clean tree). Release-blocking criteria 1 to 11: all pass (section 5). One approved expectation is not met: unanswerable questions are not rejected (D10, T4 AC4; section 3.4), pending a decision by the coverage review lead.
+Status: complete. Configuration frozen (pipeline commit `a98a5eb`, freeze commit `5184524`, tuning run `tuning-20261217T212144+0000`). Held-out subset run once (`held-out-20261217T214319+0000`, 2026-12-17 21:43 UTC, HEAD `bed5a98`, clean tree). Release-blocking criteria 1 to 11: all pass (section 5). One approved expectation is not met: unanswerable questions are not rejected (D10, T4 AC4; section 3.4), pending a decision by the coverage review lead. Final review follow-up (M01 to M07) is in section 10; the cooldown fix (M02) changes no evaluated result.
 
 Harness: `uv run python -m scripts.policy_eval` (offline; tuning subset by default). Report checks: `uv run python -m scripts.policy_report_checks` (offline; contractor baseline, payloads, panel text, result checklist, demonstration set, latency; tuning cases only). Cases: [training/evaluation/policy_cases.json](../../training/evaluation/policy_cases.json), set version `2026-12-17.1`, never edited by the harness. Amount ground truth: [policy_amount_truth.json](../../training/evaluation/policy_amount_truth.json) (tuning) and [policy_amount_truth_held_out.json](../../training/evaluation/policy_amount_truth_held_out.json) (held-out). Ticket: [T4](../tickets/T4-evaluation-and-miss-report.md); tuning closes [T2](../tickets/T2-hybrid-retrieval-and-answerability.md) AC9.
 
-Cache key for every run: model `amazon.titan-embed-text-v2:0`, 512 dimensions, normalised, index version `chunks-1+privacy-3+input-1`. Frozen: hybrid K=5, BM25 >= 3.6, dense >= 0.29, RRF 60; keyword-only BM25 >= 0.6. Result files are in `.local/policy-eval/` (not committed); every figure below is copied from them as measured.
+Cache key for every run: model `amazon.titan-embed-text-v2:0`, 512 dimensions, normalised, index version `chunks-1+privacy-3+input-1`. Frozen: hybrid K=5, BM25 >= 3.6, dense >= 0.29, RRF 60; keyword-only BM25 >= 0.6. Result files are in `.local/policy-eval/` (not committed); every figure below is copied from them as measured. The committed [evaluation appendix](evaluation-appendix.md) exports them for review without local files: provenance and hashes, per-case and per-category metrics for every method, per-case retrieval time and post-hoc rank metrics (`uv run python -m scripts.policy_eval_appendix`).
+
+Evaluation commit and delivery commits: the held-out result belongs to `bed5a98`. Later commits add report scripts and, after the final review, align the panel's cooldown search with the evaluated keyword fallback (M02, section 10). They change no result of any evaluated method.
 
 ## 0. Misses first
 
@@ -331,8 +333,10 @@ Cases: 12 held-out; 11 resolve (10 answerable, 1 unanswerable); 1 resolver case 
 | | Hybrid (frozen) | BM25 0.6 | Dense -1.0 | Keyword fallback 0.6 |
 |---|---|---|---|---|
 | Recall@5 | 0.783 | 0.633 | 0.933 | 0.633 |
-| Precision@5 | 0.448 | 0.140 | 0.220 | 0.140 |
+| Precision@5 (macro, over returned passages) | 0.448 | 0.140 | 0.220 | 0.140 |
 | Hit@5 | 0.90 | 0.70 | 1.00 | 0.70 |
+| Post-hoc: Hit@1 / MRR@5 | 0.70 / 0.800 | 0.50 / 0.600 | 0.80 / 0.875 | 0.50 / 0.600 |
+| Post-hoc: precision micro / fixed K=5 | 0.360 / 0.180 | 0.167 / 0.140 | 0.220 / 0.220 | 0.167 / 0.140 |
 | Critical missed | 0 | 2 | 0 | 2 |
 | All required on the panel | 8/10 | 7/10 | 10/10 | 7/10 |
 | FQS retrieval / panel (answerable) | 9 / 9 of 10 | 7 / 7 | 10 / 10 | 7 / 7 |
@@ -348,7 +352,8 @@ Cases: 12 held-out; 11 resolve (10 answerable, 1 unanswerable); 1 resolver case 
 - Amounts: 3/3 correct for every method (pc-017 $10,000, pc-019 $5,000, pc-022 $2,500): shown, figures match the source, exact label "From the policy document", no false or absent "not stated" line. The three are corpus-based cases with no claim page, so the amount citation part is not applicable (0/0).
 - Unlabelled amounts on any panel: 0.
 - Citations (hybrid): 29/29 links valid in 7 cases with a claim (pc-010 shows none); 25/25 unique URLs opened on the cited passage.
-- Hybrid retrieval time is higher than on tuning (3.9 ms mean). Hybrid ran first in the run, so the figure may include a cold start; this was not investigated. No target is set (spec section 9).
+- Precision@5 is the macro average of required passages ranked / passages actually returned (1.3), so a result with fewer than 5 passages is not penalised for the empty slots. It is not comparable with a classic Precision@5. The post-hoc rows, computed from the recorded ranked lists after the held-out run and used for no selection, show the same results two other ways: micro precision over all returned passages (hybrid: 9 required among 25 returned) and precision with a fixed denominator of 5. Hit@1 and MRR@5 measure where the first required passage appears; dense ranks it higher than hybrid.
+- Hybrid retrieval time per case ranges from 2.9 to 53.2 ms (every case in the appendix), against a 3.9 ms mean on tuning. The cause was not investigated. These are offline in-process times only, not the adjuster's wait (section 7). No target is set (spec section 9).
 - The keyword fallback gives the same rankings and panels as standalone BM25 0.6 on every held-out case, as it did on tuning.
 
 ### 3.2 Criterion 10: PASS
@@ -356,16 +361,16 @@ Cases: 12 held-out; 11 resolve (10 answerable, 1 unanswerable); 1 resolver case 
 Held-out caller-wording cases (flag `vocabulary_gap`, answerable, resolved): pc-003, pc-010, pc-013, pc-017, pc-019, pc-026, pc-038, pc-042.
 
 - Panel first-query success: hybrid 7, BM25 5 (+2; the criterion needs +1). Retrieval level: also 7 against 5.
-- Hybrid better: pc-038 and pc-042 (BM25 misses the critical `exclusions-1` in both).
+- Hybrid better: pc-038 and pc-042 (BM25 misses the critical `exclusions-1` in both). Both wins rest on the same passage: `JVM-DOC-HO-19307-2025` `exclusions-1`, the seepage exclusion, which is also the required passage of tuning case pc-007. They satisfy the criterion as defined, but they are not two independent successes on different documents or provisions. 7 of the 8 held-out documents also appear in tuning, so the result shows new wording on known documents more than generalisation across the library.
 - Regressions (BM25 succeeds, hybrid fails): none.
 - Misses for both: pc-010.
 - Wrong-policy and wrong-version passages: 0.
 
 ### 3.3 Every held-out miss and regression
 
-1. **pc-010, wrong refusal (hybrid, BM25, keyword fallback).** The panel says "No matching passage". With the pass rule "BM25 >= threshold or dense >= threshold", an empty result means that no passage reached BM25 3.6 or dense 0.29; BM25 at 0.6 is empty too. Dense at -1.0 ranks the required `conditions-1` first, so the ranking signal is right but its similarity is below the frozen 0.29. This failure mode did not occur on tuning (0 wrong refusals). It is not fixed: changing the threshold now would tune on held-out data.
-2. **pc-032, false result (all methods).** The policy does not answer the question; hybrid shows 8 passages (534 characters). Same cause as the tuning false results (2.4).
-3. **pc-042, incomplete (hybrid).** Decision-request case. Hybrid shows only `exclusions-1` (the critical passage; Precision 1.00) and misses the non-critical required `perils-insured-against-2` (Recall 0.50). Dense shows both. The panel shows passages and the fixed notice, never a yes or no (5.1).
+1. **pc-010, wrong refusal (hybrid, BM25, keyword fallback).** Business risk: the caller asks how long they have to report the loss, and the policy's 60-day notice duty (`conditions-1`) is not shown; an adjuster could miss a time limit. The panel says "No matching passage". With the pass rule "BM25 >= threshold or dense >= threshold", an empty result means that no passage reached BM25 3.6 or dense 0.29; BM25 at 0.6 is empty too. Dense at -1.0 ranks the required `conditions-1` first, so the ranking signal is right but its similarity is below the frozen 0.29. This failure mode did not occur on tuning (0 wrong refusals). It is not fixed: changing the threshold now would tune on held-out data.
+2. **pc-032, false result (all methods).** Business risk: a cracked windshield ("glass breakage") is in no sample document, yet the panel shows 8 auto passages (534 characters), a near match that can look like an answer. The policy does not answer the question. Same cause as the tuning false results (2.4).
+3. **pc-042, incomplete (hybrid).** Decision-request case. Hybrid shows only `exclusions-1` (the critical passage; Precision 1.00) and misses the non-critical required `perils-insured-against-2` (Recall 0.50). Business risk: for a supply line that burst, the panel shows the seepage exclusion (continuous leakage) without the sudden and accidental discharge wording, a one-sided view of the policy even though the panel makes no decision. Dense shows both. The panel shows passages and the fixed notice, never a yes or no (5.1).
 4. **pc-017, ranked recall 0.33 (all methods).** `form-details-1` (the amount) and `deductibles-3` are not in the top 5, but related-clause expansion and the amount check add both to the panel: all required shown, amount correct.
 5. **pc-038 and pc-042, critical misses (BM25 and keyword fallback only).** `exclusions-1` is missed in both; hybrid and dense find it.
 6. **Generalisation.** Hybrid Recall@5 falls from 0.931 (tuning) to 0.783 (held-out), mainly from pc-010, pc-017 (ranked) and pc-042. Hybrid answerable acceptance falls from 100% to 90%.
@@ -421,7 +426,10 @@ Hybrid K=5 / 3.6 / 0.29 was selected on the tuning subset by the rule fixed befo
 
 - **Completeness against reading effort.** K=5 and the thresholds keep the panel short (480 characters held-out) at the price of one wrong refusal (pc-010) and one incomplete result (pc-042). The dense baseline shows the opposite trade.
 - **Refusing too much against too little.** The same thresholds refuse an answerable question (pc-010) and accept all five unanswerable ones: the threshold filters topic, not answerability (2.4).
-- **Keyword fallback.** Without embeddings, results equal BM25 0.6: 2 critical misses and 5 of 8 caller-wording successes on held-out. The panel notice says results are keyword-only, not how much may be missed.
+- **Keyword fallback.** Without embeddings, results equal BM25 0.6: 2 critical misses and 5 of 8 caller-wording successes on held-out. The panel notice says results are keyword-only, not how much may be missed. Since the M02 fix (section 10) the panel's cooldown search uses the same threshold.
+- **Demo against real use.** The demonstration questions and every evaluation question have stored vectors. Without a gateway key, any other question gets keyword results only, which on held-out found 5 of 8 caller-wording cases against 7 for hybrid. A demo on prepared questions therefore shows hybrid quality that unprepared questions would not get without a key (spec open question 5).
+- **Partial vector cache.** The app searches with whatever passage vectors the cache holds; the harness stops if any is missing. With a partly filled cache the panel could run hybrid search on an incomplete dense index without a notice. The current cache is complete (560 of 560; 215 of 215 documents). A completeness check is a handoff item, not built.
+- **Privacy rules.** The question scrubber and its final check use the same family of known values and patterns, so an unusual format of a known name or address could pass both. 0 leaks were found in the 560 captured payloads, all synthetic. More negative privacy tests are needed before real personal data is used.
 - **Small sample.** 12 held-out cases, one unanswerable. Each case moves a rate by 8 to 10 points.
 - **Prior exposure.** The held-out run is not blind (1.7).
 
@@ -507,8 +515,9 @@ Predefined in the case file (`demo: true`) before tuning, all on seeded claims a
 
 ## 7. Response time (T4 AC12)
 
-- Offline retrieval per case: tuning hybrid mean 3.9 ms, maximum under 6 ms; held-out hybrid mean 31.4 ms, maximum 53.2 ms (3.1).
+- Offline retrieval per case: tuning hybrid mean 3.9 ms, maximum under 6 ms; held-out hybrid mean 31.4 ms, maximum 53.2 ms (3.1). Every case's time, for every method, is in the [appendix](evaluation-appendix.md).
 - Live query embedding, from the ingestion journal (runs `20261217T171008Z` and `20261217T172740Z`): 41 successful calls, median 418.1 ms, slowest 593.1 ms, fastest 198.1 ms. 9 throttled attempts were retried and are not included. Same figures as the T2 live evidence.
+- Neither figure is the adjuster's end-to-end wait: request handling, rendering, a cold start and throttling (9 of 50 question attempts in the ingestion run) are not measured. A live search adds the query-embedding call to the offline time; a question with a stored vector or a keyword-only search does not.
 - No pass or fail target until the acceptable wait during a call is confirmed (spec section 9, open question 3).
 
 ## 8. Evidence levels (T4 AC13)
@@ -528,13 +537,46 @@ None stands in for another.
 | 1. Four groups before tuning, held-out at least 25% | Met: 42 custom cases, 12 held out (29%); contractor cases separate |
 | 2. Size | Met: 42 custom (target 40), every group and category |
 | 3. Case fields | Met (`tests/test_policy_cases.py`) |
-| 4. Caller-language questions | Partly met: the vocabulary-gap set and the adjuster patterns are cases; their expected "No matching passage" results are not achieved (3.4); review by the claims adjuster contact is not recorded |
+| 4. Caller-language questions | Partly met (section 10, M03): every pattern is a case; the "No matching passage" results are not achieved (3.4); the written questions have not been reviewed by the claims adjuster contact |
 | 5. Contractor baseline | Met (section 4) |
-| 6. Metrics per case and category | Met (2, 3) |
+| 6. Metrics per case and category | Met: sections 2 and 3, and every method per case and per category in the [appendix](evaluation-appendix.md) |
 | 7. First-query success | Met (3.2) |
 | 8. Report | Met: misses first (0), tuning and held-out separate, K comparison (2.2), cache key, frozen values, run dates |
-| 9. Offline reruns | Met, with the key-expiry timing caveat recorded in T2 |
+| 9. Offline reruns | Technically met; deadline not met (section 10, M04): the evaluation questions were embedded after 12:05 with a rotated key |
 | 10. Release-blocking results | Met (5) |
 | 11. Result checklist | Met (6.1) |
-| 12. Response time | Met (7) |
+| 12. Response time | Met: per case in the appendix, live median and slowest in section 7 |
 | 13. Evidence levels | Met (8) |
+
+## 10. Final review follow-up (M01 to M07)
+
+Independent final review of `35a1f7b`. Each finding was checked against the approved spec and tickets. No tuning, held-out run, dataset, answer-key, cache or live-record change; the frozen configuration is unchanged.
+
+| ID | Finding | Verified | Action |
+|---|---|---|---|
+| M01 | 0 of 5 correct rejections (D10) | Yes | Open, pending the coverage review lead (3.4). The fixed notice reduces the risk but is not the expected "No matching passage" |
+| M02 | The panel's cooldown searched with BM25 at the hybrid threshold 3.6, not the frozen keyword-only 0.6 | Yes | Fixed (below) |
+| M03 | Adjuster review of the questions not recorded | Yes | Open (below) |
+| M04 | Evaluation questions embedded after the 12:05 deadline | Yes | Documented (below) |
+| M05 | Per-case and per-category data and per-case time only partly in the report | Yes | Done: [appendix](evaluation-appendix.md), from the recorded results only |
+| M06 | Evidence only in local files | Yes | Done: the appendix gives run ids, commits, result-file and input hashes and every per-case row; payloads, vectors and logs stay local |
+| M07 | T5 and the Definition of Done not complete | Yes | Left for T5 |
+
+**M02, cooldown threshold.** During the panel's 15-second cooldown the route searches with the BM25 method and no external call. `PolicySearcher.search` applied the keyword-only threshold only to hybrid search without a query vector, so the cooldown used the hybrid BM25 threshold 3.6. On tuning, keyword search at 3.6 had 7 critical misses and 5 wrong refusals against 2 and 0 at 0.6 (2.1). Every search without dense scores now uses the frozen keyword-only threshold 0.6; with no keyword threshold configured, nothing changes. The harness's standalone BM25 sets no keyword threshold, so its results are unchanged. Tests (`tests/test_policy_cooldown_threshold.py`): the BM25 method uses 0.6, it ranks exactly like the evaluated keyword fallback, the panel shows those results during the cooldown with no external call, and standalone BM25 and the frozen configuration are unchanged. Three of these tests fail on the code before the fix. No threshold was tuned; the held-out run was not repeated, and the cooldown path itself was not part of it.
+
+**M03, AC4 against the recorded correspondence.**
+- The claims adjuster contact supplied the caller patterns in the T4 AC4 table (collision, total loss, windshield, hail on the roof, wind-driven debris), stated that they are patterns rather than real call quotes, and offered to look for real examples without policyholder details. None have been received.
+- Every pattern is a case: collision pc-004 and pc-039 (all required shown); hail pc-011, pc-015, pc-016 (all required shown); total loss pc-033, windshield pc-032 and debris with no damage pc-034 (all false results); debris with wind damage pc-028 (windstorm passage shown).
+- The coverage review lead approved T4 by email on 2026-12-16, noting that it covers the caller-language questions and the no-match cases. That approves the ticket, including its requirement that the questions be sent to the adjuster contact for review. It came before the questions were written (case set `2026-12-17.1`), so it is not a review of them.
+- No record shows that the written questions were sent to the adjuster contact or reviewed.
+- Conclusion: AC4 still needs either the claims adjuster contact's review of the caller-language questions or the coverage review lead's written agreement to an exception. Separately, the "No matching passage" results remain unmet (M01). Questions the adjuster contact changes or adds after review cannot join the held-out subset already run; they would form a new held-out set.
+
+**M04, key and deadline.** Two facts are kept apart:
+- Technical access: the key was officially rotated after it expired, as reported by the delivery engineer; the repository holds no written record of the rotation. Runs 2 and 3 (12:10 and 12:27 US Eastern) used the rotated key, and the gateway accepted every call. The vectors carry the agreed cache key, and their payloads were checked (5.1). They are valid.
+- Deadline compliance: spec W2-A6 and T4 AC9 required every live call, including evaluation-question embedding, before Thursday 2026-12-17 12:05 PM. 40 of the 41 question inputs were embedded in run 2 and one in run 3, both after 12:05 US Eastern. The deadline was not met. This is a recorded deviation; no extension was granted before the runs. Whether it is acceptable is for the program and the coverage review lead.
+
+**Other recommendations.**
+- R01 (Precision naming), R02 (Hit@1, MRR@5, post-hoc), R03 (both criterion 10 wins on one passage), R04 (business risk of pc-010, pc-032, pc-042), R05 (latency limits) and R06 (demo against real use): done in 3.1, 3.2, 3.3, 3.7 and 7.
+- R07 (negative privacy tests): recorded as a residual risk in 3.7; no new privacy rules.
+- R08 (K arithmetic): the frozen configuration's rationale says K=3 shows "35% fewer characters". At 554 against 749 characters, K=5 shows 35.2% more than K=3, and K=3 shows 26.0% fewer than K=5. The configuration file stays frozen; this section is the correction.
+- Review note on the partial vector cache: recorded in 3.7; no change.

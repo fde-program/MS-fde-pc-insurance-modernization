@@ -447,8 +447,14 @@ class PolicySearcher:
         # Hybrid without a usable query vector degrades to keyword search, with a notice.
         keyword_only = method == "hybrid" and not dense
 
+        # Every search without dense scores uses the keyword-only threshold: hybrid with
+        # no query vector, and the BM25 method the panel uses during its cooldown (final
+        # review M02). The hybrid BM25 threshold applies only next to dense similarity.
+        # Without a keyword threshold in the configuration, both stay bm25_threshold.
         bm25_threshold = (
-            self.config.keyword_threshold if keyword_only else self.config.bm25_threshold
+            self.config.keyword_threshold
+            if keyword_only or method == "bm25"
+            else self.config.bm25_threshold
         )
         by_id = {p.passage_id: p for p in passages}
         ranking: list[ScoredPassage] = []
