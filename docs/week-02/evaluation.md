@@ -1,6 +1,6 @@
 # Week 2 evaluation: policy-wording retrieval (T4)
 
-Status: tuning complete on the tuning subset. The configuration below is selected but not yet frozen, and the held-out subset has not been run. Release-blocking criteria are not evaluated yet; "Not evaluated" counts as not met.
+Status: configuration frozen (pipeline commit `a98a5eb`, tuning run `tuning-20261217T212144+0000`). The held-out subset has not been run. Release-blocking criteria are not evaluated yet; "Not evaluated" counts as not met.
 
 Harness: `uv run python -m scripts.policy_eval` (offline; tuning subset by default). Cases: [training/evaluation/policy_cases.json](../../training/evaluation/policy_cases.json), set version `2026-12-17.1`, never edited by the harness. Amount ground truth: [training/evaluation/policy_amount_truth.json](../../training/evaluation/policy_amount_truth.json). Ticket: [T4](../tickets/T4-evaluation-and-miss-report.md); tuning closes [T2](../tickets/T2-hybrid-retrieval-and-answerability.md) AC9.
 
@@ -147,9 +147,15 @@ All changes were made before the freeze, on the tuning subset only. None changed
 | Keyword-only fallback threshold (production change, T2) | hybrid BM25 threshold 3.6 | standalone BM25 threshold 0.6 | Pre-freeze review M2. The 3.6 threshold was tuned alongside dense similarity, so with dense unavailable it refused too much. The value 0.6 is the standalone BM25 threshold already selected by the rule in 1.5, so there was no new tuning. The decision to use it was made after the fallback results were seen. Hybrid ranking is unchanged (tested), and the 96 configurations reproduced identically |
 | Fallback measurement | BM25 method at 3.6 | production path (hybrid with no vectors) | Measures exactly what the panel does. At 3.6 both give identical rankings and panels on every case |
 
-## 2. Tuning results (tuning subset; not frozen)
+## 2. Tuning results (tuning subset; frozen)
 
-Run `tuning-20261217T202506+0000` (2026-12-17 20:25 UTC). Pipeline commit cbbfbaf plus uncommitted harness changes; to be rerun on the clean harness commit. Cases: 30 tuning, 28 resolve, 24 answerable, 4 unanswerable, 2 resolver cases. No question was kept local. The cache file and the case file are byte-identical before and after every run (SHA-256 checked); the live ingestion records in `.local/policy-ingest/` were not touched. All 96 configurations met the hard constraints.
+Run `tuning-20261217T212144+0000` (2026-12-17 21:21 UTC) on the clean pipeline commit `a98a5eb`. It reproduced the earlier uncommitted runs identically: the grid, the three selections, the selection metrics of all 96 configurations and every per-case row of the selected and fallback runs (timings excluded).
+
+Frozen in [policy_retrieval_config.json](../../app/modernization/policy_retrieval_config.json):
+- hybrid K=5, BM25 3.6, dense 0.29, RRF 60;
+- keyword-only BM25 0.6;
+- standalone baselines BM25 0.6 and dense -1.0;
+- the cache key, the case-file, corpus and amount-truth hashes, and the pipeline commit. Cases: 30 tuning, 28 resolve, 24 answerable, 4 unanswerable, 2 resolver cases. No question was kept local. The cache file and the case file are byte-identical before and after every run (SHA-256 checked); the live ingestion records in `.local/policy-ingest/` were not touched. All 96 configurations met the hard constraints.
 
 ### 2.1 Methods, each tuned by the rule in 1.5
 
@@ -158,7 +164,7 @@ Run `tuning-20261217T202506+0000` (2026-12-17 20:25 UTC). Pipeline commit cbbfba
 | Hybrid K=5, BM25 >= 3.6, dense >= 0.29 | 0 | 0 | 4 of 4 | 0.931 | 0.397 | 24/24 | 24 / 24 | 12 / 12 | 6.25 | 749 |
 | BM25 K=5, BM25 >= 0.6 | 2 | 0 | 4 of 4 | 0.840 | 0.295 | 21/24 | 22 / 22 | 11 / 11 | 6.71 | 771 |
 | Dense K=5, dense >= -1.0 (minimal) | 0 | 0 | 4 of 4 | 0.868 | 0.267 | 24/24 | 23 / 24 | 12 / 12 | 8.86 | 1077 |
-| Keyword fallback, keyword-only threshold 0.6 (to be frozen) | 2 | 0 | 4 of 4 | 0.840 | 0.295 | 21/24 | 22 / 22 | 11 / 11 | 6.71 | 771 |
+| Keyword fallback, keyword-only threshold 0.6 (frozen) | 2 | 0 | 4 of 4 | 0.840 | 0.295 | 21/24 | 22 / 22 | 11 / 11 | 6.71 | 771 |
 | Keyword fallback before M2 (hybrid threshold 3.6) | 7 | 5 | 2 of 4 | 0.507 | 0.421 | 14/24 | 14 / 16 | 6 / 7 | 2.64 | 307 |
 
 Hard constraints (every row; ranked and panel counted separately): 0 forbidden, 0 cross-policy, 0 wrong version, 30/30 resolver outcomes correct. As 1.3 explains, "0 forbidden" mostly shows document isolation: only 2 of the 33 forbidden passages could be ranked at all. Retrieval time per case: mean 3.9 ms hybrid, maximum under 6 ms.
@@ -170,7 +176,7 @@ Answerability, by class, panel level:
 | Hybrid (selected) | 24/24 (100%) | 0/4 (0%) | 50% | 85.7% |
 | BM25 (selected) | 24/24 | 0/4 | 50% | 85.7% |
 | Dense (selected) | 24/24 | 0/4 | 50% | 85.7% |
-| Keyword fallback at 0.6 (to be frozen) | 24/24 | 0/4 | 50% | 85.7% |
+| Keyword fallback at 0.6 (frozen) | 24/24 | 0/4 | 50% | 85.7% |
 | Keyword fallback before M2 (3.6) | 19/24 (79%) | 2/4 (50%) | 65% | 75.0% |
 
 The 85.7% no-match accuracy of the selected configurations is the figure a system that always shows passages would get on this subset. It does not show that the panel can say "No matching passage".

@@ -1,10 +1,23 @@
 {
-  "status": "draft",
-  "k": 3,
-  "bm25_threshold": 3.0,
-  "dense_threshold": 0.4,
+  "status": "frozen",
+  "k": 5,
+  "bm25_threshold": 3.6,
+  "dense_threshold": 0.29,
   "rrf_k": 60,
-  "cache_key": null,
-  "frozen_on": null,
-  "rationale": "Placeholder values before tuning. K=3 and K=5 are compared on the T4 tuning subset and the thresholds are tuned there; this file is then set to frozen with the cache key before the held-out run."
+  "keyword_bm25_threshold": 0.6,
+  "baseline_bm25_threshold": 0.6,
+  "baseline_dense_threshold": -1.0,
+  "cache_key": {
+    "model_id": "amazon.titan-embed-text-v2:0",
+    "dimensions": "512",
+    "normalize": "true",
+    "index_version": "chunks-1+privacy-3+input-1"
+  },
+  "frozen_on": "2026-12-17",
+  "pipeline_commit": "a98a5eb7db7e981f83f88eb0c2e8c0b7d324c621",
+  "tuning_run": "tuning-20261217T212144+0000",
+  "cases_sha256": "be61c9051908632ea56e43a2444c16527ee5f7599320616cf43d0f8d2d7d2594",
+  "corpus_sha256": "175b2e009a2b7740d37b56ab183d3d155d1a9ad444b2b88ba9b42ec6524a11b3",
+  "amount_truth_sha256": "01d3a2daf40d17c25d3c8e02d87640795aa0345263aed822596c467d0733f43c",
+  "rationale": "Selected on the 30 tuning cases only by the selection rule fixed before tuning (docs/week-02/evaluation.md 1.5), from a grid of 72 hybrid configurations; RRF fixed at 60. Hybrid K=5, BM25 3.6, dense 0.29: 0 critical misses, Recall@5 0.931, Precision@5 0.397, 24/24 required on the panel, 749 characters per question. K=3 at the same thresholds reaches Recall 0.889, outside the one-case recall band (0.903), with the same panel completeness and 35% fewer characters; K=5 follows the rule and keeps ranking less dependent on the amount check. Standalone baselines selected by the same rule at K=5: BM25 0.6, dense -1.0 (no filter). Keyword-only fallback uses the standalone BM25 threshold 0.6 (review M2): 2 critical misses and 0 wrong refusals instead of 7 and 5 at 3.6. Known unmet expectation, pending a stakeholder decision: 0/4 unanswerable tuning questions get 'No matching passage'. Reproduced identically on the clean pipeline commit."
 }
