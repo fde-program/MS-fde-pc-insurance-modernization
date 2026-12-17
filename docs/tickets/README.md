@@ -4,7 +4,7 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 2 tickets
 
-Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 (2026-12-16) removes model-generated answers: the panel shows ranked policy passages with citations. The program approved resubmitting the tickets. Version 2 was resubmitted as a set. On 2026-12-16 the coverage review lead approved all five version 2 tickets (T1 to T5); the approval is recorded below.
+Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 (2026-12-16) removes model-generated answers: the panel shows ranked policy passages with citations. The program approved resubmitting the tickets. Version 2 was resubmitted as a set. On 2026-12-16 the coverage review lead approved by email all five version 2 tickets (T1 to T5); the approval is recorded below.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Delivery: each ticket branch merges into `dev` by pull request. The delivery pul
 |---|---|---|---|---|---|
 | 2026-12-15 | Coverage review lead | Email | 1 | T1 to T5 approved | None; approved without changes |
 | 2026-12-16 | Coverage review lead | Email | 2 | T2 and T4 approved. T1 not re-reviewed; version 1 approval stands | Version 2 removes model-generated answers; resubmission approved by the program |
-| 2026-12-16 | Coverage review lead | Reported by the delivery engineer | 2 | All five revised tickets, T1 to T5, approved | None stated |
+| 2026-12-16 | Coverage review lead | Email | 2 | All five revised tickets, T1 to T5, approved | None stated |
 
 ## Week 1 tickets
 

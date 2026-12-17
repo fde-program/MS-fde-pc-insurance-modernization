@@ -7,7 +7,7 @@
 | Depends on | Client approval of the Week 2 tickets |
 | Blocks | T2, T3, T4 (claim-based cases) |
 | Status | Done (merged to `dev`, #16) |
-| Client approval | Version 2 approved 2026-12-16 with the full set; version 1 approved 2026-12-15 by email |
+| Client approval | Version 2 approved 2026-12-16 by email with the full set; version 1 approved 2026-12-15 by email |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.1, 3.2 and 3.6. Requirements: W2-CR2, W2-CR5, W2-CR6, W2-CR7, W2-CR14.
 

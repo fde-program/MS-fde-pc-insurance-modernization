@@ -7,7 +7,7 @@
 | Depends on | T1, T2 |
 | Blocks | T4 (citation and missing-amount results) |
 | Status | Revised in spec version 2, approved, not started |
-| Client approval | Version 2 (retrieval only) approved 2026-12-16 with the full set; version 1 approved 2026-12-15 |
+| Client approval | Version 2 (retrieval only) approved 2026-12-16 by email with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.4 and 3.5. Requirements: W2-CR1, W2-CR2, W2-CR4, W2-CR7, W2-CR8, W2-CR9, W2-CR13.
 

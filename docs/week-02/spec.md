@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 approved on 2026-12-16: all five tickets, T1 to T5. T1 is done (merged to `dev`, #16). Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 approved by email on 2026-12-16: all five tickets, T1 to T5. T1 is done (merged to `dev`, #16). Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 
