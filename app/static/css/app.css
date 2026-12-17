@@ -441,3 +441,13 @@ details summary { cursor: pointer; font-weight: 700; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Policy document view (T1) */
+.policy-doc-reason p { margin-bottom: var(--space-sm); color: var(--color-ink-2); }
+.policy-doc { display: grid; gap: var(--space-sm); margin-top: var(--space-xl); }
+.policy-doc__heading { margin-top: var(--space-lg); font-size: var(--text-lg); }
+.policy-passage { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); border-left: 3px solid transparent; scroll-margin-top: var(--space-xl); }
+.policy-passage--target { border-left-color: var(--color-ink); background: var(--color-warning-soft); }
+.policy-passage__id { color: var(--color-muted); font-size: var(--text-sm); }
+.policy-passage__text { white-space: pre-line; }
+.policy-passage__label { justify-self: start; color: var(--color-ink-2); font-size: var(--text-sm); }

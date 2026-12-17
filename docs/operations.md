@@ -74,6 +74,46 @@ See ADR 0005; the ledger file is a broker stand-in, not Kafka.
 dispatch ledger. Fixtures under `fixtures/` are committed and never mutated by
 the scripts.
 
+## Policy documents (Week 2, T1)
+
+The app loads every Markdown document under `fixtures/policy_documents/` once at
+start-up into a read-only catalog. `LOSS_DESK_POLICY_DOCUMENTS_DIR` points it at
+another folder; an absent folder gives an empty catalog and the rest of the app
+works as before. No document count or file list is hard-coded.
+
+To add documents, copy the new files into the folder (one file per document,
+named by its document id), restart the app, and regenerate the report:
+
+```powershell
+uv run python -m scripts.policy_missing_documents --as-of 2026-12-14
+```
+
+The command rewrites `docs/week-02/missing-documents.md`: each seeded claim and
+Polaris extract policy with the document the resolver picks, or why none can be
+picked, and the sample policies without a single document on the as-of date,
+counted separately as no document, ambiguous version, or a document that failed
+validation. It prints policy and claim numbers, document ids, dates and fixed
+messages only, never text from a document. Catalog problems are listed under
+"Catalog flags": a missing replaced document, two versions with the same
+effective date, overlapping terms, an amendment with no effective date, an
+invalid version chain (`invalid_version_chain`: an amendment that replaces itself,
+a document of another policy or term, or one taking effect outside its term or
+not after the version it replaces), an invalid or unreadable document
+(`invalid_document`, including a policy number that does not match the document
+id, amendment markers that disagree (id suffix, document type, Replaces, reason
+and its single effective date), a policy number or period listed twice, a
+declared endorsement without an attached provision of the same code and edition,
+or content the parser cannot place), and a link or file outside the folder
+(`outside_folder`). Dates they affect resolve to "Ambiguous version, manual
+review", never to a guessed document. An invalid document blocks every policy it
+names, and the rest of the app keeps working.
+
+A citation opens
+`/claims/{claim}/policy-documents/{doc_id}/passages/{passage_id}`. The server
+requires `view_claim` and `view_policy`, resolves the claim's document from its
+date of loss, and returns 404 for any other document or an unknown passage. Pages
+are rendered from the catalog in memory; no request reads a file.
+
 ## Claim Brief model provider (optional)
 
 The Claim Brief works without any model. By default
