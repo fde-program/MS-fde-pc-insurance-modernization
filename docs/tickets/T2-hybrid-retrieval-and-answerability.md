@@ -6,7 +6,7 @@
 | Estimate | 5-7h, plus a manual ingestion run before the key expires |
 | Depends on | T1 (passages and resolver); a manual Titan V2 access check through the gateway |
 | Blocks | T3, T4 (retrieval metrics) |
-| Status | Revised in spec version 2, approved, not started |
+| Status | In progress on `feature/t2-hybrid-retrieval`; live ingestion partial (gateway throttling); open items below |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email, confirmed with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.3, 3.4 and "Model access". Requirements: W2-CR1, W2-CR8, W2-CR10, W2-CR13, W2-CR14.
@@ -106,3 +106,18 @@ Out:
 ## Definition of Done
 
 The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies. In addition, the independent review specifically tries to make a call reach the default AWS endpoint while FDE credentials are set.
+
+## Open items before T2 is done
+
+Found in the pre-ingestion review. They change no stored vector, so they were fixed after the first live ingestion run and before the T2 pull request.
+
+| ID | Item | State |
+|---|---|---|
+| F02 | A hand-built route could point the client at an AWS or plain-http endpoint | Fixed: every client creation applies the gateway URL checks |
+| F03 | An evaluation plan with every question kept local counted as complete and pruned the evaluation vectors | Fixed: such a plan stops the run before anything is reset, sent or pruned |
+| F05 | Keyword search scored the raw question, so naming the policyholder could rank identity-only declarations rows | Fixed: identifying values are removed from the keyword query and identity-only rows are never results; other local-only rows stay searchable |
+| F06 | The searcher did not check the cache key of a cache it was given | Fixed: a cache for another key is refused; restart the app after ingestion (operations) |
+| F08 | A test expected the committed retrieval configuration to be a draft | Fixed: the refusal is tested on a prepared draft file |
+| - | Cache path and `--reset-cache` | Fixed: the path must be a `.sqlite3` file inside `.local/`; reset deletes only a vector cache |
+| - | Live evidence (AC12) | Open: 300 of 560 inputs embedded; the run stopped on persistent gateway throttling. Rerun `--live` without `--reset-cache` to finish |
+| - | K and thresholds (AC9) | Open: tuned on the tuning subset once every vector is present, then frozen |

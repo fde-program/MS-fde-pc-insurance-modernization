@@ -1,0 +1,10 @@
+{
+  "status": "draft",
+  "k": 3,
+  "bm25_threshold": 3.0,
+  "dense_threshold": 0.4,
+  "rrf_k": 60,
+  "cache_key": null,
+  "frozen_on": null,
+  "rationale": "Placeholder values before tuning. K=3 and K=5 are compared on the T4 tuning subset and the thresholds are tuned there; this file is then set to frozen with the cache key before the held-out run."
+}

@@ -21,6 +21,9 @@ NO_DOCUMENT_MESSAGE = "No policy document found for this policy and date of loss
 AMBIGUOUS_MESSAGE = "Ambiguous version, manual review"
 
 MAX_PASSAGE_CHARS = 800
+# Bump when passage boundaries, ids or retrieval_text change. Part of the T2 vector
+# cache's index version, so stored vectors are never reused for different passages.
+CHUNKING_VERSION = "chunks-1"
 
 DOC_ID_PATTERN = re.compile(r"^JVM-DOC-[A-Z]{2}-\d{5}-\d{4}(?:-A\d+)?$")
 PASSAGE_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
