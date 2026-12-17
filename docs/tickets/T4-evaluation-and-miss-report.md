@@ -7,7 +7,7 @@
 | Depends on | Spec. Retrieval metrics need T2; citation and missing-amount results need T3 |
 | Blocks | Tuning and the K choice in T2; the demo |
 | Status | Revised in spec version 2, approved, not started |
-| Client approval | Version 2 (retrieval only) approved 2026-12-16 by email; version 1 approved 2026-12-15 |
+| Client approval | Version 2 (retrieval only) approved 2026-12-16, confirmed with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.7 and 6. Requirements: W2-CR3, W2-CR13.
 

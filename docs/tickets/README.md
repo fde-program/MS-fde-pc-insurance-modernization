@@ -4,15 +4,15 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 2 tickets
 
-Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 (2026-12-16) removes model-generated answers: the panel shows ranked policy passages with citations. The program approved resubmitting the tickets. Version 2 was resubmitted as a set. On 2026-12-16 the coverage review lead approved T2 and T4 and did not re-review T1, whose version 1 approval stands; T3 and T5 are pending because the reviewer could not open them. Implementation starts only after the remaining approvals are recorded below.
+Tickets for finding the right policy wording for a claim ([spec](../week-02/spec.md)). Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 (2026-12-16) removes model-generated answers: the panel shows ranked policy passages with citations. The program approved resubmitting the tickets. Version 2 was resubmitted as a set. On 2026-12-16 the coverage review lead approved all five version 2 tickets (T1 to T5); the approval is recorded below.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
-| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Unchanged in version 2 | v1 approved 2026-12-15; not re-reviewed, approval stands |
-| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Revised in version 2 | v2 approved 2026-12-16 |
-| [T3](T3-policy-wording-results-on-claim-page.md) | Policy-wording results on the claim page | P1 | T1, T2 | 3-4h | Revised in version 2 | v2 pending (reviewer could not open the file) |
-| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for citation and missing-amount results | 3-4h | Revised in version 2 | v2 approved 2026-12-16 |
-| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Revised in version 2 | v2 pending (reviewer could not open the file) |
+| [T1](T1-policy-document-catalog.md) | Policy document catalog, effective-document resolver and document view | P1 | Approval | 4-6h | Done (merged to `dev`, #16) | v2 approved 2026-12-16 |
+| [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Approved, not started | v2 approved 2026-12-16 |
+| [T3](T3-policy-wording-results-on-claim-page.md) | Policy-wording results on the claim page | P1 | T1, T2 | 3-4h | Approved, not started | v2 approved 2026-12-16 |
+| [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for citation and missing-amount results | 3-4h | Approved, not started | v2 approved 2026-12-16 |
+| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Approved, not started | v2 approved 2026-12-16 |
 
 Total estimate: 17-24h, plus the manual ingestion run (judgement, not measured).
 
@@ -32,7 +32,7 @@ Delivery: each ticket branch merges into `dev` by pull request. The delivery pul
 |---|---|---|---|---|---|
 | 2026-12-15 | Coverage review lead | Email | 1 | T1 to T5 approved | None; approved without changes |
 | 2026-12-16 | Coverage review lead | Email | 2 | T2 and T4 approved. T1 not re-reviewed; version 1 approval stands | Version 2 removes model-generated answers; resubmission approved by the program |
-| Pending | Coverage review lead | Email | 2 | T3 and T5 | The reviewer could not open T3 and T5; direct links resent |
+| 2026-12-16 | Coverage review lead | Reported by the delivery engineer | 2 | All five revised tickets, T1 to T5, approved | None stated |
 
 ## Week 1 tickets
 

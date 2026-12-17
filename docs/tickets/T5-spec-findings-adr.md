@@ -6,8 +6,8 @@
 | Estimate | 2-3h |
 | Depends on | None to start. Final figures come from T1, T2 and T4 |
 | Blocks | None |
-| Status | Revised in spec version 2, pending re-approval |
-| Client approval | Version 1 approved 2026-12-15 by email; version 2 (retrieval only) pending: the reviewer could not open the file on 2026-12-16 |
+| Status | Revised in spec version 2, approved, not started |
+| Client approval | Version 2 (retrieval only) approved 2026-12-16 with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md). Requirements: W2-CR6, W2-CR7, W2-CR11, W2-CR14.
 

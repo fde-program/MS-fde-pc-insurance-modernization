@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 re-approval (email, 2026-12-16): T2 and T4 approved; T1 not re-reviewed, its version 1 approval stands; T3 and T5 pending. Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 approved on 2026-12-16: all five tickets, T1 to T5. T1 is done (merged to `dev`, #16). Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 
@@ -233,7 +233,7 @@ A criterion whose evidence was not produced (for example, dense results when the
 | When | Work |
 |---|---|
 | Tue 2026-12-15 | Version 1 spec and tickets approved by email |
-| Wed 2026-12-16 | Version 2 resubmitted; T2 and T4 approved, T1 approval stands, T3 and T5 pending. Documents only until then: freeze the evaluation cases, held-out split and demonstration set |
+| Wed 2026-12-16 | Version 2 resubmitted and approved (T1 to T5). Freeze the evaluation cases, held-out split and demonstration set. T1 merged to `dev` (#16) |
 | After re-approval | T1, then the T2 gateway setting, privacy boundary, embedding adapter, SQLite cache and ingestion command, tested with fakes; manual Titan access check, dry run, then live corpus and evaluation-question embedding |
 | Thu 2026-12-17, by about 11:00 | All embeddings cached and verified. The key expires at 12:05 PM; no other live step remains |
 | Thu - Fri morning | Offline: T2 search, T3 panel, K and threshold tuning on the tuning subset, frozen configuration, held-out evaluation, T4 report, T5 findings and ADR |
