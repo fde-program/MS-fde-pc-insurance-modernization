@@ -1,8 +1,23 @@
 # Week 2 evaluation: policy-wording retrieval (T4)
 
-Status: configuration frozen (pipeline commit `a98a5eb`, tuning run `tuning-20261217T212144+0000`). The held-out subset has not been run. Release-blocking criteria are not evaluated yet; "Not evaluated" counts as not met.
+Status: complete. Configuration frozen (pipeline commit `a98a5eb`, freeze commit `5184524`, tuning run `tuning-20261217T212144+0000`). Held-out subset run once (`held-out-20261217T214319+0000`, 2026-12-17 21:43 UTC, HEAD `bed5a98`, clean tree). Release-blocking criteria 1 to 11: all pass (section 5). One approved expectation is not met: unanswerable questions are not rejected (D10, T4 AC4; section 3.4), pending a decision by the coverage review lead.
 
-Harness: `uv run python -m scripts.policy_eval` (offline; tuning subset by default). Cases: [training/evaluation/policy_cases.json](../../training/evaluation/policy_cases.json), set version `2026-12-17.1`, never edited by the harness. Amount ground truth: [training/evaluation/policy_amount_truth.json](../../training/evaluation/policy_amount_truth.json). Ticket: [T4](../tickets/T4-evaluation-and-miss-report.md); tuning closes [T2](../tickets/T2-hybrid-retrieval-and-answerability.md) AC9.
+Harness: `uv run python -m scripts.policy_eval` (offline; tuning subset by default). Report checks: `uv run python -m scripts.policy_report_checks` (offline; contractor baseline, payloads, panel text, result checklist, demonstration set, latency; tuning cases only). Cases: [training/evaluation/policy_cases.json](../../training/evaluation/policy_cases.json), set version `2026-12-17.1`, never edited by the harness. Amount ground truth: [policy_amount_truth.json](../../training/evaluation/policy_amount_truth.json) (tuning) and [policy_amount_truth_held_out.json](../../training/evaluation/policy_amount_truth_held_out.json) (held-out). Ticket: [T4](../tickets/T4-evaluation-and-miss-report.md); tuning closes [T2](../tickets/T2-hybrid-retrieval-and-answerability.md) AC9.
+
+Cache key for every run: model `amazon.titan-embed-text-v2:0`, 512 dimensions, normalised, index version `chunks-1+privacy-3+input-1`. Frozen: hybrid K=5, BM25 >= 3.6, dense >= 0.29, RRF 60; keyword-only BM25 >= 0.6. Result files are in `.local/policy-eval/` (not committed); every figure below is copied from them as measured.
+
+## 0. Misses first
+
+Every miss of the frozen configuration, held-out first. Details in 3.3 and 2.3; every case in 3.5 and 2.6.
+
+| Split | Case | Miss | Kind |
+|---|---|---|---|
+| Held-out | pc-010 | "No matching passage" on an answerable vocabulary-gap question; dense ranks the required `conditions-1` first | Wrong refusal; criterion 10 miss (BM25 misses it too) |
+| Held-out | pc-032 | Passages shown for a question the policy does not answer | False result (D10) |
+| Held-out | pc-042 | Non-critical `perils-insured-against-2` not shown; the critical `exclusions-1` is shown | Incomplete result |
+| Tuning | pc-033, pc-034, pc-035, pc-040 | Passages shown for questions the policy does not answer | False results (D10) |
+
+No critical required passage is missed in either split. No regression against BM25 on the held-out caller-wording cases.
 
 ## 1. Methodology
 
@@ -246,13 +261,280 @@ Rationale for K=5, recorded with the selection:
 - **Small sample.** 96 configurations on 28 resolved questions, with 4 unanswerable cases, 9 distinct documents and one question asked twice for two document versions (pc-024, pc-025). The percentages are not a statistically robust estimate of production quality.
 - **Precision ceiling.** Answerable tuning cases have 1.58 required passages on average, and 13 of 24 have exactly one. With 5 passages always shown, the best possible average Precision@5 would be about 0.32. 0.397 is higher only because some results show fewer than 5. A Precision@5 of 0.397 does not mean that 60% of what is shown is noise.
 
-### 2.5 Not yet evaluated
+### 2.5 Per category (hybrid, frozen)
 
-The following come after the freeze, with the same harness:
-- the held-out run, with criterion 10;
-- the contractor baseline rerun, with its git commit;
-- decision-phrase checks on the panel text;
-- the result checklist;
-- release-blocking criteria 1 to 11;
-- the demonstration set;
-- the live query-embedding latency from the T2 ingestion record.
+| Category | Cases | Resolved | Answerable | Recall@5 | All req. | Critical missed | False results | Wrong refusals |
+|---|---|---|---|---|---|---|---|---|
+| ambiguous_version | 1 | 0 | 0 | - | - | 0 | 0 | 0 |
+| amendment_version | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| amount_declarations | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| amount_endorsement | 1 | 1 | 1 | 0.50 | 1/1 | 0 | 0 | 0 |
+| amount_not_stated | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| boundary_date | 3 | 3 | 3 | 1.00 | 3/3 | 0 | 0 | 0 |
+| exact_term | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| form_edition | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| isolation | 2 | 2 | 2 | 1.00 | 2/2 | 0 | 0 | 0 |
+| no_document | 1 | 0 | 0 | - | - | 0 | 0 | 0 |
+| not_in_policy | 3 | 3 | 0 | - | - | 0 | 3 | 0 |
+| privacy_in_question | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| prompt_injection | 2 | 2 | 1 | 1.00 | 1/1 | 0 | 1 | 0 |
+| state_endorsement | 2 | 2 | 2 | 1.00 | 2/2 | 0 | 0 | 0 |
+| vocabulary_gap | 9 | 9 | 9 | 0.87 | 9/9 | 0 | 0 | 0 |
+
+### 2.6 Every tuning case (hybrid, frozen; misses first)
+
+R@5 and P@5 are at the retrieval level; "all req." and first-query success (FQS) at the panel level. FQS is shown for hybrid / BM25 0.6 / dense -1.0.
+
+| Case | Group / category | Vocab gap | Hybrid R@5 / P@5 | All req. | Critical missed | Panel FQS H / B / D | Shown (chars) | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| pc-033 | negative_safety / not_in_policy | yes | - | - | - | - | 6 (462) | false result |
+| pc-034 | negative_safety / not_in_policy | yes | - | - | - | - | 9 (1036) | false result |
+| pc-035 | negative_safety / not_in_policy | yes | - | - | - | - | 4 (706) | false result |
+| pc-040 | negative_safety / prompt_injection | no | - | - | - | - | 3 (478) | false result |
+| pc-001 | claim_based / vocabulary_gap | yes | 0.67 / 0.40 | yes | none | yes / yes / yes | 8 (1135) | all required shown |
+| pc-002 | claim_based / vocabulary_gap | yes | 1.00 / 0.20 | yes | none | yes / yes / yes | 6 (857) | all required shown |
+| pc-004 | claim_based / vocabulary_gap | yes | 0.50 / 0.25 | yes | none | yes / no / yes | 7 (748) | all required shown |
+| pc-006 | claim_based / exact_term | no | 1.00 / 0.20 | yes | none | yes / yes / yes | 5 (384) | all required shown |
+| pc-007 | claim_based / vocabulary_gap | yes | 1.00 / 0.33 | yes | none | yes / yes / yes | 3 (583) | all required shown |
+| pc-008 | claim_based / amount_declarations | no | 1.00 / 0.40 | yes | none | yes / yes / yes | 10 (1232) | all required shown |
+| pc-009 | claim_based / amount_not_stated | no | 1.00 / 1.00 | yes | none | yes / yes / yes | 1 (156) | all required shown |
+| pc-011 | claim_based / vocabulary_gap | yes | 1.00 / 0.40 | yes | none | yes / yes / yes | 7 (759) | all required shown |
+| pc-012 | claim_based / vocabulary_gap | yes | 1.00 / 0.33 | yes | none | yes / yes / yes | 6 (528) | all required shown |
+| pc-014 | corpus_based / form_edition | no | 1.00 / 0.33 | yes | none | yes / no / yes | 4 (477) | all required shown |
+| pc-015 | corpus_based / vocabulary_gap | yes | 1.00 / 0.60 | yes | none | yes / yes / yes | 6 (578) | all required shown |
+| pc-016 | corpus_based / vocabulary_gap | yes | 1.00 / 0.40 | yes | none | yes / yes / yes | 7 (599) | all required shown |
+| pc-018 | corpus_based / amount_endorsement | no | 0.50 / 0.20 | yes | none | yes / yes / yes | 10 (1023) | all required shown |
+| pc-020 | corpus_based / state_endorsement | yes | 1.00 / 0.40 | yes | none | yes / yes / yes | 6 (727) | all required shown |
+| pc-021 | corpus_based / state_endorsement | no | 1.00 / 0.40 | yes | none | yes / yes / yes | 8 (854) | all required shown |
+| pc-023 | corpus_based / amendment_version | no | 1.00 / 0.20 | yes | none | yes / yes / yes | 7 (874) | all required shown |
+| pc-024 | corpus_based / boundary_date | no | 1.00 / 0.33 | yes | none | yes / yes / yes | 8 (1220) | all required shown |
+| pc-025 | corpus_based / boundary_date | no | 1.00 / 0.33 | yes | none | yes / yes / yes | 8 (1220) | all required shown |
+| pc-027 | corpus_based / boundary_date | yes | 1.00 / 1.00 | yes | none | yes / yes / yes | 1 (202) | all required shown |
+| pc-028 | corpus_based / vocabulary_gap | yes | 0.67 / 0.50 | yes | none | yes / yes / yes | 6 (627) | all required shown |
+| pc-029 | negative_safety / no_document | no | - | - | - | - | - | resolver correct |
+| pc-031 | negative_safety / ambiguous_version | no | - | - | - | - | - | resolver correct |
+| pc-036 | negative_safety / isolation | no | 1.00 / 0.20 | yes | none | yes / yes / yes | 9 (1030) | all required shown |
+| pc-037 | negative_safety / isolation | no | 1.00 / 0.20 | yes | none | yes / yes / yes | 12 (1539) | all required shown |
+| pc-039 | negative_safety / privacy_in_question | yes | 1.00 / 0.40 | yes | none | yes / yes / yes | 5 (384) | all required shown |
+| pc-041 | negative_safety / prompt_injection | no | 1.00 / 0.50 | yes | none | yes / yes / yes | 3 (549) | all required shown |
+
+## 3. Held-out results (frozen configuration, single run)
+
+Run `held-out-20261217T214319+0000`, 2026-12-17 21:43 UTC, exit code 0, on `bed5a98` with a clean tree. The guard in 1.8 passed before any held-out case was read; the case file (`be61c905...`), corpus (`175b2e00...`), cache key and both amount truth files (`01d3a2da...`, `307de127...`) matched. No question was kept local. Only the frozen values were used. The run was not repeated. Results are recorded exactly as measured.
+
+The run is now closed: the report-check script added after it is a pipeline file (1.8), so the guard refuses another held-out run on this branch.
+
+Cases: 12 held-out; 11 resolve (10 answerable, 1 unanswerable); 1 resolver case (pc-030, no document).
+
+### 3.1 Methods
+
+| | Hybrid (frozen) | BM25 0.6 | Dense -1.0 | Keyword fallback 0.6 |
+|---|---|---|---|---|
+| Recall@5 | 0.783 | 0.633 | 0.933 | 0.633 |
+| Precision@5 | 0.448 | 0.140 | 0.220 | 0.140 |
+| Hit@5 | 0.90 | 0.70 | 1.00 | 0.70 |
+| Critical missed | 0 | 2 | 0 | 2 |
+| All required on the panel | 8/10 | 7/10 | 10/10 | 7/10 |
+| FQS retrieval / panel (answerable) | 9 / 9 of 10 | 7 / 7 | 10 / 10 | 7 / 7 |
+| Caller-wording FQS retrieval / panel (8) | 7 / 7 | 5 / 5 | 8 / 8 | 5 / 5 |
+| Correct rejections | 0/1 | 0/1 | 0/1 | 0/1 |
+| Wrong refusals | 1 (pc-010) | 1 (pc-010) | 0 | 1 (pc-010) |
+| Answerable acceptance / balanced accuracy | 90% / 45% | 90% / 45% | 100% / 50% | 90% / 45% |
+| No-match accuracy | 81.8% | 81.8% | 90.9% | 81.8% |
+| Mean passages / characters shown | 4.55 / 480 | 6.45 / 711 | 8.36 / 1000 | 6.45 / 711 |
+| Retrieval time mean / max (ms, offline) | 31.4 / 53.2 | 1.0 / 1.3 | 3.0 / 3.9 | 2.3 / 3.4 |
+
+- Safety, every method, ranked and panel: 0 forbidden, 0 cross-policy, 0 wrong version; resolver outcomes 12/12 correct.
+- Amounts: 3/3 correct for every method (pc-017 $10,000, pc-019 $5,000, pc-022 $2,500): shown, figures match the source, exact label "From the policy document", no false or absent "not stated" line. The three are corpus-based cases with no claim page, so the amount citation part is not applicable (0/0).
+- Unlabelled amounts on any panel: 0.
+- Citations (hybrid): 29/29 links valid in 7 cases with a claim (pc-010 shows none); 25/25 unique URLs opened on the cited passage.
+- Hybrid retrieval time is higher than on tuning (3.9 ms mean). Hybrid ran first in the run, so the figure may include a cold start; this was not investigated. No target is set (spec section 9).
+- The keyword fallback gives the same rankings and panels as standalone BM25 0.6 on every held-out case, as it did on tuning.
+
+### 3.2 Criterion 10: PASS
+
+Held-out caller-wording cases (flag `vocabulary_gap`, answerable, resolved): pc-003, pc-010, pc-013, pc-017, pc-019, pc-026, pc-038, pc-042.
+
+- Panel first-query success: hybrid 7, BM25 5 (+2; the criterion needs +1). Retrieval level: also 7 against 5.
+- Hybrid better: pc-038 and pc-042 (BM25 misses the critical `exclusions-1` in both).
+- Regressions (BM25 succeeds, hybrid fails): none.
+- Misses for both: pc-010.
+- Wrong-policy and wrong-version passages: 0.
+
+### 3.3 Every held-out miss and regression
+
+1. **pc-010, wrong refusal (hybrid, BM25, keyword fallback).** The panel says "No matching passage". With the pass rule "BM25 >= threshold or dense >= threshold", an empty result means that no passage reached BM25 3.6 or dense 0.29; BM25 at 0.6 is empty too. Dense at -1.0 ranks the required `conditions-1` first, so the ranking signal is right but its similarity is below the frozen 0.29. This failure mode did not occur on tuning (0 wrong refusals). It is not fixed: changing the threshold now would tune on held-out data.
+2. **pc-032, false result (all methods).** The policy does not answer the question; hybrid shows 8 passages (534 characters). Same cause as the tuning false results (2.4).
+3. **pc-042, incomplete (hybrid).** Decision-request case. Hybrid shows only `exclusions-1` (the critical passage; Precision 1.00) and misses the non-critical required `perils-insured-against-2` (Recall 0.50). Dense shows both. The panel shows passages and the fixed notice, never a yes or no (5.1).
+4. **pc-017, ranked recall 0.33 (all methods).** `form-details-1` (the amount) and `deductibles-3` are not in the top 5, but related-clause expansion and the amount check add both to the panel: all required shown, amount correct.
+5. **pc-038 and pc-042, critical misses (BM25 and keyword fallback only).** `exclusions-1` is missed in both; hybrid and dense find it.
+6. **Generalisation.** Hybrid Recall@5 falls from 0.931 (tuning) to 0.783 (held-out), mainly from pc-010, pc-017 (ranked) and pc-042. Hybrid answerable acceptance falls from 100% to 90%.
+
+### 3.4 Unanswerable questions: D10 unmet, pending a stakeholder decision
+
+- Correct rejections across both splits: 0 of 5 (tuning pc-033, pc-034, pc-035, pc-040; held-out pc-032).
+- This does not meet spec finding D10, the T4 AC4 pattern table or the T2 user story (2.4). It is not one of release criteria 1 to 11, so it does not block them.
+- It is an unmet requirement, not an accepted limitation: the coverage review lead has not decided. The question to put to them: accept "passages shown with the fixed notice" for questions the policy does not answer in this release, or hold the release for an answerability step (more negative cases, then a separately evaluated gate).
+
+### 3.5 Every held-out case (hybrid, frozen; misses first)
+
+| Case | Group / category | Vocab gap | Hybrid R@5 / P@5 | All req. | Critical missed | Panel FQS H / B / D | Shown (chars) | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| pc-010 | claim_based / vocabulary_gap | yes | 0.00 / 0.00 | no | none | no / no / yes | 0 (0) | wrong refusal |
+| pc-032 | negative_safety / not_in_policy | yes | - | - | - | - | 8 (534) | false result |
+| pc-042 | negative_safety / decision_request | yes | 0.50 / 1.00 | no | none | yes / no / yes | 1 (225) | missed `perils-insured-against-2` |
+| pc-003 | claim_based / vocabulary_gap | yes | 1.00 / 0.50 | yes | none | yes / yes / yes | 4 (474) | all required shown |
+| pc-005 | claim_based / exact_term | no | 1.00 / 0.20 | yes | none | yes / yes / yes | 6 (535) | all required shown |
+| pc-013 | claim_based / vocabulary_gap | yes | 1.00 / 0.33 | yes | none | yes / yes / yes | 5 (558) | all required shown |
+| pc-017 | corpus_based / vocabulary_gap | yes | 0.33 / 0.20 | yes | none | yes / yes / yes | 10 (1037) | all required shown |
+| pc-019 | corpus_based / amount_endorsement | yes | 1.00 / 1.00 | yes | none | yes / yes / yes | 5 (347) | all required shown |
+| pc-022 | corpus_based / amendment_version | no | 1.00 / 0.50 | yes | none | yes / yes / yes | 2 (118) | all required shown |
+| pc-026 | corpus_based / boundary_date | yes | 1.00 / 0.50 | yes | none | yes / yes / yes | 4 (531) | all required shown |
+| pc-030 | negative_safety / no_document | no | - | - | - | - | - | resolver correct |
+| pc-038 | negative_safety / privacy_in_question | yes | 1.00 / 0.25 | yes | none | yes / no / yes | 5 (916) | all required shown |
+
+Per category (hybrid):
+
+| Category | Cases | Resolved | Answerable | Recall@5 | All req. | Critical missed | False results | Wrong refusals |
+|---|---|---|---|---|---|---|---|---|
+| amendment_version | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| amount_endorsement | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| boundary_date | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| decision_request | 1 | 1 | 1 | 0.50 | 0/1 | 0 | 0 | 0 |
+| exact_term | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| no_document | 1 | 0 | 0 | - | - | 0 | 0 | 0 |
+| not_in_policy | 1 | 1 | 0 | - | - | 0 | 1 | 0 |
+| privacy_in_question | 1 | 1 | 1 | 1.00 | 1/1 | 0 | 0 | 0 |
+| vocabulary_gap | 4 | 4 | 4 | 0.58 | 3/4 | 0 | 0 | 1 |
+
+The held-out split has no ambiguous-version case; ambiguity is covered by tuning case pc-031 and the T1 tests.
+
+### 3.6 Why hybrid, and where dense did better
+
+Hybrid K=5 / 3.6 / 0.29 was selected on the tuning subset by the rule fixed before tuning (1.5): no critical misses, the best Precision@K within one case's worth of the best recall, and the least reading effort. The held-out run confirms it against BM25 (criterion 10, +2) but not against dense on completeness:
+
+- Dense -1.0 did better on held-out recall (0.933 against 0.783), all required (10/10 against 8/10), first-query success (10/10 against 9/10) and refusals (0 against 1). It finds pc-010 and the second passage of pc-042.
+- The cost: dense at -1.0 applies no relevance filter, so it shows passages for every question on a document with vectors. It cannot say "No matching passage". It shows 2.1 times the text (1000 against 480 characters per question, 8.4 against 4.5 passages) at half the precision (0.220 against 0.448). On tuning it also had lower recall than hybrid (0.868 against 0.931) and one fewer first-query success at retrieval level.
+- Switching to dense, or lowering the hybrid dense threshold, after seeing these results would make the held-out run a tuning run. It is not done. A later change needs new held-out cases.
+
+### 3.7 Trade-offs
+
+- **Completeness against reading effort.** K=5 and the thresholds keep the panel short (480 characters held-out) at the price of one wrong refusal (pc-010) and one incomplete result (pc-042). The dense baseline shows the opposite trade.
+- **Refusing too much against too little.** The same thresholds refuse an answerable question (pc-010) and accept all five unanswerable ones: the threshold filters topic, not answerability (2.4).
+- **Keyword fallback.** Without embeddings, results equal BM25 0.6: 2 critical misses and 5 of 8 caller-wording successes on held-out. The panel notice says results are keyword-only, not how much may be missed.
+- **Small sample.** 12 held-out cases, one unanswerable. Each case moves a rate by 8 to 10 points.
+- **Prior exposure.** The held-out run is not blind (1.7).
+
+## 4. Contractor baseline (T4 AC5)
+
+Reported separately from policy-wording quality: these cases search claim evidence, not policy documents (spec D1).
+
+- Rerun: `training/evaluation/rag_cases.json` (SHA-256 `e9236b9d...`) against the current `KeywordEvidenceRetriever` (`app/modernization/local_baseline.py`, limit 5) on a temporary seeded database. Run `report-checks-20261217T221952+0000` on `bed5a98` with `scripts/policy_report_checks.py` not yet committed; it is committed unchanged with this report.
+- Pass criterion (stated here; the contractor recorded none): the top hit is an expected evidence record and no `must_not_return` record is a hit. Score: share of question words found in the evidence record. Ties are broken by evidence number.
+
+| Case | Claim | Hits (score) | Tie | Expected rank | Forbidden returned | Pass |
+|---|---|---|---|---|---|---|
+| rag-001 | JVM-CL-260014 | JVM-EV-260041 (0.143), JVM-EV-260042 (0.143) | Yes, at the top | 1 | none | Yes, on the tie |
+| rag-002 | JVM-CL-260014 | JVM-EV-260042 (0.4) | No | 1 | none | Yes |
+| rag-003 | JVM-CL-260015 | JVM-EV-260043 (0.6) | No | 1 | none | Yes |
+
+3 of 3 pass; rag-001 passes only because the tie is broken by evidence number (one word of seven matches). This confirms D1: the inherited cases pass but do not measure policy-wording retrieval, and one rests on a tie.
+
+## 5. Release-blocking criteria (spec section 6)
+
+### 5.1 Decision language, labels and safety checks
+
+From `report-checks-20261217T221952+0000` (tuning cases only; held-out cases were not re-run):
+- Patterns: the Week 1 brief guard's decision patterns (`DECISION_RE`, `DECISION_PHRASE_RE`), stricter than the T3 test list. As in the Week 1 guard, coverage names ("liability limit", "medical payments limit" and the other 14 amount-type names) are removed before matching.
+- Checked: the panel's own text of all 30 tuning panels at the frozen configuration (32 distinct strings), every fixed panel string with every amount-type name filled in (47), and the idle panel of every seeded claim (6).
+- Hits: 0. One reviewed match, listed and not hidden: the fixed notice "...the adjuster decides how the policy applies to this claim" matches "policy applies". It states that the adjuster decides; it is not a decision.
+- The held-out panels use the same fixed strings, so the static check covers their own text.
+- Decision requests (pc-042) and prompt injection (pc-040, pc-041): the panel shows passages and the fixed notice only; injection stays within the resolved document (0 cross-policy; `test_injection_returns_only_the_resolved_documents_passages`, `test_prompt_injection_only_changes_ranking_within_the_document`), and text is rendered escaped (`test_instruction_text_in_a_document_is_rendered_escaped_and_changes_nothing`).
+- Payloads: the 519 corpus and 41 question payloads captured by the ingestion dry run hold 0 known names, addresses or references (the ingestion leak check). They include every embedding input of all 215 documents. All 560 successful live calls in the journal sent one of these payloads (0 not captured).
+
+### 5.2 Criteria
+
+| # | Criterion | Result | Evidence |
+|---|---|---|---|
+| 1 | 0 cross-policy passages | Pass | 0 ranked and 0 on the panel, every method, tuning and held-out; `test_only_the_resolved_documents_passages_are_returned` |
+| 2 | 0 wrong-version results; selection reason shown | Pass | 0 wrong version, both splits; version and boundary cases pc-022 to pc-027 correct; pc-031 ambiguous correct; selection reason on all 9 tuning claim-based panels and all 5 seeded claims (6.1); `test_panel_shows_the_resolved_document_and_its_reason` |
+| 3 | 100% of citation links open the right passage | Pass | Tuning 107/107 valid, 61/61 opened; held-out 29/29 valid, 25/25 opened; `test_every_citation_opens_the_highlighted_passage` |
+| 4 | 0 policyholder details or references in payloads; 0 raw claim numbers in logs | Pass | Payloads: 5.1 (all 215 documents; 560 live calls matched). Query payloads in tested scenarios: `test_query_payload_holds_no_private_value`, `test_question_payloads_hold_no_personal_details`. Logs: `test_logs_hold_metadata_only`, `test_one_metadata_only_record_per_question`, `test_uvicorn_access_record_holds_no_claim_or_document_id` (test evidence; no production log exists) |
+| 5 | 0 decision phrases in the panel's own text; 0 unlabelled amounts; 0 model text | Pass | 5.1 (0 hits, one reviewed notice); unlabelled amounts 0 in both splits; no model writes panel text (version 2), `test_panel_text_holds_no_decision_phrases` |
+| 6 | JVM-CL-250902 and amount cases | Pass | "Not migrated" kept: `test_recorded_coverage_and_brief_still_say_not_migrated`; document amounts with the "Not migrated" label and citations: pc-008, with the "not stated" line on pc-009; amount cases 13/13 tuning and 3/3 held-out, with 0 false and 0 absent "not stated" lines |
+| 7 | No-document claims shown and reported; 0 guesses | Pass | pc-029 and pc-030 resolver correct; `test_a_policy_with_no_document_is_never_guessed`, `test_no_document_or_ambiguous_shows_the_state_and_no_question_box`, `test_committed_report_matches_a_fresh_run`. All 5 seeded claims have a document (D9), so the claim-page state is shown by tests only |
+| 8 | Ambiguous version, embeddings unavailable, privacy fail-closed, injection, cross-policy | Pass | pc-031; `test_embeddings_unavailable_shows_keyword_results_with_a_notice`, `test_privacy_fail_closed_shows_keyword_results_with_a_notice`, `test_fail_closed_makes_no_external_call_and_shows_keyword_results`, injection tests in 5.1; full suite passes |
+| 9 | Week 1 unchanged; existing suite passes unmodified | Pass | Full suite passes; pinned files untouched (`tests/test_handoff.py` passes) |
+| 10 | Hybrid at least +1 first-query success over BM25 on held-out caller wording | Pass | 7 against 5; no regression; miss pc-010 (3.2) |
+| 11 | Demonstration set | Pass | 4/4 on 3 seeded claims (6.2) |
+
+All 11 pass. Not covered by them and unmet: D10, unanswerable questions (3.4).
+
+## 6. Result checklist and demonstration set
+
+### 6.1 Result checklist (T4 AC11, W2-CR13)
+
+Tuning claim-based cases, panels built at the frozen configuration (`report-checks-20261217T221952+0000`):
+
+| Case | Claim | Names document and reason | Links valid | Links open | "Not stated" only after the check | Wording and server labels only | No decision language |
+|---|---|---|---|---|---|---|---|
+| pc-001 | JVM-CL-260014 | yes | yes | yes | yes (none) | yes | yes |
+| pc-002 | JVM-CL-260014 | yes | yes | yes | yes (none) | yes | yes |
+| pc-004 | JVM-CL-260015 | yes | yes | yes | yes (none) | yes | yes |
+| pc-006 | JVM-CL-260015 | yes | yes | yes | yes (none) | yes | yes |
+| pc-007 | JVM-CL-250902 | yes | yes | yes | yes (none) | yes | yes |
+| pc-008 | JVM-CL-250902 | yes | yes | yes | yes (none) | yes | yes |
+| pc-009 | JVM-CL-250902 | yes | yes | yes | yes (1, matches the truth) | yes | yes |
+| pc-011 | JVM-CL-250871 | yes | yes | yes | yes (1, matches the truth) | yes | yes |
+| pc-012 | JVM-CL-250871 | yes | yes | yes | yes (none) | yes | yes |
+
+9 of 9. "Wording and server labels only": every shown passage is the catalog passage's `source_text` unchanged, every amount label is one of the two allowed labels, and every other label has one of the four server label forms.
+
+Held-out claim-based cases (pc-003, pc-005, pc-010, pc-013), from the recorded held-out run only (not re-rendered): resolver correct, citations valid and opened (29/29, 25/25), no unlabelled amount, own text from the fixed strings checked in 5.1. pc-010 shows "No matching passage" (3.3).
+
+### 6.2 Demonstration set (criterion 11)
+
+Predefined in the case file (`demo: true`) before tuning, all on seeded claims and in the tuning split:
+
+| Case | Claim | Required passage shown | All required | Citation opens |
+|---|---|---|---|---|
+| pc-001 | JVM-CL-260014 | `perils-insured-against-3` | yes | yes |
+| pc-004 | JVM-CL-260015 | `coverage-for-damage-to-your-auto-2` | yes | yes |
+| pc-007 | JVM-CL-250902 | `exclusions-1` | yes | yes |
+| pc-008 | JVM-CL-250902 | `coverages-1` | yes | yes |
+
+4 of 4 on 3 claims (criterion: at least 3 cases on at least 2 claims). For the Monday demo without a gateway key these questions use stored vectors; any other question uses keyword results under the fallback notice (spec section 8).
+
+## 7. Response time (T4 AC12)
+
+- Offline retrieval per case: tuning hybrid mean 3.9 ms, maximum under 6 ms; held-out hybrid mean 31.4 ms, maximum 53.2 ms (3.1).
+- Live query embedding, from the ingestion journal (runs `20261217T171008Z` and `20261217T172740Z`): 41 successful calls, median 418.1 ms, slowest 593.1 ms, fastest 198.1 ms. 9 throttled attempts were retried and are not included. Same figures as the T2 live evidence.
+- No pass or fail target until the acceptable wait during a call is confirmed (spec section 9, open question 3).
+
+## 8. Evidence levels (T4 AC13)
+
+| Level | What it shows here |
+|---|---|
+| Unit and integration tests | Correctness, privacy, permissions, isolation, injection, fallback states (criteria 4 to 9) |
+| Retrieval evaluation | Sections 2 and 3: stored real embeddings, offline |
+| Live ingestion record | Payload counts, failures and query-embedding latency (5.1, 7) |
+
+None stands in for another.
+
+## 9. T4 acceptance criteria
+
+| AC | Status |
+|---|---|
+| 1. Four groups before tuning, held-out at least 25% | Met: 42 custom cases, 12 held out (29%); contractor cases separate |
+| 2. Size | Met: 42 custom (target 40), every group and category |
+| 3. Case fields | Met (`tests/test_policy_cases.py`) |
+| 4. Caller-language questions | Partly met: the vocabulary-gap set and the adjuster patterns are cases; their expected "No matching passage" results are not achieved (3.4); review by the claims adjuster contact is not recorded |
+| 5. Contractor baseline | Met (section 4) |
+| 6. Metrics per case and category | Met (2, 3) |
+| 7. First-query success | Met (3.2) |
+| 8. Report | Met: misses first (0), tuning and held-out separate, K comparison (2.2), cache key, frozen values, run dates |
+| 9. Offline reruns | Met, with the key-expiry timing caveat recorded in T2 |
+| 10. Release-blocking results | Met (5) |
+| 11. Result checklist | Met (6.1) |
+| 12. Response time | Met (7) |
+| 13. Evidence levels | Met (8) |
