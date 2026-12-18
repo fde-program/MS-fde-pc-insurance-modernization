@@ -131,10 +131,17 @@ class VectorCache:
     # Reads -------------------------------------------------------------------
 
     def get_many(self, hashes: Iterable[str]) -> dict[str, tuple[float, ...]]:
-        """Valid vectors for the given hashes; missing or invalid ones are left out."""
+        """Valid vectors for the given hashes; missing or invalid ones are left out.
+
+        The stored cache key is checked again on the same connection, so a file replaced
+        by a cache for another key after opening is refused, never read (T2 AC6).
+        """
         wanted = sorted(set(hashes))
         found: dict[str, tuple[float, ...]] = {}
         with closing(self._connect()) as connection:
+            stored = dict(connection.execute("SELECT name, value FROM meta").fetchall())
+            if stored != self.key.as_dict():
+                raise CacheKeyMismatchError("cache key does not match; rebuild the cache")
             for start in range(0, len(wanted), 500):
                 chunk = wanted[start : start + 500]
                 marks = ",".join("?" * len(chunk))
