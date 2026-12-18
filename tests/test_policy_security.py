@@ -57,8 +57,9 @@ FAIL_CLOSED_QUESTIONS = [
     "Riley North",
     "JVM-CL-250902 555-0142",
     "account 123456789 hail",
-    "hail " * 500,
 ]
+# A question over 2,000 characters is now rejected before any search, with no
+# external call: tests/test_policy_question_length.py.
 
 
 @pytest.fixture(autouse=True)

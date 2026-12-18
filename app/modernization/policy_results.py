@@ -67,6 +67,10 @@ COOLDOWN_NOTICE = (
     "paused for a few seconds. These results come from keyword search on our servers only."
 )
 EMPTY_QUESTION_MESSAGE = "Enter a question about the policy wording."
+QUESTION_TOO_LONG_MESSAGE = (
+    f"The question is too long. Use at most {MAX_RAW_QUESTION_CHARS:,} characters; "
+    "nothing was searched."
+)
 MISSING_STATEMENT = "The {amount} is not stated in policy document {doc_id}"
 AMOUNT_CHECK_LABEL = "Found by the amount check: {amount}"
 GENERAL_AMOUNT_LABEL = "Found by the amount check: {general} (no separate {amount} is stated)"
@@ -260,10 +264,53 @@ _TYPES = {t.key: t for t in AMOUNT_TYPES}
 
 # Amount intent, separate from the amount type (B02): a coverage name alone is not a
 # question about an amount ("Which losses are uninsured?").
-AMOUNT_TERMS = _re(r"\b(?:limits?|deductibles?|how much|amounts?|dollars?|caps?|maximum|max)\b|\$")
-_DEDUCTIBLE_WORD = _re(r"\bdeductibles?\b")
-_LIMIT_INTENT = _re(r"\b(?:limits?|how much|amounts?|dollars?|caps?|maximum|max)\b|\$")
-_LIMIT_WORD = _re(r"\b(?:limits?|caps?|maximum|max)\b")
+#
+# The question is free text of any length, so intent is found by one linear pass over
+# its words, not by regular expressions searched across the text (CodeQL
+# py/polynomial-redos). The word sets give the same answers as the earlier patterns:
+# a whole word, in any case, plus "how much" (one space) and any "$".
+_DEDUCTIBLE_WORDS = frozenset({"deductible", "deductibles"})
+_LIMIT_WORDS = frozenset({"limit", "limits", "cap", "caps", "maximum", "max"})
+_LIMIT_INTENT_WORDS = _LIMIT_WORDS | {"amount", "amounts", "dollar", "dollars"}
+_AMOUNT_WORDS = _LIMIT_INTENT_WORDS | _DEDUCTIBLE_WORDS
+_TOKEN = re.compile(r"\w+")
+# re.IGNORECASE also matches these non-ASCII letters to ASCII ones; kept so that word
+# matching is unchanged.
+_ASCII_FOLD = str.maketrans({"\u0130": "i", "\u0131": "i", "\u017f": "s", "\u212a": "k"})
+# Characters [a-z'] matches under re.IGNORECASE.
+_QUALIFIER_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'") | {
+    "\u0130",
+    "\u0131",
+    "\u017f",
+    "\u212a",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _Word:
+    text: str  # folded to lowercase ASCII where the original pattern would match
+    start: int
+    end: int
+
+
+def _words(question: str) -> list[_Word]:
+    return [
+        _Word(m.group().translate(_ASCII_FOLD).lower(), m.start(), m.end())
+        for m in _TOKEN.finditer(question)
+    ]
+
+
+def _has_how_much(question: str, words: list[_Word]) -> bool:
+    return any(
+        a.text == "how" and b.text == "much" and question[a.end : b.start] == " "
+        for a, b in zip(words, words[1:], strict=False)
+    )
+
+
+def _limit_word_spans(words: list[_Word]) -> list[tuple[int, int]]:
+    return [(w.start, w.end) for w in words if w.text in _LIMIT_WORDS]
+
+
 # Words that may sit between a coverage name and its limit word ("the dwelling and
 # other structures limits", "the limit for business property") (R02).
 _CONNECTORS = frozenset(
@@ -275,9 +322,10 @@ _GENERIC_QUALIFIERS = _CONNECTORS | frozenset(
     "is it me what which any current home house homeowners claim deductible".split()
 )
 _WORD = re.compile(r"[a-z]+")
-_DEDUCTIBLE_QUALIFIERS = (
-    _re(r"([a-z']+)[\s-]+deductibles?\b"),
-    _re(r"\bdeductibles?\s+(?:for|on)\s+(?:(?:a|an|the|my|our)\s+)?([a-z']+)"),
+# The qualifier after "deductible" ("deductible for hail"). The qualifier before it
+# ("hail deductible") is found by _qualifiers_before, without a regular expression.
+_DEDUCTIBLE_QUALIFIER_AFTER = _re(
+    r"\bdeductibles?\s+(?:for|on)\s+(?:(?:a|an|the|my|our)\s+)?([a-z']+)"
 )
 _ROW_PREFIX = re.compile(r"^[A-Z]\.\s+")
 _LINE_RE = re.compile(r"^JVM-DOC-(?P<line>[A-Z]{2})-")
@@ -290,7 +338,12 @@ def document_line(doc_id: str) -> str | None:
 
 
 def asks_for_amount(question: str) -> bool:
-    return bool(AMOUNT_TERMS.search(question))
+    words = _words(question)
+    return (
+        "$" in question
+        or any(w.text in _AMOUNT_WORDS for w in words)
+        or _has_how_much(question, words)
+    )
 
 
 def amount_types_for(question: str, line: str | None = None) -> tuple[AmountType, ...]:
@@ -310,13 +363,18 @@ def amount_types_for(question: str, line: str | None = None) -> tuple[AmountType
     """
     if not asks_for_amount(question):
         return ()
-    deductible = bool(_DEDUCTIBLE_WORD.search(question))
-    explicit_limit = bool(_LIMIT_WORD.search(question))
-    soft_limit = not deductible and bool(_LIMIT_INTENT.search(question))
+    words = _words(question)
+    deductible = any(w.text in _DEDUCTIBLE_WORDS for w in words)
+    explicit_limit = any(w.text in _LIMIT_WORDS for w in words)
+    soft_limit = not deductible and (
+        "$" in question
+        or any(w.text in _LIMIT_INTENT_WORDS for w in words)
+        or _has_how_much(question, words)
+    )
     types = [t for t in AMOUNT_TYPES if line is None or line in t.lines]
     limits = [t for t in types if t.kind == "limit" and t.question.search(question)]
     if explicit_limit:
-        attached = _attached_limits(question, limits)
+        attached = _attached_limits(question, limits, _limit_word_spans(words))
         limits = attached if attached or not soft_limit else limits
     elif not soft_limit:
         limits = []
@@ -329,9 +387,13 @@ def amount_types_for(question: str, line: str | None = None) -> tuple[AmountType
     return tuple(sorted(found, key=AMOUNT_TYPES.index))
 
 
-def _attached_limits(question: str, limits: list[AmountType]) -> list[AmountType]:
-    """The limit types whose name is joined to a limit word only by connector words."""
-    words = [m.span() for m in _LIMIT_WORD.finditer(question)]
+def _attached_limits(
+    question: str, limits: list[AmountType], words: list[tuple[int, int]]
+) -> list[AmountType]:
+    """The limit types whose name is joined to a limit word only by connector words.
+
+    ``words`` are the spans of the limit words ("limit", "cap", ...) in the question.
+    """
     names = [m.span() for t in limits for m in t.question.finditer(question)]
 
     def clean(start: int, end: int) -> bool:
@@ -353,8 +415,37 @@ def _attached_limits(question: str, limits: list[AmountType]) -> list[AmountType
 
 def _names_unknown_deductible(question: str) -> bool:
     """True when "deductible" is qualified by a word no amount type knows ("flood")."""
-    words = [m.group(1) for p in _DEDUCTIBLE_QUALIFIERS for m in p.finditer(question)]
+    words = _qualifiers_before(question) + [
+        m.group(1) for m in _DEDUCTIBLE_QUALIFIER_AFTER.finditer(question)
+    ]
     return any(w.lower().replace("'", "") not in _GENERIC_QUALIFIERS for w in words)
+
+
+def _qualifiers_before(question: str) -> list[str]:
+    """The words matched by ([a-z']+)[\\s-]+deductibles?\\b with finditer, in one pass.
+
+    That pattern takes quadratic time on a long run of letters (CodeQL
+    py/polynomial-redos). Walking back from each "deductible" gives the same words: the
+    run of [a-z'] characters before the separators, never reaching into an earlier
+    match, as finditer never overlaps matches.
+    """
+    found: list[str] = []
+    last_end = 0
+    for word in _words(question):
+        if word.text not in _DEDUCTIBLE_WORDS:
+            continue
+        i = word.start
+        while i > last_end and (question[i - 1].isspace() or question[i - 1] == "-"):
+            i -= 1
+        if i == word.start:  # no separator before "deductible"
+            continue
+        run_end = i
+        while i > last_end and question[i - 1] in _QUALIFIER_CHARS:
+            i -= 1
+        if i < run_end:
+            found.append(question[i:run_end])
+            last_end = word.end
+    return found
 
 
 def row_label(passage: Passage) -> str:

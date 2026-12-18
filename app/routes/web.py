@@ -30,9 +30,11 @@ from app.modernization.claim_brief import (
 )
 from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
 from app.modernization.policy_documents import Resolved
+from app.modernization.policy_privacy import MAX_RAW_QUESTION_CHARS
 from app.modernization.policy_results import (
     COOLDOWN_NOTICE,
     EMPTY_QUESTION_MESSAGE,
+    QUESTION_TOO_LONG_MESSAGE,
     PolicyPanel,
     build_panel,
     build_searcher,
@@ -250,6 +252,11 @@ def policy_wording(
         return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
     if not question:
         panel = replace(idle_panel(resolution), message=EMPTY_QUESTION_MESSAGE)
+        return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
+    # Rejected before any search or amount check, so free text of any size never
+    # reaches the per-question processing (CodeQL py/polynomial-redos follow-up).
+    if len(question) > MAX_RAW_QUESTION_CHARS:
+        panel = replace(idle_panel(resolution), message=QUESTION_TOO_LONG_MESSAGE)
         return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
     searcher = request.app.state.policy_searcher
     if searcher is None:
