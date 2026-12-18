@@ -115,23 +115,26 @@ evaluation-question embedding and query embedding.
 - Questions: length-limited, then scrubbed of the Week 1 patterns (references,
   emails, phone numbers), every policyholder name and address known to the catalog
   or the policy mirror, street addresses and vehicle references.
-- Fail closed: if anything still matches after scrubbing, or a known name or a
-  reference fragment is joined by punctuation, no external call is made. The
-  adjuster gets local keyword results with a notice.
+- Fail closed: if anything still matches after scrubbing, a reference fragment is
+  joined by punctuation, or a known first and last name appear together in any form
+  the masking does not rewrite whole (another order, a comma or other punctuation
+  between them, any case), no external call is made. The adjuster gets local keyword
+  results with a notice. The name-order refusal was added after the evaluation
+  (pre-delivery review C01); it refuses only and changes no masking rule.
 
 Consequences: 0 known private values in the 560 captured payloads (519 corpus, 41
 question). The scrubber and its final check use the same family of known values and
 patterns, so an unusual format of a known name could pass both; more negative
 privacy tests are needed before real personal data is used. A change to the masking
-rules changes the index version and the cache key (decision 9).
+rules changes the index version and the cache key (decision 10).
 
 ### 6. Path-based citations, checked on the server
 
 Decision: each citation links to
 `/claims/{claim}/policy-documents/{doc_id}/passages/{passage_id}`
 (`app/routes/policy_documents.py`). The server checks `view_claim` and
-`view_policy`, that the document is the claim's resolved document, and that the
-passage exists in it; otherwise 404. The page renders the document with the passage
+`view_policy` (403 without them), that the document is the claim's resolved
+document, and that the passage exists in it (404 otherwise). The page renders the document with the passage
 highlighted and the selection reason in the header. The fragment `#p-<passage_id>`
 only scrolls; the server never relies on it, because browsers do not send it.
 
@@ -151,8 +154,10 @@ always need the gateway. With neither token nor gateway set, the Claim Brief beh
 as in Week 1.
 
 Consequences: the key cannot reach the default AWS endpoint by accident. Without a
-gateway key the panel answers from keyword search with a notice (open question:
-key availability for the Monday demo).
+gateway key, a question whose vector is already in the local cache (the evaluation
+and demonstration questions) still gets hybrid results; any other question gets
+keyword results with a notice (open question: key availability for the Monday
+demo).
 
 ### 8. Embedding model and similarity
 

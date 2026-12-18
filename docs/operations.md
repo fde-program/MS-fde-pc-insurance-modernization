@@ -208,7 +208,10 @@ resolved document, with server labels and citation links; no model writes text.
 - No question is sent for embedding when the document has no cached vectors or the
   cache cannot be read; the panel shows keyword results with a notice.
 - Questions holding part of a reference, a long digit run or a known name joined by
-  "-", "_" or "." stay local (keyword search only).
+  "-", "_" or "." stay local (keyword search only). So does a known first and last
+  name in any other form the masking does not rewrite whole: reversed ("okafor
+  june") or with a comma or other punctuation between them ("june, okafor"), in any
+  case (post-evaluation fix C01; masking and cached vectors unchanged).
 
 ## Claim Brief model provider (optional)
 

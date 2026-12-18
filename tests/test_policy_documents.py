@@ -1003,7 +1003,7 @@ def test_a_long_endorsement_is_split_validated_and_linked_as_one_provision(tmp_p
     assert isinstance(loaded.resolve("JVM-HO-30682", date(2023, 6, 1)), Resolved)
 
 
-# Architecture review F01-F04 (my_project t1.md, 2026-12-16 17:31)
+# Architecture review F01-F04 (2026-12-16)
 
 HO_36699 = "JVM-DOC-HO-36699-2026"
 
