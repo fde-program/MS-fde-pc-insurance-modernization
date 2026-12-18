@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "fictional": true,
+  "note": "Amount ground truth for the T4 amount metric, per case: the resolved document, the passages that state the asked amount, and the amount types the panel must call not stated. Copied unchanged from TUNING_AMOUNT_CASES in tests/test_policy_missing_amounts.py (review B05, committed in cbbfbaf on 2026-12-17 at 19:00 UTC, before the first tuning run at 19:27 UTC). Written by hand from the documents and the T3 amount-check contract; independent of amount_types_for() and check_amount(). Tuning cases only: held-out amount cases have no entry and are reported as not evaluated. Labels (added 2026-12-17, from the spec section 3.5 rule and the seeded frozen coverage, not from any panel output): a found passage is labelled 'not_migrated' when the claim's frozen coverage records that line as not migrated (JVM-CL-250902: generation-1 lim 0 and dedAmt 0, so pc-008's dwelling and deductible rows), otherwise 'document'.",
+  "cases": {
+    "pc-006": {
+      "doc_id": "JVM-DOC-PA-18732-2026",
+      "found": [
+        "coverages-4"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-4": "document"
+      }
+    },
+    "pc-008": {
+      "doc_id": "JVM-DOC-HO-19307-2025",
+      "found": [
+        "coverages-1",
+        "deductibles-1"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-1": "not_migrated",
+        "deductibles-1": "not_migrated"
+      }
+    },
+    "pc-009": {
+      "doc_id": "JVM-DOC-HO-19307-2025",
+      "found": [],
+      "missing": [
+        "mold limit"
+      ],
+      "labels": {}
+    },
+    "pc-011": {
+      "doc_id": "JVM-DOC-HO-17254-2024",
+      "found": [
+        "deductibles-1"
+      ],
+      "missing": [
+        "windstorm or hail deductible"
+      ],
+      "labels": {
+        "deductibles-1": "document"
+      }
+    },
+    "pc-015": {
+      "doc_id": "JVM-DOC-HO-36699-2026",
+      "found": [
+        "deductibles-2"
+      ],
+      "missing": [],
+      "labels": {
+        "deductibles-2": "document"
+      }
+    },
+    "pc-016": {
+      "doc_id": "JVM-DOC-HO-30682-2024",
+      "found": [
+        "deductibles-2"
+      ],
+      "missing": [],
+      "labels": {
+        "deductibles-2": "document"
+      }
+    },
+    "pc-018": {
+      "doc_id": "JVM-DOC-HO-30682-2024",
+      "found": [
+        "endorsements-attached-3"
+      ],
+      "missing": [],
+      "labels": {
+        "endorsements-attached-3": "document"
+      }
+    },
+    "pc-023": {
+      "doc_id": "JVM-DOC-HO-36699-2026",
+      "found": [
+        "deductibles-1"
+      ],
+      "missing": [],
+      "labels": {
+        "deductibles-1": "document"
+      }
+    },
+    "pc-024": {
+      "doc_id": "JVM-DOC-HO-20481-2026",
+      "found": [
+        "coverages-1"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-1": "document"
+      }
+    },
+    "pc-025": {
+      "doc_id": "JVM-DOC-HO-20481-2026-A1",
+      "found": [
+        "coverages-1"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-1": "document"
+      }
+    },
+    "pc-036": {
+      "doc_id": "JVM-DOC-HO-17254-2024",
+      "found": [
+        "deductibles-1"
+      ],
+      "missing": [
+        "windstorm or hail deductible"
+      ],
+      "labels": {
+        "deductibles-1": "document"
+      }
+    },
+    "pc-037": {
+      "doc_id": "JVM-DOC-HO-20481-2026",
+      "found": [
+        "coverages-1"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-1": "document"
+      }
+    },
+    "pc-039": {
+      "doc_id": "JVM-DOC-PA-18732-2026",
+      "found": [
+        "coverages-4"
+      ],
+      "missing": [],
+      "labels": {
+        "coverages-4": "document"
+      }
+    }
+  }
+}

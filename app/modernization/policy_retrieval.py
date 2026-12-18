@@ -106,6 +106,16 @@ class RetrievalConfig:
     cache_key: dict[str, str] | None = None
     frozen_on: str | None = None
     rationale: str = ""
+    # BM25 threshold when hybrid search degrades to keywords (no usable query vector).
+    # None keeps ``bm25_threshold``. The hybrid threshold is tuned alongside dense, so
+    # keyword-only mode uses the standalone BM25 threshold tuned on its own (T4 M2).
+    keyword_bm25_threshold: float | None = None
+
+    @property
+    def keyword_threshold(self) -> float:
+        if self.keyword_bm25_threshold is None:
+            return self.bm25_threshold
+        return self.keyword_bm25_threshold
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> RetrievalConfig:
@@ -119,6 +129,11 @@ class RetrievalConfig:
             cache_key=data.get("cache_key"),
             frozen_on=data.get("frozen_on"),
             rationale=str(data.get("rationale", "")),
+            keyword_bm25_threshold=(
+                None
+                if data.get("keyword_bm25_threshold") is None
+                else float(data["keyword_bm25_threshold"])
+            ),
         )
         if config.k < 1 or config.rrf_k < 1:
             raise ValueError("K and the RRF constant must be positive")
@@ -432,12 +447,21 @@ class PolicySearcher:
         # Hybrid without a usable query vector degrades to keyword search, with a notice.
         keyword_only = method == "hybrid" and not dense
 
+        # Every search without dense scores uses the keyword-only threshold: hybrid with
+        # no query vector, and the BM25 method the panel uses during its cooldown (final
+        # review M02). The hybrid BM25 threshold applies only next to dense similarity.
+        # Without a keyword threshold in the configuration, both stay bm25_threshold.
+        bm25_threshold = (
+            self.config.keyword_threshold
+            if keyword_only or method == "bm25"
+            else self.config.bm25_threshold
+        )
         by_id = {p.passage_id: p for p in passages}
         ranking: list[ScoredPassage] = []
         for pid, fused in rrf_rank(keyword, dense, rrf_k=self.config.rrf_k):
             bm = keyword.get(pid, 0.0)
             sim = dense.get(pid)
-            passed = bm >= self.config.bm25_threshold and bm > 0
+            passed = bm >= bm25_threshold and bm > 0
             if sim is not None and sim >= self.config.dense_threshold:
                 passed = True
             ranking.append(ScoredPassage(by_id[pid], bm, sim, fused, passed))
