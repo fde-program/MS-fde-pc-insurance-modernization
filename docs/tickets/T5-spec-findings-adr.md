@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | None to start. Final figures come from T1, T2 and T4 |
 | Blocks | None |
-| Status | Done on `feature/t5-spec-findings-adr` (branched from T4); not merged. Documentation only. Open stakeholder items in [findings section 5](../week-02/findings.md#5-open-questions) |
+| Status | Done (merged to `dev`, #21). Documentation, plus the post-evaluation privacy fix C01. Open stakeholder items in [findings section 5](../week-02/findings.md#5-open-questions) |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md). Requirements: W2-CR6, W2-CR7, W2-CR11, W2-CR14.

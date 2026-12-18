@@ -6,7 +6,7 @@
 | Estimate | 5-7h, plus a manual ingestion run before the key expires |
 | Depends on | T1 (passages and resolver); a manual Titan V2 access check through the gateway |
 | Blocks | T3, T4 (retrieval metrics) |
-| Status | Implemented and tested offline on `feature/t2-hybrid-retrieval`; live ingestion complete (560 of 560); K and thresholds frozen on `feature/t4-evaluation` (`5184524`); not merged to `dev` |
+| Status | Done (merged to `dev`, #18). Tested offline; live ingestion complete (560 of 560); K and thresholds frozen in T4 (`5184524`, merged in #20); post-evaluation privacy fix C01 in T5 (#21) |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email, confirmed with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.3, 3.4 and "Model access". Requirements: W2-CR1, W2-CR8, W2-CR10, W2-CR13, W2-CR14.
