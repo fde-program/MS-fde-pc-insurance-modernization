@@ -18,8 +18,12 @@ from app.modernization.local_baseline import (
     DeterministicSummaryGateway,
     KeywordEvidenceRetriever,
 )
+from app.modernization.policy_documents import PolicyCatalog
+from app.modernization.policy_logging import configure_policy_logging
+from app.modernization.policy_privacy import ClaimPseudonymizer
+from app.modernization.policy_results import POLICY_COOLDOWN_SECONDS
 from app.repositories import Repositories
-from app.routes import api, api_v1, web
+from app.routes import api, api_v1, policy_documents, web
 from app.routes.context import page_context
 from app.seed import seed_database
 from app.services.claims import ClaimService
@@ -71,11 +75,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.brief_cooldown_seconds = BRIEF_COOLDOWN_SECONDS
     app.state.brief_last_calls = {}
     app.state.retriever = KeywordEvidenceRetriever(repositories)
+    # Policy documents (T1): loaded once, read-only; an absent folder gives an empty catalog.
+    app.state.policy_catalog = PolicyCatalog.load(active_settings.policy_documents_dir)
+    # Policy-wording panel (T3): the searcher is built on the first question and opens
+    # the vector cache read-only. Its cooldown is separate from the Claim Brief's.
+    app.state.policy_searcher = None
+    app.state.policy_cooldown_seconds = POLICY_COOLDOWN_SECONDS
+    app.state.policy_last_calls = {}
+    app.state.policy_pseudonymizer = ClaimPseudonymizer.from_env()
+    configure_policy_logging()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(web.router)
+    app.include_router(policy_documents.router)
     app.include_router(api.router)
     app.include_router(api_v1.router)
 

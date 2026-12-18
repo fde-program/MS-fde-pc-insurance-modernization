@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "fictional": true,
+  "note": "Held-out amount ground truth for the T4 amount metric (evaluation.md 1.9). Written after the freeze commit 5184524 from the policy documents only, and approved by the delivery engineer on 2026-12-17. No retrieval, panel or amount-check output was used. Per case: the resolved document, the passages that state the asked amount, the expected amount label of each, and the amount types the panel must call not stated. pc-017: water backup limit $10,000 (the $1,000 deductible is supporting context only, not an expected amount passage). pc-019: business property limit $5,000 in the linked endorsement. pc-022: all-perils deductible $2,500 in amended version A1.",
+  "cases": {
+    "pc-017": {
+      "doc_id": "JVM-DOC-HO-30682-2024",
+      "found": [
+        "form-details-1"
+      ],
+      "missing": [],
+      "labels": {
+        "form-details-1": "document"
+      }
+    },
+    "pc-019": {
+      "doc_id": "JVM-DOC-HO-32371-2023",
+      "found": [
+        "endorsements-attached-1"
+      ],
+      "missing": [],
+      "labels": {
+        "endorsements-attached-1": "document"
+      }
+    },
+    "pc-022": {
+      "doc_id": "JVM-DOC-HO-34968-2026-A1",
+      "found": [
+        "deductibles-1"
+      ],
+      "missing": [],
+      "labels": {
+        "deductibles-1": "document"
+      }
+    }
+  }
+}

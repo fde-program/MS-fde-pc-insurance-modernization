@@ -239,6 +239,26 @@ class Repositories:
             "backfills": [dict(row) for row in backfills],
         }
 
+    def claim_policy_context(self, claim_number: str) -> dict[str, Any] | None:
+        """Policy number, date of loss and frozen coverage only; no holder details."""
+        with connect(self.database_path) as connection:
+            row = connection.execute(
+                """
+                SELECT c.claim_number, c.incident_date, c.coverage_snapshot_json, p.policy_number
+                FROM claims c JOIN policies p ON p.id = c.policy_id
+                WHERE c.claim_number = ?
+                """,
+                (claim_number,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "claim_number": row["claim_number"],
+            "policy_number": row["policy_number"],
+            "incident_date": row["incident_date"],
+            "coverage_snapshot": json.loads(row["coverage_snapshot_json"]),
+        }
+
     @staticmethod
     def _policy(row: Any) -> dict[str, Any]:
         item = dict(row)
