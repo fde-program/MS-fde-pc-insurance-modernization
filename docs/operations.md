@@ -124,8 +124,10 @@ gateway. Vectors live in one SQLite file, `.local/policy-vectors.sqlite3`
 sent. The file is valid only for its cache key (model id, dimensions, normalise
 flag, index version); any difference rejects the whole file, and search refuses a
 cache opened for another key. Without vectors, search still answers by keyword
-and says so. Search reads each document's vectors once, so restart the app after
-an ingestion run.
+and says so. Search keeps a document's vectors once all of them are read. After a
+same-key ingestion run that fills a partly cached document, the next eligible
+question uses hybrid search again without a restart. Restart the app after any other
+ingestion run, after `--reset-cache`, or when the cache was missing at start-up.
 
 Search never returns the declarations rows that only identify the policyholder,
 the policy or the vehicle, and it removes names, addresses, references and
@@ -192,7 +194,12 @@ resolved document, with server labels and citation links; no model writes text.
 - The searcher is built on the first question. It opens the vector cache
   read-only (it never creates, resets or writes it) and has an embedder only when
   `FDE_GATEWAY_BASE_URL` is set. Without either, results come from keyword search
-  with a notice. Restart the app after an ingestion run.
+  with a notice. A document whose eligible passages are not all cached is searched
+  by keyword with the same notice. If the app opened a compatible cache at start-up
+  and a same-key ingestion run then fills it, hybrid search returns on the next
+  question outside the cooldown, without a restart. A cache missing at start-up, or
+  a file replaced by a cache for another key (refused on every read), needs a
+  restart.
 - Cooldown: one meaning-based search per adjuster and claim every 15 seconds,
   separate from the Claim Brief's. During the cooldown no external call is made;
   keyword results are shown with a notice.
@@ -211,7 +218,11 @@ resolved document, with server labels and citation links; no model writes text.
   "-", "_" or "." stay local (keyword search only). So does a known first and last
   name in any other form the masking does not rewrite whole: reversed ("okafor
   june") or with a comma or other punctuation between them ("june, okafor"), in any
-  case (post-evaluation fix C01; masking and cached vectors unchanged).
+  case (post-evaluation fix C01; masking and cached vectors unchanged). So does a
+  known surname on its own in any case other than the capitalised form, which is
+  masked. There are no exceptions for surnames that are also ordinary words, so
+  "the north side" stays local when a holder is named North (trainer review of
+  PR #23).
 
 ## Claim Brief model provider (optional)
 

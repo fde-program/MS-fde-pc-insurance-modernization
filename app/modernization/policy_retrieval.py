@@ -90,6 +90,8 @@ _LOCAL_NOTICES = {
 MODEL_MISMATCH = "model_mismatch"
 NO_EMBEDDER = "embeddings_unavailable"
 CACHE_UNREADABLE = "cache_unreadable"  # a read error, unlike a miss, never embeds (R03)
+# Some embedding-eligible passages of the document have no cached vector (trainer review).
+CACHE_INCOMPLETE = "cache_incomplete"
 
 
 class ConfigNotFrozenError(RuntimeError):
@@ -321,11 +323,13 @@ class PolicySearcher:
     # live policy mirror). Passages always use ``boundary``, so cache hashes never move.
     question_boundary: PrivacyBoundary | None = None
     _doc_vectors: dict[str, dict[str, tuple[float, ...]]] = field(default_factory=dict)
+    _incomplete_docs: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         # F06: an already-open cache built for another model, size or index version is
-        # refused, so its vectors are never mixed into this searcher's rankings. Vectors
-        # are read once per document; the app is restarted after an ingestion run.
+        # refused, so its vectors are never mixed into this searcher's rankings. A
+        # document's vectors are kept once all of them are read; an incomplete set is
+        # read again on the next search, so hybrid search returns once it is filled.
         if self.cache is not None and self.cache.key.as_dict() != self.key.as_dict():
             raise CacheKeyMismatchError("the cache was built for another cache key")
 
@@ -334,7 +338,13 @@ class PolicySearcher:
         return self.question_boundary or self.boundary
 
     def document_vectors(self, passages: tuple[Passage, ...]) -> dict[str, tuple[float, ...]]:
-        """Cached vectors for the document's eligible passages, validated on load."""
+        """Cached vectors for the document's eligible passages, validated on load.
+
+        All or nothing: when any embedding-eligible passage has no cached vector, the
+        result is empty, so the search runs as keyword search with its notice instead
+        of hybrid search with those passages silently left out. Only embedding-eligible
+        passages count; local-only passages never have vectors.
+        """
         if not passages or self.cache is None:
             return {}
         doc_id = passages[0].doc_id
@@ -349,9 +359,26 @@ class PolicySearcher:
             except sqlite3.Error:  # P05: an unreadable cache means keyword search
                 logger.warning("policy_search cache=unreadable; keyword results only")
                 return {}
-            self._doc_vectors[doc_id] = {
-                pid: stored[digest] for pid, digest in hashes.items() if digest in stored
-            }
+            except CacheKeyMismatchError:  # the file was replaced by another key's cache
+                self._incomplete_docs.discard(doc_id)
+                logger.warning("policy_search cache=key_mismatch; keyword results only")
+                return {}
+            vectors = {pid: stored[digest] for pid, digest in hashes.items() if digest in stored}
+            if len(vectors) < len(hashes):
+                # Not kept, so the next search reads the cache again (recovery). No
+                # vector at all is a document not ingested (NO_EMBEDDER, as before).
+                if not vectors:
+                    self._incomplete_docs.discard(doc_id)
+                    return {}
+                self._incomplete_docs.add(doc_id)
+                logger.warning(
+                    "policy_search cache=incomplete cached=%d eligible=%d; keyword results only",
+                    len(vectors),
+                    len(hashes),
+                )
+                return {}
+            self._incomplete_docs.discard(doc_id)
+            self._doc_vectors[doc_id] = vectors
         return self._doc_vectors[doc_id]
 
     def query_vector(self, question: str) -> tuple[tuple[float, ...] | None, str]:
@@ -367,6 +394,9 @@ class PolicySearcher:
             except sqlite3.Error:  # P05, R03: keyword results, no external call
                 logger.warning("policy_search cache=unreadable; keyword results only")
                 return None, CACHE_UNREADABLE
+            except CacheKeyMismatchError:  # replaced by another key's cache: no call
+                logger.warning("policy_search cache=key_mismatch; keyword results only")
+                return None, MODEL_MISMATCH
             if stored is not None:
                 return stored, ""
         if self.embedder is None:
@@ -432,7 +462,7 @@ class PolicySearcher:
         elif outbound.text is None:
             reason = PRIVACY_BLOCKED
         elif not document_vectors:
-            reason = NO_EMBEDDER
+            reason = CACHE_INCOMPLETE if doc_id in self._incomplete_docs else NO_EMBEDDER
         else:
             vector_started = self.clock()
             vector, reason = self._vector_for(outbound)

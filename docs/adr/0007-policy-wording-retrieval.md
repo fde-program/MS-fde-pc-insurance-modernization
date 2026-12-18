@@ -205,6 +205,17 @@ reads vectors once per document, so it is restarted after an ingestion run. The 
 searches with whatever vectors the cache holds; a cache completeness check is not
 built (handoff item).
 
+Post-evaluation note (2026-12-18, trainer review of PR #23): the completeness check
+is now built. When any embedding-eligible passage of a document has no valid cached
+vector, search uses keywords with the keyword-only notice (`cache_incomplete`) and
+makes no external call. An incomplete set is not kept, so after a same-key ingestion
+run fills an already-open, compatible cache, the next question outside the cooldown
+uses hybrid search without a restart. Every read checks the stored cache key again,
+so a file replaced by a cache for another key is refused, not read. A cache missing
+at start-up, a replaced cache and other ingestion runs still need a restart. Cache
+key, thresholds and the frozen evaluation are unchanged
+([evaluation](../week-02/evaluation.md#113-post-evaluation-fix-trainer-review-incomplete-vector-cache)).
+
 ### 11. K and thresholds tuned on the tuning subset, frozen before held-out
 
 Decision: K, the BM25 and dense relevance thresholds and the keyword-only fallback
