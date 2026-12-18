@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -137,6 +138,13 @@ STREET_RE = re.compile(
 # Broader than any scrub rule: a match after scrubbing means something identifying may
 # remain, so the text stays local.
 _RESIDUAL_RE = re.compile(r"JVM|AS\W{0,3}400|@|\d{7,}|VEH[\W_]{0,3}\d", re.I)
+# Questions only (P01): a placeholder with text still attached ("[reference]-CL250902")
+# means a reference was only partly removed, and a run of five or more digits that is
+# not a dollar amount may be what is left of one. Either keeps the question local.
+# Punctuation between the placeholder and the rest ("[reference].884219") counts too (R01).
+_QUESTION_FRAGMENT_RE = re.compile(r"\[(?:reference|vehicle)\](?:[^\s.,;:!?)]|[^\w\s]+\w)")
+# Only a decimal part ("1.50000") is exempt among digits after a dot (R01).
+_QUESTION_DIGITS_RE = re.compile(r"(?<![$\d,])(?<!\d\.)\d{5,}")
 _PLACEHOLDER_RE = re.compile(r"\[(?:reference|email|phone|vehicle|address|name)\]")
 _TITLES = r"(?:mr|mrs|ms|miss|mx|dr)\.?"
 
@@ -236,6 +244,19 @@ def build_identities(
     return KnownIdentities(tuple(sorted(names)), tuple(sorted(addresses)), complete)
 
 
+def default_boundary(catalog: PolicyCatalog, polaris_dir: Path | None = None) -> PrivacyBoundary:
+    """The one boundary used by ingestion and by the app's search path.
+
+    Both must build it from the same sources, or sanitized passage texts (and so their
+    cache hashes) would differ between the ingestion run and search.
+    """
+    if polaris_dir is None:
+        from app.config import FIXTURES_DIR
+
+        polaris_dir = FIXTURES_DIR / "polaris"
+    return PrivacyBoundary(build_identities(catalog, fixture_mirror_identities(polaris_dir)))
+
+
 def _flex(words: list[str]) -> str:
     return r"\s+".join(re.escape(w) for w in words)
 
@@ -279,6 +300,23 @@ def _question_initial_patterns(name: str) -> list[str]:
         rf"{initial}{gap}(?:[a-z]{gap}){{0,2}}{last}",
         rf"{last}\s*,\s*{initial}(?:\.|(?![\w]))",
     ]
+
+
+def _question_joined_patterns(name: str) -> list[str]:
+    """A known full name joined by any punctuation in any case ("june-okafor",
+    "june/okafor") (P01, R01).
+
+    Used only to keep such a question local, never to rewrite it: the masking rules,
+    and so the index version (T2 AC6), stay unchanged.
+    """
+    words = [w for w in re.split(r"\s+", name.strip()) if w]
+    if len(words) < 2:
+        return []
+    first, last = re.escape(words[0]), re.escape(words[-1])
+    # Space- and comma-joined forms are already masked by the name rules; these forms
+    # carry other punctuation, and are checked before masking can split them (R01).
+    joined = r"(?:\s*(?:[^\w\s,]|_)\s*){1,3}"
+    return [rf"{first}{joined}{last}", rf"{last}{joined}{first}"]
 
 
 def _address_patterns(address: str) -> list[str]:
@@ -331,6 +369,9 @@ class PrivacyBoundary:
         self._initial_re = _alternation(
             [p for name in identities.names for p in _question_initial_patterns(name)], re.I
         )
+        self._joined_re = _alternation(
+            [p for name in identities.names for p in _question_joined_patterns(name)], re.I
+        )
 
     # Scrubbing ---------------------------------------------------------------
 
@@ -369,7 +410,11 @@ class PrivacyBoundary:
             ("residual", _RESIDUAL_RE),
         ]
         if questions:
+            if _QUESTION_FRAGMENT_RE.search(normalize_text(text)):
+                found.append("residual")
             checks += [
+                ("residual", _QUESTION_DIGITS_RE),
+                ("name", self._joined_re),
                 ("phone", LOCAL_PHONE_RE),
                 ("address", STREET_RE),
                 ("name", self._initial_re),
@@ -436,6 +481,10 @@ class PrivacyBoundary:
             return OutboundText(None, "identities_unavailable")
         if len(question) > MAX_RAW_QUESTION_CHARS:
             return OutboundText(None, "too_long")
+        # A joined name is checked before masking: masking "JUNE|OKAFOR" would hide the
+        # surname and leave the first name, which is no longer recognisable (R01).
+        if self._joined_re is not None and self._joined_re.search(normalize_text(question)):
+            return OutboundText(None, "residual_match")
         # Scrub the whole question first, so the length limit can never cut a name or
         # address in half and leave a fragment the patterns no longer recognise.
         text = self.scrub(" ".join(question.split()), questions=True)
@@ -466,25 +515,35 @@ def _limit(text: str, limit: int) -> str:
 # Logs ------------------------------------------------------------------------
 
 _LOG_CONTEXT = b"juniper-vale/policy-search-log/v1"
+LOG_KEY_ENV = "LOSS_DESK_POLICY_LOG_KEY"
 
 
 class ClaimPseudonymizer:
-    """Keyed hash of a claim number for policy-search logs; never the raw number.
+    """Keyed hash (HMAC-SHA256, truncated) of a claim number for policy logs (T3 AC10).
 
-    The key is derived from the session secret with its own context. With the public
-    development default (or no secret), a random per-process key is used instead, so
-    the pseudonyms cannot be recomputed from a known secret.
+    The key comes from LOSS_DESK_POLICY_LOG_KEY. When it is unset, a random key is made
+    at start-up, so identifiers match only within one run. The key is never logged.
     """
 
-    def __init__(self, session_secret: str) -> None:
-        from app.config import Settings
-
-        default = Settings.__dataclass_fields__["session_secret"].default
-        if not session_secret or session_secret == default:
-            self._key = secrets.token_bytes(32)
+    def __init__(self, key: str = "") -> None:
+        if key:
+            self._key = hmac.new(key.encode(), _LOG_CONTEXT, hashlib.sha256).digest()
         else:
-            self._key = hmac.new(session_secret.encode(), _LOG_CONTEXT, hashlib.sha256).digest()
+            self._key = secrets.token_bytes(32)
+
+    def __repr__(self) -> str:
+        return "ClaimPseudonymizer(key=<hidden>)"
 
     def __call__(self, claim_number: str) -> str:
         digest = hmac.new(self._key, claim_number.encode(), hashlib.sha256).hexdigest()
         return f"claim-{digest[:16]}"
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> ClaimPseudonymizer:
+        """Read the key from LOSS_DESK_POLICY_LOG_KEY.
+
+        It is read here, not kept in Settings, so the key never sits in an object that
+        is passed around or printed.
+        """
+        source = os.environ if environ is None else environ
+        return cls(source.get(LOG_KEY_ENV, "").strip())

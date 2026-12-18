@@ -43,11 +43,7 @@ from app.modernization.bedrock import (
 from app.modernization.contracts import Embedder
 from app.modernization.embeddings import build_embedder
 from app.modernization.policy_documents import PolicyCatalog
-from app.modernization.policy_privacy import (
-    PrivacyBoundary,
-    build_identities,
-    fixture_mirror_identities,
-)
+from app.modernization.policy_privacy import PrivacyBoundary, default_boundary
 from app.modernization.policy_retrieval import CACHE_KEY, INDEX_VERSION
 from app.modernization.vector_cache import (
     CORPUS,
@@ -291,9 +287,7 @@ def missing_after(texts: dict[str, str], cache: VectorCache) -> int:
 
 
 def build_boundary(catalog: PolicyCatalog) -> PrivacyBoundary:
-    return PrivacyBoundary(
-        build_identities(catalog, fixture_mirror_identities(FIXTURES_DIR / "polaris"))
-    )
+    return default_boundary(catalog, FIXTURES_DIR / "polaris")
 
 
 def leak_check(texts: list[str], boundary: PrivacyBoundary) -> int:
@@ -467,9 +461,17 @@ def live_run(
         corpus_missing = missing_after(corpus.texts, cache)
         question_missing = missing_after(questions.texts, cache)
         removed = 0
-        if finished and corpus_stats.complete and corpus_missing == 0:
+        # P08: nothing is pruned unless both phases finished complete, as documented.
+        both_complete = (
+            finished
+            and questions_ran
+            and corpus_stats.complete
+            and question_stats.complete
+            and corpus_missing == 0
+            and question_missing == 0
+        )
+        if both_complete:
             removed += cache.retain(corpus.texts, CORPUS)
-        if finished and questions_ran and question_stats.complete and question_missing == 0:
             removed += cache.retain(questions.texts, EVAL)
         path = _write_record(
             out_dir,
@@ -543,7 +545,7 @@ def _write_record(
         "evaluation_questions": questions.cases,
         "evaluation_kept_local": questions.blocked,
         "unique_question_inputs": len(questions.texts),
-        "questions": _stats(question_stats),
+        "questions": _stats(question_stats, ran=questions_ran),
         "questions_missing_after_run": question_missing,
         "question_latency_ms": {
             # One entry per live call; cases sharing an input share that call's figure.
@@ -567,10 +569,12 @@ def _write_record(
     return path
 
 
-def _stats(stats: EmbedStats) -> dict:
+def _stats(stats: EmbedStats, *, ran: bool = True) -> dict:
     data = asdict(stats)
     data.pop("latencies_ms")
-    data["complete"] = stats.complete
+    # P09: a phase that never ran is not complete, whatever its empty counters say.
+    data["status"] = "ran" if ran else "not_run"
+    data["complete"] = ran and stats.complete
     return data
 
 

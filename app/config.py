@@ -62,11 +62,10 @@ class Settings:
                 )
             ),
             fde_gateway_base_url=os.getenv("FDE_GATEWAY_BASE_URL", "").strip(),
+            # P10: an empty value (as in .env.example) means the default, not Path("").
             policy_vector_cache_path=Path(
-                os.getenv(
-                    "LOSS_DESK_POLICY_VECTOR_CACHE",
-                    str(PROJECT_ROOT / ".local" / "policy-vectors.sqlite3"),
-                )
+                os.getenv("LOSS_DESK_POLICY_VECTOR_CACHE", "").strip()
+                or str(PROJECT_ROOT / ".local" / "policy-vectors.sqlite3")
             ),
         )
 

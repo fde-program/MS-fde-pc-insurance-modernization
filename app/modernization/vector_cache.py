@@ -62,6 +62,7 @@ class VectorCache:
     def __init__(self, path: Path, key: CacheKey) -> None:
         self.path = path
         self.key = key
+        self._read_only = False
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._connect()) as connection, connection:
             connection.executescript(
@@ -90,7 +91,29 @@ class VectorCache:
             elif stored != expected:
                 raise CacheKeyMismatchError("cache key does not match; rebuild the cache")
 
+    @classmethod
+    def open_read_only(cls, path: Path, key: CacheKey) -> VectorCache | None:
+        """Open an existing cache for reading only (the app's search path).
+
+        Returns None when there is no vector cache at the path. Nothing is created,
+        written or reset; every connection is opened with ``mode=ro``. A cache built for
+        another key raises CacheKeyMismatchError.
+        """
+        if not is_vector_cache(path):
+            return None
+        cache = cls.__new__(cls)
+        cache.path = path
+        cache.key = key
+        cache._read_only = True
+        with closing(cache._connect()) as connection:
+            stored = dict(connection.execute("SELECT name, value FROM meta").fetchall())
+        if stored != key.as_dict():
+            raise CacheKeyMismatchError("cache key does not match; rebuild the cache")
+        return cache
+
     def _connect(self) -> sqlite3.Connection:
+        if self._read_only:
+            return sqlite3.connect(f"{self.path.resolve().as_uri()}?mode=ro", uri=True)
         return sqlite3.connect(self.path)
 
     @classmethod
@@ -133,7 +156,7 @@ class VectorCache:
         try:
             values.frombytes(blob)
             return validate_vector(values.tolist(), self.key.dimensions)
-        except (ValueError, VectorError):
+        except (TypeError, ValueError, VectorError):  # P05: a stored value of the wrong type
             return None
 
     def counts(self) -> dict[str, int]:

@@ -181,6 +181,35 @@ K and the relevance thresholds live in
 `app/modernization/policy_retrieval_config.json`; they are tuned on the
 evaluation's tuning subset and frozen, with the cache key, before the held-out run.
 
+## Policy-wording panel (Week 2, T3)
+
+The claim page shows a policy-wording panel below the Claim Brief for roles with
+`view_claim` and `view_policy`. It shows only quoted passages from the claim's
+resolved document, with server labels and citation links; no model writes text.
+
+- The question is sent by POST with the CSRF token and answered on the same page:
+  it never appears in a URL, a redirect or a log.
+- The searcher is built on the first question. It opens the vector cache
+  read-only (it never creates, resets or writes it) and has an embedder only when
+  `FDE_GATEWAY_BASE_URL` is set. Without either, results come from keyword search
+  with a notice. Restart the app after an ingestion run.
+- Cooldown: one meaning-based search per adjuster and claim every 15 seconds,
+  separate from the Claim Brief's. During the cooldown no external call is made;
+  keyword results are shown with a notice.
+- Missing amounts are checked in the resolved document (declarations rows of the
+  type, passages linked to them, provisions of the type); the panel says an amount
+  is not stated only when none states it.
+- Logs: one `policy_question` record per question at INFO (logger
+  `loss_desk.policy_search`), metadata only, with the claim as a keyed hash. Set
+  `LOSS_DESK_POLICY_LOG_KEY` to keep identifiers stable across restarts; unset, a
+  random key is made at start-up. The key is never logged. The uvicorn access log
+  shows the policy routes as templates (`/claims/{claim}/policy-wording`), never the
+  claim number or document id; other routes log as before.
+- No question is sent for embedding when the document has no cached vectors or the
+  cache cannot be read; the panel shows keyword results with a notice.
+- Questions holding part of a reference, a long digit run or a known name joined by
+  "-", "_" or "." stay local (keyword search only).
+
 ## Claim Brief model provider (optional)
 
 The Claim Brief works without any model. By default
