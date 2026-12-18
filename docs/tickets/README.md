@@ -12,7 +12,7 @@ Tickets for finding the right policy wording for a claim ([spec](../week-02/spec
 | [T2](T2-hybrid-retrieval-and-answerability.md) | Hybrid retrieval, answerability and gateway routing | P1 | T1; manual Titan V2 access check | 5-7h, plus a manual ingestion run | Implemented on `feature/t2-hybrid-retrieval`; frozen in T4; not merged | v2 approved 2026-12-16 |
 | [T3](T3-policy-wording-results-on-claim-page.md) | Policy-wording results on the claim page | P1 | T1, T2 | 3-4h | Implemented on `feature/t3-policy-wording-panel`; not merged | v2 approved 2026-12-16 |
 | [T4](T4-evaluation-and-miss-report.md) | Evaluation set and miss report | P1 | Spec; T2 for metrics; T3 for citation and missing-amount results | 3-4h | Done on `feature/t4-evaluation`; not merged; AC4 partly met | v2 approved 2026-12-16 |
-| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Approved, not started | v2 approved 2026-12-16 |
+| [T5](T5-spec-findings-adr.md) | Spec, data findings and ADR 0007 | P1 | None to start; figures from T1, T2, T4 | 2-3h | Done on `feature/t5-spec-findings-adr` (from T4); not merged | v2 approved 2026-12-16 |
 
 Total estimate: 17-24h, plus the manual ingestion run (judgement, not measured).
 
@@ -24,7 +24,7 @@ If time runs short, cut polish, not the pipeline: drop the glossary, trim the ev
 
 Week 1 functionality is unchanged by every Week 2 ticket: the existing test suite passes without modification.
 
-Delivery: each ticket branch merges into `dev` by pull request. The delivery pull request from `dev` to the fork's `main` is due Friday 2026-12-18 at 12:00, for the program's Codex review and the trainer's review.
+Delivery: each ticket branch merges into `dev` by pull request. T2 to T5 are stacked (T3 on T2, T4 on T3, T5 on T4), so they merge in that order, one pull request each. The delivery pull request from `dev` to the fork's `main` is due Friday 2026-12-18 at 12:00, for the program's Codex review and the trainer's review.
 
 ### Week 2 approval record
 
@@ -32,7 +32,7 @@ Delivery: each ticket branch merges into `dev` by pull request. The delivery pul
 |---|---|---|---|---|---|
 | 2026-12-15 | Coverage review lead | Email | 1 | T1 to T5 approved | None; approved without changes |
 | 2026-12-16 | Coverage review lead | Email | 2 | T2 and T4 approved. T1 not re-reviewed; version 1 approval stands | Version 2 removes model-generated answers; resubmission approved by the program |
-| 2026-12-16 | Coverage review lead | Email | 2 | All five revised tickets, T1 to T5, approved | None stated |
+| 2026-12-16 | Coverage review lead | Email | 2 | All five revised tickets, T1 to T5, approved | No changes requested. One item to watch: record this approval with its date and channel (email); done in this table |
 
 ## Week 1 tickets
 

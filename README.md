@@ -75,7 +75,7 @@ Each pressure, its trigger/masking/symptom breakdown, and where its evidence lan
 
 ## Policy documents
 
-Declarations pages and policy wording, as plain-text Markdown, are in [fixtures/policy_documents](fixtures/policy_documents/README.md). The app does not read them yet.
+Declarations pages and policy wording, as plain-text Markdown, are in [fixtures/policy_documents](fixtures/policy_documents/README.md). The app reads them into an in-memory catalog: the claim page shows a policy-wording panel with quoted passages from the claim's policy document and citation links (Week 2; [ADR 0007](docs/adr/0007-policy-wording-retrieval.md), [operations](docs/operations.md#policy-documents-week-2-t1)).
 
 ## Inspect state
 
@@ -103,10 +103,10 @@ The tests cover business behavior, direct authorization failures, CSRF, escaped 
 
 | Kind | Included |
 | --- | --- |
-| Built | policy/claim/evidence journey, role authorization, CSRF, audit log, deterministic mixed-generation seed, same-origin UI/API, sequenced Polaris mirror import, pinned FNOL v1 bridge with dedupe/drift conflicts, transactional payment outbox with at-least-once dispatcher, recorded-facts Claim Brief on the claim page (no AI), Claim Brief model privacy boundary and output guard, Amazon Bedrock model gateway with named fallbacks (off by default), on-demand AI answers to three preset questions on the claim page with AI, fallback and withheld states (nothing saved) |
+| Built | policy/claim/evidence journey, role authorization, CSRF, audit log, deterministic mixed-generation seed, same-origin UI/API, sequenced Polaris mirror import, pinned FNOL v1 bridge with dedupe/drift conflicts, transactional payment outbox with at-least-once dispatcher, recorded-facts Claim Brief on the claim page (no AI), Claim Brief model privacy boundary and output guard, Amazon Bedrock model gateway with named fallbacks (off by default), on-demand AI answers to three preset questions on the claim page with AI, fallback and withheld states (nothing saved), policy document catalog with date-of-loss resolver and cited document view, policy-wording panel with hybrid keyword and embedding search (quoted passages only, no generated text), policy-wording evaluation with a per-case miss report |
 | Local stand-ins | extractive summary fallback, keyword evidence retrieval, recorded surge replay, extract fixtures, file-ledger dispatch |
 | Inherited legacy | generation-1 coverage snapshots and the unmigrated-limit sentinel, paused evidence-checksum backfill, AS400 case references, the v1 wire dialect |
-| Not built yet | semantic retrieval and evaluation, agent tooling, durable orchestration, graph store, cloud deployment |
+| Not built yet | semantic retrieval over claim evidence, agent tooling, durable orchestration, graph store, cloud deployment |
 
 SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The relationship export is not a graph database. The outbox ledger file is not Kafka. The mirror import reads committed fixtures, not a live feed. The role picker is not production authentication. See [docs/architecture.md](docs/architecture.md).
 

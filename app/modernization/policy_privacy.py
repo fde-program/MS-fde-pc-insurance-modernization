@@ -303,20 +303,31 @@ def _question_initial_patterns(name: str) -> list[str]:
 
 
 def _question_joined_patterns(name: str) -> list[str]:
-    """A known full name joined by any punctuation in any case ("june-okafor",
-    "june/okafor") (P01, R01).
+    """A known first and last name together in any order the masking rules do not
+    rewrite whole, in any case (P01, R01, C01).
 
     Used only to keep such a question local, never to rewrite it: the masking rules,
-    and so the index version (T2 AC6), stay unchanged.
+    and so the index version (T2 AC6), stay unchanged. Checked before masking, which
+    could otherwise hide one word and leave the other (R01).
+
+    The two forms the name rules mask whole stay masked, not refused: "first last" and
+    "last, first". Every other pairing is refused:
+    - first, then last, joined by any punctuation, a comma included ("june, okafor",
+      "june-okafor"), with up to two middle initials ("june m., okafor");
+    - last, then first, joined by spaces alone ("okafor june") or by any punctuation
+      other than a lone comma ("okafor/june").
     """
     words = [w for w in re.split(r"\s+", name.strip()) if w]
     if len(words) < 2:
         return []
     first, last = re.escape(words[0]), re.escape(words[-1])
-    # Space- and comma-joined forms are already masked by the name rules; these forms
-    # carry other punctuation, and are checked before masking can split them (R01).
-    joined = r"(?:\s*(?:[^\w\s,]|_)\s*){1,3}"
-    return [rf"{first}{joined}{last}", rf"{last}{joined}{first}"]
+    initials = r"(?:\s+[a-z]\.?){0,2}"
+    punct = r"(?:\s*(?:[^\w\s]|_)\s*){1,3}"
+    punct_no_comma = r"(?:\s*(?:[^\w\s,]|_)\s*){1,3}"
+    return [
+        rf"{first}{initials}{punct}{last}",
+        rf"{last}(?:\s+|{punct_no_comma}){first}",
+    ]
 
 
 def _address_patterns(address: str) -> list[str]:

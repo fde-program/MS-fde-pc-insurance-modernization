@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | None to start. Final figures come from T1, T2 and T4 |
 | Blocks | None |
-| Status | Revised in spec version 2, approved, not started |
+| Status | Done on `feature/t5-spec-findings-adr` (branched from T4); not merged. Documentation only. Open stakeholder items in [findings section 5](../week-02/findings.md#5-open-questions) |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md). Requirements: W2-CR6, W2-CR7, W2-CR11, W2-CR14.
@@ -69,3 +69,15 @@ Out:
 ## Definition of Done
 
 The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies.
+
+## Evidence
+
+| AC | Evidence | Status |
+|---|---|---|
+| 1. ADR 0007 | [ADR 0007](../adr/0007-policy-wording-retrieval.md): context, decision and consequences for all 13 listed items; ADRs 0001 to 0006 not edited (`tests/test_handoff.py` passes) | Met |
+| 2. Data findings | [Findings](../week-02/findings.md) sections 1 to 3: D1 to D10 with measured outcomes; passage count and longest passage; tokens, unique texts, duration (measured) and cost (estimated); successful calls kept apart from throttled attempts; the generated missing-documents report | Met |
+| 3. Assumption checks | Findings section 4 | Met |
+| 4. Corpus scope and open questions | Findings sections 5 and 6: W2-CR14 scope, rerun of the ingestion command, every spec section 9 question with owner and status. Caller-language review: submitted (met), feedback partially received (five reviewed, eight pending), expected no-match results unmet. Response time answered: a few seconds at most, loading indicator requested (handoff item) | Met; stakeholder answers pending |
+| 5. Future scalability | Findings section 7: every figure an estimate, with the stated assumption about document versions per policy; no infrastructure added | Met |
+| 6. Approval record | [Ticket index](README.md#week-2-approval-record): date, channel and conditions for version 1 and version 2 | Met |
+| 7. ASCII | `uv run python -m scripts.check_docs` passes | Met |

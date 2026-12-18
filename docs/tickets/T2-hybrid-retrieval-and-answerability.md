@@ -135,6 +135,7 @@ Second review (2026-12-17), fixed before tuning. None changes an embedding input
 | P10 | An empty `LOSS_DESK_POLICY_VECTOR_CACHE` meant the current folder | Fixed: empty means the default path |
 | R01 | A reference fragment after punctuation ("[reference].884219") or a known name joined by other punctuation ("june/okafor") could still reach a query payload | Fixed: these questions stay local too; joined names are checked before masking. Still refusals, so AC6 is unaffected (dry-run payloads byte-identical) |
 | R03 | A failed read of the question's cached vector led to an embedding call | Fixed: a cache read error (unlike a miss) gives keyword results with no external call |
+| C01 | Pre-delivery review, after the evaluation: a known name in another order or with a comma ("okafor june", "june, okafor") reached a query payload | Fixed after the evaluation: such questions stay local; refusal only, masking and index version unchanged (AC6); evaluated inputs byte-identical ([evaluation](../week-02/evaluation.md#11-post-evaluation-privacy-fix-c01)) |
 
 ### Live evidence (AC12)
 
