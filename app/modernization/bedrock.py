@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 from app.config import Settings
 from app.modernization.contracts import ModelGateway, ModelRequest, ModelResult
@@ -55,23 +58,143 @@ _ACCESS_CODES = frozenset(
     }
 )
 
-ClientFactory = Callable[[str], Any]
+# Called as factory(region) without a gateway, as in Week 1, and as
+# factory(region, endpoint_url=...) when the FDE gateway is configured.
+ClientFactory = Callable[..., Any]
+
+# The Bedrock API key variable. Only its presence is checked; its value is never read
+# into settings, stored or logged.
+BEARER_TOKEN_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # noqa: S105 - a variable name, not a value
+GATEWAY_PATH = "/bedrock"
+_AWS_HOST_SUFFIXES = ("amazonaws.com", "amazonaws.com.cn", "api.aws")
 
 
-def default_client_factory(region: str) -> Any:
-    """Create a bedrock-runtime client with short timeouts and a single attempt."""
+@dataclass(frozen=True, slots=True)
+class Route:
+    """Where Bedrock calls may go: the gateway endpoint, the SDK default (None), or nowhere.
+
+    ``error`` is a named fallback reason; when it is set no client may be created.
+    """
+
+    endpoint_url: str | None
+    error: str = ""
+
+
+def bearer_token_present(environ: Mapping[str, str] | None = None) -> bool:
+    """True when the Bedrock API key variable is set. Presence only; the value is not kept."""
+    source = os.environ if environ is None else environ
+    return bool(source.get(BEARER_TOKEN_ENV, "").strip())
+
+
+def gateway_endpoint(base_url: str) -> str | None:
+    """``<base>/bedrock`` for a valid https base URL, or None when the URL is not acceptable.
+
+    Rejected: any scheme other than https, no host, credentials in the URL, a query
+    string or a fragment.
+    """
+    try:
+        parts = urlsplit(base_url.strip())
+        port = parts.port  # raises ValueError for a malformed port
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not parts.hostname or parts.query or parts.fragment:
+        return None
+    if parts.username is not None or parts.password is not None:
+        return None
+    # The gateway must not be an AWS service endpoint itself (for example the default
+    # bedrock-runtime host), or "gateway configured" would still mean a direct AWS call.
+    if parts.hostname.lower().rstrip(".").endswith(_AWS_HOST_SUFFIXES):
+        return None
+    host = parts.hostname + (f":{port}" if port else "")
+    path = parts.path.rstrip("/")
+    return f"https://{host}{path}{GATEWAY_PATH}"
+
+
+def is_gateway_endpoint(endpoint_url: str) -> bool:
+    """True when the URL is exactly what ``gateway_endpoint`` builds from some base URL."""
+    url = endpoint_url.strip().rstrip("/")
+    if not url.endswith(GATEWAY_PATH):
+        return False
+    return gateway_endpoint(url[: -len(GATEWAY_PATH)]) == url
+
+
+def resolve_route(
+    settings: Settings,
+    *,
+    require_gateway: bool,
+    environ: Mapping[str, str] | None = None,
+) -> Route:
+    """Decide where Bedrock calls go, before any client exists.
+
+    - A configured gateway URL must be valid https; otherwise nothing is called.
+    - With the Bedrock API key set and no gateway, nothing is called: the key is the
+      FDE gateway key and must not reach the default AWS endpoint.
+    - Week 2 embedding calls (``require_gateway``) always need the gateway, so an
+      ambient AWS credential chain cannot send them to AWS directly.
+    - Otherwise (Week 1 Claim Brief, no key, no gateway) the SDK default is used as before.
+    """
+    base = settings.fde_gateway_base_url.strip()
+    if base:
+        endpoint = gateway_endpoint(base)
+        return Route(endpoint) if endpoint else Route(None, NOT_CONFIGURED)
+    if require_gateway or bearer_token_present(environ):
+        return Route(None, NOT_CONFIGURED)
+    return Route(None)
+
+
+class EndpointMismatchError(RuntimeError):
+    """The client would call somewhere other than the configured gateway."""
+
+
+def create_client(factory: ClientFactory, region: str, endpoint_url: str | None) -> Any:
+    """Create a client through the factory and check its endpoint before the first call.
+
+    Every Bedrock client in the app is created here, whatever built the gateway, so a
+    directly constructed gateway or a manual script cannot reach the default AWS
+    endpoint while the FDE key is set.
+    """
+    if endpoint_url is None:
+        if bearer_token_present():
+            raise EndpointMismatchError("the FDE key is set but no gateway endpoint is")
+        return factory(region)
+    # A hand-built Route gets the same checks as the gateway setting: https, no AWS
+    # host, no credentials, query or fragment, and the gateway's /bedrock path.
+    if not is_gateway_endpoint(endpoint_url):
+        raise EndpointMismatchError("the endpoint is not an acceptable gateway endpoint")
+    client = factory(region, endpoint_url=endpoint_url)
+    resolved = str(getattr(getattr(client, "meta", None), "endpoint_url", "") or "")
+    if resolved.rstrip("/") != endpoint_url.rstrip("/"):
+        raise EndpointMismatchError("client endpoint does not match the configured gateway")
+    return client
+
+
+def default_client_factory(region: str, endpoint_url: str | None = None) -> Any:
+    """Create a bedrock-runtime client with short timeouts and a single attempt.
+
+    With ``endpoint_url`` (the FDE gateway) the client is pinned to it, and
+    AWS_ENDPOINT_URL / AWS_ENDPOINT_URL_BEDROCK_RUNTIME and config-file endpoints are
+    ignored, so nothing in the environment can redirect the call.
+    """
     import boto3
     from botocore.config import Config
 
     # botocore logs request bodies (the prompt) at DEBUG; keep its loggers quieter.
     botocore_logger = logging.getLogger("botocore")
     botocore_logger.setLevel(max(logging.WARNING, botocore_logger.level))
-    config = Config(
-        connect_timeout=CONNECT_TIMEOUT_SECONDS,
-        read_timeout=READ_TIMEOUT_SECONDS,
-        retries={"total_max_attempts": TOTAL_ATTEMPTS, "mode": "standard"},
+    options: dict[str, Any] = {
+        "connect_timeout": CONNECT_TIMEOUT_SECONDS,
+        "read_timeout": READ_TIMEOUT_SECONDS,
+        "retries": {"total_max_attempts": TOTAL_ATTEMPTS, "mode": "standard"},
+    }
+    if endpoint_url is None:
+        return boto3.client("bedrock-runtime", region_name=region, config=Config(**options))
+    options["ignore_configured_endpoint_urls"] = True
+    return boto3.client(
+        "bedrock-runtime",
+        region_name=region,
+        endpoint_url=endpoint_url,
+        config=Config(**options),
     )
-    return boto3.client("bedrock-runtime", region_name=region, config=config)
 
 
 def classify_error(exc: BaseException) -> str:
@@ -87,6 +210,8 @@ def classify_error(exc: BaseException) -> str:
         bce.UnauthorizedSSOTokenError,
         bce.ProfileNotFound,
     )
+    if isinstance(exc, EndpointMismatchError):
+        return NOT_CONFIGURED
     if isinstance(exc, credential_errors):
         return MISSING_CREDENTIALS
     if isinstance(exc, bce.NoRegionError | bce.InvalidRegionError):
@@ -100,6 +225,13 @@ def classify_error(exc: BaseException) -> str:
         if code in _THROTTLING_CODES:
             return THROTTLED
         if code in _ACCESS_CODES:
+            return ACCESS_DENIED
+        # A proxy such as the FDE gateway can answer with a bare HTTP status and no AWS
+        # error type (botocore then reports an empty or numeric code): use the status.
+        status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        if status == 429:
+            return THROTTLED
+        if status in (401, 403):
             return ACCESS_DENIED
         return SERVICE_ERROR
     if isinstance(exc, bce.BotoCoreError):
@@ -120,9 +252,12 @@ class BedrockGateway:
         client_factory: ClientFactory = default_client_factory,
         input_usd_per_1k: float | None = None,
         output_usd_per_1k: float | None = None,
+        route: Route | None = None,
     ) -> None:
         self.model_id = model_id.strip()
         self.region = region.strip()
+        # No route given (direct construction, Week 1 tests): the SDK default endpoint.
+        self.route = route or Route(None)
         # Cost is estimated only when both prices are valid; otherwise it stays 0.0.
         self.input_usd_per_1k = _valid_price(input_usd_per_1k)
         self.output_usd_per_1k = _valid_price(output_usd_per_1k)
@@ -130,11 +265,15 @@ class BedrockGateway:
         self._client: Any = None
 
     def complete(self, request: ModelRequest) -> ModelResult:
+        if self.route.error:
+            return self._fallback(self.route.error)
         if not self.model_id or not self.region:
             return self._fallback(NOT_CONFIGURED)
         try:
             if self._client is None:
-                self._client = self._client_factory(self.region)
+                self._client = create_client(
+                    self._client_factory, self.region, self.route.endpoint_url
+                )
             response = self._client.converse(**self._converse_arguments(request))
             return self._parse(response)
         except Exception as exc:  # noqa: BLE001 - every failure becomes a named fallback
@@ -234,6 +373,7 @@ def build_brief_gateway(
             client_factory=client_factory,
             input_usd_per_1k=settings.bedrock_input_usd_per_1k,
             output_usd_per_1k=settings.bedrock_output_usd_per_1k,
+            route=resolve_route(settings, require_gateway=False),
         )
     if provider not in ("", "none"):
         logger.warning("model_gateway unknown provider ignored; AI answers are off")

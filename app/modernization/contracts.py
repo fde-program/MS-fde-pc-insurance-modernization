@@ -34,6 +34,32 @@ class ModelGateway(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class EmbeddingResult:
+    """One embedding call's outcome. A fallback has an empty vector and a named reason."""
+
+    provider: str
+    model: str
+    vector: tuple[float, ...]
+    input_units: int
+    fallback_used: bool
+    fallback_reason: str = ""
+
+
+class Embedder(Protocol):
+    """Turns already-sanitized text into a vector (Week 2 policy wording search).
+
+    Every implementation must refuse text that fails the shared privacy check and must
+    never raise to the caller: failures come back as a fallback result.
+    """
+
+    model_id: str
+    dimensions: int
+    normalize: bool
+
+    def embed(self, text: str) -> EmbeddingResult: ...
+
+
+@dataclass(frozen=True, slots=True)
 class RetrievalHit:
     evidence_number: str
     title: str

@@ -114,6 +114,73 @@ requires `view_claim` and `view_policy`, resolves the claim's document from its
 date of loss, and returns 404 for any other document or an unknown passage. Pages
 are rendered from the catalog in memory; no request reads a file.
 
+## Policy passage embeddings (Week 2, T2)
+
+Search over a claim's policy document is hybrid: keyword (BM25) on our servers
+plus Amazon Titan Text Embeddings V2 (512 dimensions, normalised) through the FDE
+gateway. Vectors live in one SQLite file, `.local/policy-vectors.sqlite3`
+(`LOSS_DESK_POLICY_VECTOR_CACHE` moves it to another `.sqlite3` file inside
+`.local/`; any other path is refused), keyed by the SHA-256 of the exact text
+sent. The file is valid only for its cache key (model id, dimensions, normalise
+flag, index version); any difference rejects the whole file, and search refuses a
+cache opened for another key. Without vectors, search still answers by keyword
+and says so. Search reads each document's vectors once, so restart the app after
+an ingestion run.
+
+Search never returns the declarations rows that only identify the policyholder,
+the policy or the vehicle, and it removes names, addresses, references and
+contact details from the question before keyword scoring as well.
+
+Only allow-listed passages are sent (policy wording, coverage and deductible
+lines, forms, the policy form row and water backup limits). Declarations rows
+that identify the policyholder, the policy or the vehicle, and premiums,
+construction, roof year and scheduled items, stay local. Questions are scrubbed
+of references, contact details, every known policyholder name and address,
+street addresses and vehicle references; anything left keeps the question local.
+
+The same command serves the first load and every later document addition:
+
+```powershell
+uv run python -m scripts.policy_ingest            # dry run: counts, payload files, leak check; no call
+uv run python -m scripts.policy_ingest --check    # live (manual): one synthetic string through the gateway
+uv run python -m scripts.policy_ingest --live     # live (manual): embed what is not cached
+```
+
+Live runs need `FDE_GATEWAY_BASE_URL`, `AWS_REGION` and `AWS_BEARER_TOKEN_BEDROCK`
+in the session (see the Claim Brief section). `--live` embeds only texts whose
+hash is not cached, stores each vector as it arrives (rerun to resume after an
+interruption), backs off on throttling (HTTP 429, up to 6 attempts per text),
+stops at once on access or configuration errors (including a bare HTTP 401 or
+403 from the gateway), stops after 5 texts in a row fail for the same reason,
+also embeds the evaluation questions in
+`training/evaluation/policy_cases.json`, drops vectors no active passage or
+question uses (only after a complete pass) and writes the live record and the
+missing-documents report under `.local/policy-ingest/`. A rerun with no changed
+documents makes no calls.
+
+Before anything is reset, sent or pruned, the command checks that the document
+folder holds valid documents, that the evaluation cases file exists and holds
+cases, that the Polaris extracts can be read (without them the known
+policyholder names are incomplete), and that at least one evaluation question
+can be embedded. Any problem stops the run with a "NOT READY" line. Questions
+the privacy boundary keeps local are counted by reason in the output and the
+live record. Each call appends one line to `.local/policy-ingest/live-journal.jsonl`
+(input hash, owner, case ids, outcome, tokens, latency; never text), so the
+measurements survive an interruption; the live record is written even when the
+run is interrupted, and nothing is pruned unless both phases finished complete.
+Questions that share one sanitized input share one call and one latency figure. `--reset-cache` starts an empty cache after the cache
+key changes; it deletes only a vector cache file, never another file at that
+path; `--usd-per-1k <price>` adds an estimated cost to the record. Review
+the dry-run payload files before the first live run. Live runs are made by a
+person, never by tests.
+
+To add documents: copy them into the folder, run the dry run, then `--live`,
+then regenerate `docs/week-02/missing-documents.md` with the T1 command above.
+
+K and the relevance thresholds live in
+`app/modernization/policy_retrieval_config.json`; they are tuned on the
+evaluation's tuning subset and frozen, with the cache key, before the held-out run.
+
 ## Claim Brief model provider (optional)
 
 The Claim Brief works without any model. By default
@@ -140,6 +207,20 @@ uv run python run.py
 Credentials are read only by the standard AWS SDK chain; the app never stores
 or logs them. Close the session or run
 `Remove-Item Env:AWS_BEARER_TOKEN_BEDROCK` when finished.
+
+FDE gateway (Week 2, T2): the Bedrock API key provided for this engagement is a
+gateway key. When `AWS_BEARER_TOKEN_BEDROCK` is set, `FDE_GATEWAY_BASE_URL`
+(https) must be set too; without it no client is created and every call falls
+back with `not_configured`, so the key never reaches the default AWS endpoint.
+With the gateway set, the Claim Brief and the policy embeddings both call
+`<FDE_GATEWAY_BASE_URL>/bedrock`; the client's endpoint is checked before the
+first call, and `AWS_ENDPOINT_URL` or `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` cannot
+redirect it. Policy embeddings always need the gateway, even without the key.
+With neither the key nor the gateway set, the Claim Brief behaves as in Week 1.
+
+```powershell
+$env:FDE_GATEWAY_BASE_URL = "<gateway base URL, https>"
+```
 
 Limits: 5-second connect timeout, 20-second read timeout, one attempt. Any
 failure shows the fallback notice and logs one warning with a named reason:

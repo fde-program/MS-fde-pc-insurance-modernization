@@ -27,6 +27,11 @@ class Settings:
     bedrock_output_usd_per_1k: float | None = None
     # Folder of policy documents loaded by the T1 catalog (read-only).
     policy_documents_dir: Path = PROJECT_ROOT / "fixtures" / "policy_documents"
+    # Optional FDE gateway base URL (https). When set, Bedrock clients use
+    # <base>/bedrock as their endpoint. Not a secret; the API key stays in the AWS chain.
+    fde_gateway_base_url: str = ""
+    # Local vector cache for policy passage embeddings (T2), git-ignored.
+    policy_vector_cache_path: Path = PROJECT_ROOT / ".local" / "policy-vectors.sqlite3"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -54,6 +59,13 @@ class Settings:
                 os.getenv(
                     "LOSS_DESK_POLICY_DOCUMENTS_DIR",
                     str(PROJECT_ROOT / "fixtures" / "policy_documents"),
+                )
+            ),
+            fde_gateway_base_url=os.getenv("FDE_GATEWAY_BASE_URL", "").strip(),
+            policy_vector_cache_path=Path(
+                os.getenv(
+                    "LOSS_DESK_POLICY_VECTOR_CACHE",
+                    str(PROJECT_ROOT / ".local" / "policy-vectors.sqlite3"),
                 )
             ),
         )
