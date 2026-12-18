@@ -127,8 +127,11 @@ def test_a_refused_question_still_gets_a_local_keyword_query(boundary):
     "question",
     [
         "Does june weather / roof damage count?",
-        "Water came through the ceiling in june, north side of the house.",
-        "Is the north wall covered, or only the roof?",
+        # "north" became "east" after the trainer review of PR #23: a lowercase known
+        # surname ("north", holder Riley North) now keeps a question local by itself.
+        # These cases test the first name "june" next to other words, as before.
+        "Water came through the ceiling in june, east side of the house.",
+        "Is the east wall covered, or only the roof?",
         "The other guy's car pushed my bumper in while I was stopped.",
     ],
 )

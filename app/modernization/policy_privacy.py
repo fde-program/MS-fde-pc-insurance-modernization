@@ -7,7 +7,8 @@ One module decides what may be embedded:
 - Questions: scrubbed of references, contact details, every policyholder name and
   address known to the catalog or the policy mirror, street addresses and vehicle
   references; length-limited; then checked again. Anything left fails closed: no
-  external call, local keyword results only.
+  external call, local keyword results only. A known surname left in any case is
+  such a leftover, with no exceptions for surnames that are also ordinary words.
 
 ``PrivacyBoundary.is_clean`` is the final check the embedding adapter runs on every
 outgoing text. Values found are never logged or returned, only their category.
@@ -371,11 +372,18 @@ class PrivacyBoundary:
         addresses = [p for a in identities.addresses for p in _address_patterns(a)]
         self._name_re = _alternation(full, re.I)
         self._address_re = _alternation(addresses, re.I)
-        # A surname alone is removed from questions only when written as a proper noun
-        # (capitalised), so ordinary lowercase words in a question are left alone.
+        # A surname alone is masked in questions only when written as a proper noun
+        # (capitalised). These masking rules are unchanged (T2 AC6).
         self._surname_re = _alternation(
             [rf"(?:{s}|{s.upper()})" for s in surnames if s[:1].isupper()], 0
         )
+        # A surname alone left after masking, in any case (lowercase, mixed case, a
+        # family plural), keeps the question local: a refusal, not masking, so the
+        # masking rules and the index version stay unchanged (T2 AC6, as P01, R01, C01).
+        # No exceptions, not even for surnames that are also ordinary words ("north",
+        # "bell", "juniper"): context rules proved unable to rule out a person reading
+        # ("the north family", "the bike bell reported"), so privacy wins over recall.
+        self._loose_surname_re = _alternation([rf"{s}(?:e?s)?" for s in surnames], re.I)
         # Initial-plus-surname in any case, questions only: a person may type "r. north".
         self._initial_re = _alternation(
             [p for name in identities.names for p in _question_initial_patterns(name)], re.I
@@ -430,6 +438,7 @@ class PrivacyBoundary:
                 ("address", STREET_RE),
                 ("name", self._initial_re),
                 ("name", self._surname_re),
+                ("name", self._loose_surname_re),
             ]
         for category, pattern in checks:
             if pattern is not None and pattern.search(probe) and category not in found:

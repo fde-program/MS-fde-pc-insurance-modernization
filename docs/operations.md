@@ -211,7 +211,11 @@ resolved document, with server labels and citation links; no model writes text.
   "-", "_" or "." stay local (keyword search only). So does a known first and last
   name in any other form the masking does not rewrite whole: reversed ("okafor
   june") or with a comma or other punctuation between them ("june, okafor"), in any
-  case (post-evaluation fix C01; masking and cached vectors unchanged).
+  case (post-evaluation fix C01; masking and cached vectors unchanged). So does a
+  known surname on its own in any case other than the capitalised form, which is
+  masked. There are no exceptions for surnames that are also ordinary words, so
+  "the north side" stays local when a holder is named North (trainer review of
+  PR #23).
 
 ## Claim Brief model provider (optional)
 

@@ -216,8 +216,11 @@ def test_unavailable_identity_source_keeps_questions_local(catalog):
     assert incomplete.question_input("hail on the roof").reason == "identities_unavailable"
 
 
-def test_lowercase_words_that_match_a_surname_are_kept(boundary):
-    assert boundary.question_input("hail hit the north side").text == "hail hit the north side"
+def test_lowercase_words_that_match_a_surname_stay_local(boundary):
+    # Inverted after the trainer review of PR #23: a known surname in any case keeps
+    # the question local, with no exception for ordinary words such as "north".
+    outbound = boundary.question_input("hail hit the north side")
+    assert (outbound.text, outbound.reason) == (None, "residual_match")
 
 
 def test_plain_questions_pass_unchanged(boundary):
@@ -348,9 +351,10 @@ def test_review_examples_are_scrubbed(boundary, question):
     "question",
     [
         "The adjuster gave an award for the fence",  # compact "award" (a + ward) is a word
-        "Water came in from the north side of the house",
-        "What does the policy say for north facing roofs?",  # "r north" inside "for"
-        "Hail hit a rowan tree near the shed",
+        # "Hail hit a rowan tree near the shed", "What does the policy say for north
+        # facing roofs?" and "Water came in from the north side of the house" moved to
+        # test_policy_privacy_lowercase_surnames.py: a known surname in any case now
+        # keeps the question local, with no exceptions (trainer review, PR #23).
     ],
 )
 def test_lowercase_rules_leave_ordinary_question_words_alone(question):
