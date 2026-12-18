@@ -49,6 +49,9 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Extend a modernization seam | `app/modernization/contracts.py` | `app/modernization/local_baseline.py`, `docs/architecture.md` limits |
 | Change the Claim Brief | `app/modernization/claim_brief.py` (facts), `app/modernization/claim_brief_model.py` (model input and output guard), `app/modernization/bedrock.py` (model gateway and fallback reasons) | `app/templates/_claim_brief.html`, `claim_brief_answers()` in `app/routes/web.py`, `tests/test_claim_brief_*.py`, `docs/tickets/` |
 | Run the Claim Brief live check | `scripts/brief_live_check.py` (dry run by default) | `docs/week-01/evaluation.md`, `tests/test_claim_brief_eval.py`, `docs/adr/0006-claim-brief-model-boundary.md` |
+| Change policy-wording search | `app/modernization/policy_documents.py` (catalog, resolver), `app/modernization/policy_retrieval.py` (hybrid search; frozen `policy_retrieval_config.json`), `app/modernization/policy_privacy.py`, `app/modernization/policy_results.py` (panel, amount check) | `app/routes/policy_documents.py`, `app/templates/_policy_wording.html`, `tests/test_policy_*.py`, `docs/adr/0007-policy-wording-retrieval.md` |
+| Add policy documents or rerun ingestion | `scripts/policy_ingest.py` (dry run by default) | `scripts/policy_missing_documents.py`, `docs/operations.md`, `docs/week-02/findings.md` |
+| Rerun the policy-wording evaluation | `scripts/policy_eval.py` (offline, stored vectors) | `scripts/policy_report_checks.py`, `scripts/policy_eval_appendix.py`, `docs/week-02/evaluation.md` |
 | Reproduce an operational pressure | `docs/operations.md` | `scripts/pressure.py`, `scripts/mirror_import.py`, `scripts/dispatch_outbox.py` |
 | Touch a legacy contract | `docs/adr/0004-fnol-v1-compatibility.md` | `app/legacy/`, `tests/test_fnol_v1.py`, `tests/test_mirror_import.py` |
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |

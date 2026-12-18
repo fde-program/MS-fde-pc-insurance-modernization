@@ -537,7 +537,7 @@ None stands in for another.
 | 1. Four groups before tuning, held-out at least 25% | Met: 42 custom cases, 12 held out (29%); contractor cases separate |
 | 2. Size | Met: 42 custom (target 40), every group and category |
 | 3. Case fields | Met (`tests/test_policy_cases.py`) |
-| 4. Caller-language questions | Partly met (section 10, M03): every pattern is a case; the "No matching passage" results are not achieved (3.4); the written questions have not been reviewed by the claims adjuster contact |
+| 4. Caller-language questions | Partly met (section 10, M03): every pattern is a case; the "No matching passage" results are not achieved (3.4); five pattern questions were sent to the claims adjuster contact for review on 2026-12-17, response pending; 8 of the 9 vocabulary-gap items have not been sent (M03) |
 | 5. Contractor baseline | Met (section 4) |
 | 6. Metrics per case and category | Met: sections 2 and 3, and every method per case and per category in the [appendix](evaluation-appendix.md) |
 | 7. First-query success | Met (3.2) |
@@ -568,7 +568,7 @@ Independent final review of `35a1f7b`. Each finding was checked against the appr
 - The claims adjuster contact supplied the caller patterns in the T4 AC4 table (collision, total loss, windshield, hail on the roof, wind-driven debris), stated that they are patterns rather than real call quotes, and offered to look for real examples without policyholder details. None have been received.
 - Every pattern is a case: collision pc-004 and pc-039 (all required shown); hail pc-011, pc-015, pc-016 (all required shown); total loss pc-033, windshield pc-032 and debris with no damage pc-034 (all false results); debris with wind damage pc-028 (windstorm passage shown).
 - The coverage review lead approved T4 by email on 2026-12-16, noting that it covers the caller-language questions and the no-match cases. That approves the ticket, including its requirement that the questions be sent to the adjuster contact for review. It came before the questions were written (case set `2026-12-17.1`), so it is not a review of them.
-- No record shows that the written questions were sent to the adjuster contact or reviewed.
+- Status update (T5, after this review): on 2026-12-17 the delivery engineer sent five representative questions to the claims adjuster contact by email, one per pattern: pc-004 (collision), pc-011 (hail and a separate hail deductible), pc-032 (windshield), pc-033 (total loss) and pc-034 (wind-blown debris with no damage described). The same email asked how long a result can take during a call. Review requested, response pending. Of the nine vocabulary-gap items in T4 AC4, only the hail deductible was covered (pc-011). Not sent: ceiling water after a storm (pc-002), month-long drip (pc-007), tree on the shed (pc-001), notice period (pc-010), old roof (pc-012), siding match (pc-003), drain backup (pc-017) and wildfire smoke (pc-013). No result above changes. Current status of every open question: [findings, section 5](findings.md#5-open-questions).
 - Conclusion: AC4 still needs either the claims adjuster contact's review of the caller-language questions or the coverage review lead's written agreement to an exception. Separately, the "No matching passage" results remain unmet (M01). Questions the adjuster contact changes or adds after review cannot join the held-out subset already run; they would form a new held-out set.
 
 **M04, key and deadline.** Two facts are kept apart:

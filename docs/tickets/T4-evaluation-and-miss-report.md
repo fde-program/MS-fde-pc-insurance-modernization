@@ -6,7 +6,7 @@
 | Estimate | 3-5h (case drafting can start before approval; it is documentation only) |
 | Depends on | Spec. Retrieval metrics need T2; citation and missing-amount results need T3 |
 | Blocks | Tuning and the K choice in T2; the demo |
-| Status | Done on `feature/t4-evaluation`, not merged to `dev`. Held-out run once; release criteria 1 to 11 pass; AC4 partly met (unanswerable questions pending the coverage review lead; adjuster review of the questions not recorded); AC9 technically met, deadline not met (rotated key). Final review M02 (cooldown threshold) fixed. [Report](../week-02/evaluation.md) |
+| Status | Done on `feature/t4-evaluation`, not merged to `dev`. Held-out run once; release criteria 1 to 11 pass; AC4 partly met (unanswerable questions pending the coverage review lead; five pattern questions sent to the claims adjuster contact on 2026-12-17, review pending; 8 of the 9 vocabulary-gap items not sent); AC9 technically met, deadline not met (rotated key). Final review M02 (cooldown threshold) fixed. [Report](../week-02/evaluation.md) |
 | Client approval | Version 2 (retrieval only) approved 2026-12-16 by email, confirmed with the full set; version 1 approved 2026-12-15 |
 
 Spec: [Week 2 spec](../week-02/spec.md), sections 3.7 and 6. Requirements: W2-CR3, W2-CR13.

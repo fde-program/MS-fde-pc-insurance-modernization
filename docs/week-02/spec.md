@@ -1,6 +1,6 @@
 # Week 2 spec: finding the right policy wording for a claim
 
-Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 approved by email on 2026-12-16: all five tickets, T1 to T5. T1 is done (merged to `dev`, #16). Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
+Status: version 2. Version 1 was approved by the coverage review lead by email on 2026-12-15 without changes. Version 2 approved by email on 2026-12-16: all five tickets, T1 to T5. T1 is done (merged to `dev`, #16); T2 to T5 are built on stacked branches for one pull request each ([ticket index](../tickets/README.md#week-2-tickets)). Measured results: [evaluation](evaluation.md) and [findings](findings.md); decisions: [ADR 0007](../adr/0007-policy-wording-retrieval.md). Version 2 (2026-12-16) replaces model-generated answers with ranked policy passages and citations; the requirements ledger (W2-CR1 to W2-CR14) is unchanged. Tickets: [T1 to T5](../tickets/README.md#week-2-tickets).
 
 ## 1. Problem
 
@@ -178,6 +178,8 @@ Existing tests pass without modification, and the pinned files stay untouched.
 
 ## 5. Data findings (summary; full findings in T5)
 
+As written before the build. The measured outcome of each finding is in [findings section 1](findings.md#1-findings-d1-to-d10); D10 is not met.
+
 | ID | Finding |
 |---|---|
 | D1 | The three inherited contractor cases search claim evidence, not policy documents. No test reads `rag_cases.json`. One case passes on a tie. They do not measure Week 2 |
@@ -245,6 +247,8 @@ A criterion whose evidence was not produced (for example, dense results when the
 - cost under $0.01 at the published Titan V2 on-demand rate;
 - duration depends on the gateway's rate limit, which is not known yet.
 
+Measured: 8,006 passages; 560 successful embedding calls (519 corpus and 41 question texts after deduplication) plus 229 throttled attempts that were retried; 11,515 input tokens; 1,505.7 s over three runs; estimated cost USD 0.000230 ([findings section 2](findings.md#2-measured-figures)).
+
 **If time runs short, cut polish, not the pipeline,** in this order:
 1. the glossary;
 2. the evaluation trimmed from the 40-case target toward the 20-case minimum, keeping every group and category;
@@ -269,7 +273,7 @@ A criterion whose evidence was not produced (for example, dense results when the
 
 ## 9. Open questions
 
-Corpus scope is no longer open: confirmed by the coverage review lead on 2026-12-15 (W2-CR14).
+Corpus scope is no longer open: confirmed by the coverage review lead on 2026-12-15 (W2-CR14). Current owner and status of each question, and two added during the build (D10 and the key deadline): [findings section 5](findings.md#5-open-questions).
 
 1. **Policy library manager:** why do 102 sampled policies have no document covering today, and why does `JVM-HO-22118` have none?
 2. **Policy library manager:** is the boundary-day proposal (W2-A3) acceptable, and does the selection reason give enough to see which version was picked and why?
