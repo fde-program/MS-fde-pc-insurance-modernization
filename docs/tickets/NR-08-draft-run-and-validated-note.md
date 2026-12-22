@@ -1,0 +1,57 @@
+# NR-08 Draft run: one AI call and a validated note
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Estimate | 3.5-5h |
+| Depends on | NR-02, NR-05, NR-07 |
+| Blocks | NR-09 |
+| Status | Proposed; awaiting approval |
+| Client approval | Pending (claims manager) |
+
+Requirements: W3-CR1, W3-CR2, W3-CR8, W3-CR9, W3-CR10, W3-CR11, W3-CR14. Design: [architecture sections 5 to 8](../week-03/architecture.md#5-model-call-limits-retries-and-accounting).
+
+## Who it helps and what changes
+
+- **Adjusters:** "Find next request" produces one drafted request for the selected item, in approved wording, or a plain reason why there is no draft.
+- **AI platform administrator:** every run is bounded in time, attempts and size, each attempt is charged to the claim's budget before it starts, and technical and access logs carry no claim identifiers.
+- **Claims manager:** a draft can only contain approved text; the model chooses phrases by ID and never writes customer-facing text.
+
+## Scope
+
+In: `POST /claims/{claim}/next-request` (NR-03 boundary, form token, cooldown, NR-05 run start); running both NR-07 tools in order; the prompt; one model call with at most one retry; limits and per-attempt charging (NR-05); answer validation V1 to V4; rendering through the NR-04 function; the save transaction; technical log lines; access-log path templating for the Week 3 routes.
+
+Out: the draft panel and review (NR-09); tools offered to the model; a loop; repair calls; editing; templates.
+
+## Acceptance criteria
+
+1. The model is called only after both tools returned `ok` in this run. A security stop, `tool_failed` or `audit_failed` during tool execution ends the run with no model call, no charge, no draft and no fallback text.
+2. The prompt holds the fixed, versioned instructions, the item ID, the phrase catalog and the two tool results only; no claim free text, identifiers, earlier runs, other claims or rejection reasons.
+3. Limits hold as in [architecture section 5](../week-03/architecture.md#5-model-call-limits-retries-and-accounting): 45 s per run; an attempt starts only with at least 25 s left; at most 2 attempts; 6,000 prompt characters; 200 output tokens. Each limit stops with its named reason.
+4. Before each attempt, `charge_attempt` (NR-05) must succeed; otherwise the run stops with "AI budget for this claim is used". A retry is charged too.
+5. Only `throttled`, `service_error` and `connection_failure` are retried, once per run, after 1-2 s with jitter. Validation failures and unexpected tool requests are never retried, and there is no repair call.
+6. The answer passes V1 to V4 in [architecture section 6](../week-03/architecture.md#6-id-based-drafting-and-validation); any failure withholds the whole draft and names the failed check. Free text in place of IDs is rejected and never stored or shown.
+7. The note is rendered by the server from the selected rule's description and the approved phrase IDs; the description always comes from the rule, not from the model.
+8. Save is one short transaction: the run is still `RUNNING` and the claim's newest run; actor's permission and assignment re-checked; facts re-read and the fingerprint equal to the start; then any older open draft becomes `SUPERSEDED` and the run becomes `DRAFT` with its phrase IDs and rendered note. Otherwise the run ends `NO_DRAFT` (`stale` or `not_authorized`) and nothing is saved as a draft.
+9. Decided, no-request, internal-only, manual-review and unapproved cases make no model call (the route refuses them).
+10. Every model attempt writes `next_request.model_call`, and every run ends with `next_request.run_finished`.
+11. Technical log lines hold the run ID and a keyed claim pseudonym only; access-log lines for Week 3 paths show a template, not the claim number. Tests capture both.
+12. **Unexpected tool request:** when the NR-02 parser returns `unexpected_tool_request`, on either attempt, the run ends as a security stop even if the reply also held a valid answer: no tool runs, V1 to V4 are not reached, no draft or fallback text is saved, and there is no further attempt. `next_request.security_stop` is recorded with the run ID, reason `unexpected_tool_request`, tool name `unregistered`, authorization `denied`, execution status `blocked`, latency and actor ID, and none of the model's text. The adjuster sees the security message. The attempt stays charged.
+13. If that security event cannot be written, the run still ends with no draft (`audit_failed`) and the user is not told it was recorded.
+14. Existing Claim Brief behaviour is unchanged.
+
+## Failure scenarios
+
+Tool refused or failed; throttling, service error, connection failure, timeout, access denied, not configured; invalid JSON; unknown or duplicate IDs; free text instead of IDs; a tool request alone or beside a valid answer, on the first attempt or the retry; deadline or budget exhausted; facts change during the run; reassignment during the run; a newer run started before the answer arrives.
+
+## Testing
+
+Scenarios from the shared table with the scripted fake gateway for every path above, including attempt counting and charging; an end-to-end test that sends a raw reply holding both a tool request and a valid answer through the real Week 3 parser; validator tests per check; save-transaction tests for stale, reassignment and newer runs; log capture tests. No network.
+
+## Technical references
+
+[bedrock.py](../../app/modernization/bedrock.py), [policy_logging.py](../../app/modernization/policy_logging.py) (access-log redaction), [app/routes/web.py](../../app/routes/web.py) (cooldown pattern).
+
+## Definition of Done
+
+The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies. Tests never call the network.
