@@ -1,6 +1,6 @@
 # Week 3 decision table: which one request comes next
 
-Status: **version 0.3, proposed. No rule below is approved.** Every customer-facing rule stays switched off until the claims manager approves it in writing (W3-ED7). Implemented in [NR-04](../tickets/NR-04-decision-table-and-why-panel.md).
+Status: **version 0.3, proposed. No rule below is approved.** The ticket approvals of 2026-12-22 do not approve any rule, wording or workflow semantics. Every customer-facing rule stays switched off until the claims manager approves it in writing (W3-ED7). Implemented in [NR-04](../tickets/NR-04-decision-table-and-why-panel.md).
 
 The rules decide; the model only drafts the note for the item the rules picked. Evidence counts alone never pick the item: "fewer than 2 verified" says something is missing, not what. The table therefore works per item, and each customer item states when it applies, what satisfies it and how it is worded.
 

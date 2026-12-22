@@ -6,10 +6,10 @@
 | Estimate | 1-2h after approval (drafting done 2026-12-22) |
 | Depends on | None |
 | Blocks | Every other NR ticket (approval) |
-| Status | Drafted (version 4); awaiting approval |
-| Client approval | Pending (claims manager) |
+| Status | Approved; documents drafted (version 4), rule decisions still to be recorded (criterion 7) |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). The business rules and wording are still pending |
 
-Requirements: W3-CR1 to W3-CR22 ([spec](../week-03/spec.md#2-requirements-ledger)).
+Requirements: W3-CR1 to W3-CR24 ([spec](../week-03/spec.md#2-requirements-ledger)).
 
 ## Who it helps and what changes
 

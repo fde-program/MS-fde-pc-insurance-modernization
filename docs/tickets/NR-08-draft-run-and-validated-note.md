@@ -6,10 +6,10 @@
 | Estimate | 3.5-5h |
 | Depends on | NR-02, NR-05, NR-07 |
 | Blocks | NR-09 |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager) |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager); the later clarification is listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
-Requirements: W3-CR1, W3-CR2, W3-CR8, W3-CR9, W3-CR10, W3-CR11, W3-CR14. Design: [architecture sections 5 to 8](../week-03/architecture.md#5-model-call-limits-retries-and-accounting).
+Requirements: W3-CR1, W3-CR2, W3-CR8, W3-CR9, W3-CR10, W3-CR11, W3-CR14, W3-CR23. Design: [architecture sections 5 to 8](../week-03/architecture.md#5-model-call-limits-retries-and-accounting).
 
 ## Who it helps and what changes
 
@@ -34,7 +34,7 @@ Out: the draft panel and review (NR-09); tools offered to the model; a loop; rep
 7. The note is rendered by the server from the selected rule's description and the approved phrase IDs; the description always comes from the rule, not from the model.
 8. Save is one short transaction: the run is still `RUNNING` and the claim's newest run; actor's permission and assignment re-checked; facts re-read and the fingerprint equal to the start; then any older open draft becomes `SUPERSEDED` and the run becomes `DRAFT` with its phrase IDs and rendered note. Otherwise the run ends `NO_DRAFT` (`stale` or `not_authorized`) and nothing is saved as a draft.
 9. Decided, no-request, internal-only, manual-review and unapproved cases make no model call (the route refuses them).
-10. Every model attempt writes `next_request.model_call`, and every run ends with `next_request.run_finished`.
+10. Every model attempt writes `next_request.model_call`, and every run ends with `next_request.run_finished`. A test follows a saved draft by its run ID to exactly two `ok` tool-call records, one per tool.
 11. Technical log lines hold the run ID and a keyed claim pseudonym only; access-log lines for Week 3 paths show a template, not the claim number. Tests capture both.
 12. **Unexpected tool request:** when the NR-02 parser returns `unexpected_tool_request`, on either attempt, the run ends as a security stop even if the reply also held a valid answer: no tool runs, V1 to V4 are not reached, no draft or fallback text is saved, and there is no further attempt. `next_request.security_stop` is recorded with the run ID, reason `unexpected_tool_request`, tool name `unregistered`, authorization `denied`, execution status `blocked`, latency and actor ID, and none of the model's text. The adjuster sees the security message. The attempt stays charged.
 13. If that security event cannot be written, the run still ends with no draft (`audit_failed`) and the user is not told it was recorded.

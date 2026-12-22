@@ -1,6 +1,6 @@
 # Week 3 spec: next-request assistant
 
-Status: version 4, prepared 2026-12-22 for submission to the claims manager; not yet sent. Nothing is built until the tickets are approved ([ticket index](../tickets/README.md#week-3-tickets)). Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-WA13). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
+Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 ([approval record](../tickets/README.md#week-3-approval-record)); the business rules, wording and workflow semantics are not approved, and customer drafting stays switched off. Implementation has not started. Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
 
 ## 1. Problem
 
@@ -22,8 +22,8 @@ Four kinds of item are kept apart: confirmed requirements (a stakeholder or the 
 | W3-CR4 | It works on every claim, including overnight partner claims | Claims operations director |
 | W3-CR5 | One assistant with two read-only tools | Client technical lead |
 | W3-CR6 | A drafted request has a visible human approval step, and a rejection needs a reason | Claims manager |
-| W3-CR7 | The assistant cannot grant itself a role; a server check runs after each tool request is parsed. Met in adapted form: the server checks before each tool runs (W3-WA13) | Security engineer |
-| W3-CR8 | Unauthorized, unknown, malformed or other-claim tool requests are denied, and such a security violation ends the run with no draft and no fallback text. The rule applies to every tool execution and to any unexpected tool request in the model's reply, even beside a valid answer (W3-WA13) | Engagement direction (mandatory correction) |
+| W3-CR7 | The assistant cannot grant itself a role; a server check runs after each tool request is parsed. Met by a server check before each tool runs (W3-CR23) | Security engineer |
+| W3-CR8 | Unauthorized, unknown, malformed or other-claim tool requests are denied, and such a security violation ends the run with no draft and no fallback text. The rule applies to every tool execution and to any unexpected tool request in the model's reply, even beside a valid answer | Engagement direction (mandatory correction) |
 | W3-CR9 | An AI draft is accepted only after both read-only tools executed successfully in that run | Engagement direction (mandatory correction) |
 | W3-CR10 | At least 95 of 100 claims get an answer within 2 minutes | AI platform administrator |
 | W3-CR11 | Cost of no more than a few cents per claim | AI platform administrator |
@@ -35,9 +35,11 @@ Four kinds of item are kept apart: confirmed requirements (a stakeholder or the 
 | W3-CR17 | The tool-calling approach is delegated to engineering. Support for native tool calling is not confirmed and is no longer needed | Client technical lead |
 | W3-CR18 | Five Week 2 improvements are deferred: pre-retrieval data-gap checks, no-match behaviour, ranked/related separation, selective reranking, adjuster relevance feedback. The missing-amount and no-decision-language safeguards must not be weakened | Claims operations director |
 | W3-CR19 | Each ticket is one focused change and states who it helps, what changes for them and how we know it is done. Completed Week 2 tickets are not changed | Claims manager |
-| W3-CR20 | Delivery: one Markdown file per ticket under `docs/tickets/`, each approved or sent back by the claims manager by email; spec, user stories and tickets; an answer on autonomous sending; pull request Thursday 2026-12-24 12:00 to the program's Codex review and the trainer's review (Friday is a day off); demo Monday 2026-12-28 on real claims, including an overnight partner claim. The director asked for tickets by Monday 2026-12-21 and the program shows Tuesday 2026-12-22; both dates are missed or met only by sending today | Claims operations director; program |
+| W3-CR20 | Delivery: one Markdown file per ticket under `docs/tickets/`, each approved or sent back by the claims manager by email; spec, user stories and tickets; an answer on autonomous sending; pull request Thursday 2026-12-24 12:00 to the program's Codex review and the trainer's review (Friday is a day off); demo Monday 2026-12-28 on real claims, including an overnight partner claim. The director asked for tickets by Monday 2026-12-21 and the program shows Tuesday 2026-12-22; the first date was missed; the tickets were approved on the second | Claims operations director; program |
 | W3-CR21 | Unauthorized claim access returns no claim data and generates no draft, and the denial reason is recorded | AI platform administrator (demo commitment); security engineer |
 | W3-CR22 | The actor ID in audit records comes from an authenticated, signed-in session | AI platform administrator (our commitment) |
+| W3-CR23 | Tools run by the application satisfy W3-CR5. Both tools are required, authorization happens before each call, and one shared run ID links the tool calls to the draft | Client technical lead (explicit confirmation) |
+| W3-CR24 | The same design meets the security engineer's expectations, **provided both tools use the adjuster's permissions**; what is logged and who can read it is documented ([security section 4](security-privacy.md#4-business-audit-records-and-technical-logs)) | Security engineer (conditional confirmation) |
 
 **W3-CR22 is not met by the current application** ([security section 5](security-privacy.md#5-identity-and-the-local-role-picker)). Proposed exception (W3-WA12), pending the AI platform administrator's confirmation: the local role picker serves as simulated identity for the synthetic local prototype and its demo only. The requirement stays open for any other use.
 
@@ -56,7 +58,7 @@ Four kinds of item are kept apart: confirmed requirements (a stakeholder or the 
 | A smaller attack surface: the model is offered no tools, and an unexpected tool request ends the run | A live demonstration of a real model's tool request being refused; the demo shows a tool execution blocked by the server instead |
 | Less code to build, test and explain | A ready-made loop if a later tool needs one |
 
-This is a working assumption (W3-WA13), not an agreed interpretation. Reconsider it if a future tool's need or input depends on an earlier result.
+The client technical lead has confirmed that this meets the tool requirement (W3-CR23), and the security engineer that it meets security expectations on one condition (W3-CR24). The AI platform administrator confirmed the cost and logging approach only. Whether it is acceptable as Week 3 training work is still an assumption (W3-WA13). Reconsider the design if a future tool's need or input depends on an earlier result.
 
 ### 2.3 Engineering decisions (ADR 0008)
 
@@ -92,17 +94,17 @@ This is a working assumption (W3-WA13), not an agreed interpretation. Reconsider
 | W3-WA10 | A claim created by the `fnol.bridge` actor is partner intake ([security section 6](security-privacy.md#6-partner-intake-review-flag)) | Client technical lead |
 | W3-WA11 | The published Nova Lite on-demand price applies to the `us.` cross-region inference profile (not verified, [operations](../operations.md)) | AI platform administrator |
 | W3-WA12 | **Proposed exception:** the local role picker is accepted as simulated identity for the synthetic local prototype and its demo only; W3-CR22 stays open for real users, real data and any deployment | AI platform administrator |
-| W3-WA13 | **Application-run tools:** the application runs both read-only tools; the model is offered none, and a tool request in its reply is a security stop. This meets W3-CR5, W3-CR7 and W3-CR8 in adapted form. Positions on 2026-12-22: the security engineer asked us to document it as a working assumption and continue, which is not an approval; the AI platform administrator confirmed it works for cost and logging only; the client technical lead has not confirmed it; the program trainer has not been recorded as agreeing | Client technical lead; security engineer; program trainer |
+| W3-WA13 | A deterministic workflow with one AI step, without a loop or model-requested tools, is acceptable as Week 3 training work (section 2.2) | Program trainer |
 
 ### 2.5 Pending decisions
 
 | # | Owner | Decision | Effect until answered |
 |---|---|---|---|
-| 1 | Claims manager | Approve or correct the decision table, wording and recipient handling (W3-WA1 to W3-WA3), and each ticket | No customer draft is generated; rule results show "pending approval" |
+| 1 | Claims manager | Approve or correct the decision table, wording, recipient handling (W3-WA1 to W3-WA3) and workflow semantics. The tickets themselves were approved on 2026-12-22 | No customer draft is generated; rule results show "pending approval" |
 | 2 | AI platform administrator | **Identity (W3-CR22):** confirm the proposed prototype exception W3-WA12, or name the identity mechanism Week 3 must use | Built under the proposed exception, with the trusted actor boundary (NR-03); reported as not met; another mechanism would be a separately estimated change |
 | 3 | AI platform administrator | Definition of "answer" for W3-CR10; the period behind "a few cents per claim"; budgets and worst-case charging; identifier definition; rate limits (W3-WA6 to W3-WA9, W3-WA11). Also whether the demo item "unauthorized tool request blocked" may be shown as a tool execution blocked by the server, since the model is offered no tools | Built and reported as proposed |
-| 4 | Security engineer | Assigned-adjuster rule and access after reassignment, visibility, retention, and how Week 3 audit rows fit the append-only audit log (W3-WA4, W3-WA5); formal acceptance of application-run tools (W3-WA13) | Built as proposed; audit rows are never deleted |
-| 5 | Client technical lead | **Whether two tools run by the application meet the "one assistant with two read-only tools" requirement (W3-WA13)**; partner identification when a submission row is absent; whether the intake acknowledgement is an adequate review step | Built under W3-WA13; assumptions as stated |
+| 4 | Security engineer | Assigned-adjuster rule and access after reassignment, visibility, retention, and how Week 3 audit rows fit the append-only audit log (W3-WA4, W3-WA5). The confirmation in W3-CR24 does not cover these | Built as proposed; audit rows are never deleted |
+| 5 | Client technical lead | Partner identification when a submission row is absent; whether the intake acknowledgement is an adequate review step | Built with the assumptions as stated |
 | 6 | Claims operations director | Delivery expectation (section 8); whether "see what it looked at" needs a director view or an authorized demonstration; the business-success measure (for example investigation time) | Adjuster-visible trace and explanation; engineer-measured walkthrough only |
 | 7 | Program trainer | Whether a fixed workflow with one AI step is acceptable for Week 3, given the trade-offs in section 2.2 | Built under W3-WA13; trade-offs stated in the delivery |
 
@@ -191,7 +193,7 @@ NR-02's live check runs early, so a gateway problem is found before NR-08 needs 
 | A requested item is not actually required for that claim | Rules carry explicit applicability and satisfaction, approved per rule; unresolved cases go to manual review |
 | Identity requirement unmet | Stated as not met; simulated identity proposed for the prototype only; one actor boundary ready for a real mechanism |
 | The structured call fails through the gateway | Checked early (NR-02); AI drafting stays off; the rule panel works |
-| Application-run tools are not accepted (client technical lead, security engineer or trainer) | Documented as W3-WA13; NR-02, NR-07 and NR-08 would change and be re-estimated; NR-03 to NR-06 stay as they are |
+| The program trainer does not accept a workflow without model-requested tools | Documented as W3-WA13; the client technical lead and security engineer have confirmed the design; NR-02, NR-07 and NR-08 would change and be re-estimated; NR-03 to NR-06 stay as they are |
 | Gateway throttling (Week 2 saw 229 throttled attempts in 560 calls, [findings](../week-02/findings.md)) | Retry only positively transient errors, once per run; paced live evaluation; disclosed |
 | The model adds unapproved content | It cannot: it answers with IDs and the server renders approved text; human approval |
 | Stale, reassigned or cross-claim approval | Fingerprint and authorization re-checked at save and review; a run is reviewable only through its own claim |

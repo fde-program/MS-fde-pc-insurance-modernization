@@ -6,8 +6,8 @@
 | Estimate | 5-7h |
 | Depends on | NR-03 |
 | Blocks | NR-05, NR-06, NR-07 |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager), **including the rules and wording in the decision table** |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). **The rules and wording in the decision table are not approved and stay switched off** |
 
 Requirements: W3-CR1, W3-CR3, W3-CR4. Design: [decision table](../week-03/decision-table.md), [architecture sections 8 and 10](../week-03/architecture.md#8-run-lifecycle-explanation-snapshot-and-fingerprint).
 

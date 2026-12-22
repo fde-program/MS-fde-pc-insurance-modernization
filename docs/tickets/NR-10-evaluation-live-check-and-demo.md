@@ -6,8 +6,8 @@
 | Estimate | 4.5-6h, plus a manual live evaluation (about 30-60 min) |
 | Depends on | NR-02 to NR-09 (labels and scenario cases can be written earlier) |
 | Blocks | Delivery pull request |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager) |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR10, W3-CR11, W3-CR13, W3-CR20, W3-CR21. Design: [evaluation plan](../week-03/evaluation-plan.md).
 

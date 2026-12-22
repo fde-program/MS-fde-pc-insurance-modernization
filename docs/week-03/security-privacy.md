@@ -1,6 +1,6 @@
 # Week 3 security, privacy, audit and retention
 
-Every access rule and retention period here is a **working assumption proposed by engineering** (W3-WA4, W3-WA5), not an approved requirement. The security engineer has agreed with least privilege and data minimization but has not confirmed the periods or any role visibility.
+Every access rule and retention period here is a **working assumption proposed by engineering** (W3-WA4, W3-WA5), not an approved requirement. The security engineer has agreed with least privilege and data minimization, and has confirmed that application-run tools meet her expectations provided both use the adjuster's permissions (W3-CR24). The periods, the assigned-adjuster rule and role visibility are not confirmed.
 
 ## 1. Access control
 
@@ -19,6 +19,7 @@ Enforced on the server for every route, through one trusted actor boundary (NR-0
 - New permission `draft_next_request`, held by the adjuster role only ([app/domain.py](../../app/domain.py)).
 - **Claim-level rule (W3-WA4):** the actor must be the claim's `assigned_actor_id`. Every role can view every claim today and every seeded claim is assigned to the one seeded adjuster; this rule is new. A second synthetic adjuster exists in test fixtures only, to prove cross-claim denial.
 - **Every protected read and write is checked:** panel rendering, run start, each tool execution, saving the draft, approve and reject. A reassignment during a run prevents saving; after reassignment the previous adjuster loses access to the run, and the new adjuster sees it (W3-WA4, to confirm).
+- **Both tools use the adjuster's permissions (W3-CR24).** Each tool runs as the adjuster who started the run, with that adjuster's permissions and claim assignment re-read just before it runs. There is no service account, system actor or elevated access; if the adjuster could not do it, the tool does not run. The adjuster's identity itself is simulated in the prototype (section 5).
 - A run can be reviewed only through its own claim's URL; a run ID from another claim is refused.
 - Denials return a generic message and **no claim data**, create no run, call no model, generate no draft, and are recorded (section 4).
 - Drafts, reasons and traces are never added to `Repositories.get_claim()` or to `GET /api/claims/{claim_number}`, which every role can read today.
@@ -64,8 +65,9 @@ Two separate stores with different readers. This reconciles the client technical
 |---|---|---|
 | Purpose | Who did what to which claim, for the business | Operating the service |
 | Store | `audit_log` table, application database | stdout |
-| Readers | Technical lead, System page | Host operators |
+| Readers | Technical lead only, on the System page (`view_system`); adjusters see their own run's trace on the claim page, not the audit log | Host operators only; not shown in the application |
 | Claim identifier | Claim number (same pattern as existing `claim.create` rows) | Keyed pseudonym only (W3-CR14); access-log paths templated |
+| Contains | The events below: who, when, which claim, run ID, authorization, status, latency and cost | Event, run ID, claim pseudonym, outcome or failure code |
 | Never contains | Policyholder name or address, loss location, `AS400-*` references, policy numbers, partner submission IDs, draft text, rejection text, model output, prompts | All of those, plus claim numbers and actor IDs |
 
 **Business audit events** (actor ID and timestamp are the record's own columns):
@@ -83,7 +85,9 @@ Two separate stores with different readers. This reconciles the client technical
 | `next_request.approved` / `.rejected` | run ID, claim number, intake confirmed (if flagged), reason recorded (yes/no; not the text) |
 | `next_request.review_refused` | run ID, claim number, reason (`stale`, `expired`, `already_reviewed`, `intake_not_confirmed`, `not_authorized`) |
 
-This covers W3-CR13: every tool execution, allowed or denied, has run ID, tool name, timestamp, authorization result, execution status, latency and actor ID. Security stops are recorded, and an unexpected tool request in the model's reply is recorded with the same fields. The AI platform administrator confirmed that tools run by the application work for logging. A request without any session (401) has no actor and is recorded in the technical log only. If an audit write fails, the run stops (`audit_failed`) and the user is not told the attempt was recorded. The System page lists the 50 most recent audit rows; a complete trace stays available by run ID on the claim page and in the database.
+**One run ID links everything (W3-CR23).** Both `tool_call` records, the `model_call` records, the draft and the approval or rejection carry the same run ID, so any draft can be traced back to the two tool calls behind it.
+
+This covers W3-CR13: every tool execution, allowed or denied, has run ID, tool name, timestamp, authorization result, execution status, latency and actor ID. Security stops are recorded, and an unexpected tool request in the model's reply is recorded with the same fields. The AI platform administrator confirmed the cost and logging approach only. A request without any session (401) has no actor and is recorded in the technical log only. If an audit write fails, the run stops (`audit_failed`) and the user is not told the attempt was recorded. The System page lists the 50 most recent audit rows; a complete trace stays available by run ID on the claim page and in the database.
 
 ## 5. Identity and the local role picker
 
@@ -153,7 +157,7 @@ Missing or invalid is never read as "no conflict".
 
 - Claim and evidence text is untrusted. None of it reaches the model: tool results are enumerated values only.
 - Instructions travel in the system field; tool results travel in the user message as data.
-- The model has no tools: it cannot name a claim, pass arguments or cause anything to run. The application runs the two tools, and the server authorizes each one before it runs ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). Any tool request in the model's reply, even beside a valid answer, ends the run as a security stop: the Week 3 response parser checks for it before extracting text, discards the whole reply, and the event is recorded ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). This is how W3-CR7 and W3-CR8 are met, as a working assumption (W3-WA13).
+- The model has no tools: it cannot name a claim, pass arguments or cause anything to run. The application runs the two tools, and the server authorizes each one before it runs ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). Any tool request in the model's reply, even beside a valid answer, ends the run as a security stop: the Week 3 response parser checks for it before extracting text, discards the whole reply, and the event is recorded ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). This is how W3-CR7 and W3-CR8 are met (W3-CR23, W3-CR24).
 - The model's final answer is IDs only, validated against the approved catalog; the note shown is rendered by the server from approved text and escaped. Nothing the model writes is shown.
 - Tests put instruction-like text and markup in evidence titles, bodies and categories, and in the loss type, and show the model payload is unchanged and the run unaffected.
 

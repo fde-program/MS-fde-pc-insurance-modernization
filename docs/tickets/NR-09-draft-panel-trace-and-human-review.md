@@ -6,8 +6,8 @@
 | Estimate | 5-6h |
 | Depends on | NR-06, NR-08 |
 | Blocks | NR-10 |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager), **including the workflow semantics** |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). **The workflow semantics (decision table question 6) are still pending**; the later clarification is listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
 Requirements: W3-CR2, W3-CR3, W3-CR6, W3-CR13, W3-CR16. Design: [architecture section 10](../week-03/architecture.md#10-user-interface), [security section 1](../week-03/security-privacy.md#1-access-control).
 
@@ -32,13 +32,13 @@ Out: editing, sending, templates, claim status changes; a director view (pending
 5. Review is one transaction that checks: actor boundary; the run belongs to this claim; status `DRAFT`; under 7 days (computed from the run time; no expiry job); fingerprint unchanged. Approve also requires "I reviewed the partner intake" when the flag is raised; reject does not.
 6. Reject requires a reason that is non-blank after normalization and after the Week 1 scrubber, at most 500 characters; the scrubbed text is stored.
 7. Approve and reject never change claim status, send anything or write the outbox; tests compare the claim row and outbox before and after.
-8. Refusals (stale, expired, already reviewed, other claim's run, access lost, intake not confirmed) change nothing and write `next_request.review_refused`; successes write `next_request.approved` or `.rejected` without the reason text.
+8. Refusals (stale, expired, already reviewed, other claim's run, access lost, intake not confirmed) change nothing and write `next_request.review_refused`; successes write `next_request.approved` or `.rejected` without the reason text. A rejection writes `next_request.rejected` in the same transaction that sets the run to `REJECTED`, with the actor ID from the server session, UTC timestamp, claim number, run ID and "reason recorded". The scrubbed reason is stored on that run and found by run ID until it is deleted after 90 days (working assumption); the audit record stays. If the audit write fails, the rejection is not saved. A test checks every field and the link to the reason.
 9. Buttons disable on submit; a double submit gives one result.
 10. A browser check on a narrow and a wide window is recorded for the draft, rejected and security-stop states.
 
 ## Failure scenarios
 
-Stale draft; expired draft; run ID from another claim; reassignment before review; double submit; blank or whitespace reason; reason that scrubs to nothing; missing intake confirmation; markup in the reason.
+Stale draft; expired draft; run ID from another claim; reassignment before review; double submit; blank or whitespace reason; reason that scrubs to nothing; missing intake confirmation; markup in the reason; audit write failure on rejection.
 
 ## Testing
 

@@ -48,7 +48,7 @@ The existing `TOOL_SPECS` stay as they are and keep describing the two tools on 
 
 ## 4. Tool execution: server-side authorization
 
-One function runs a tool. For each of the two tools, in this order:
+One function runs a tool. Both tools are required, both run with the permissions of the adjuster who started the run (never a service or elevated identity), and both record that run's ID, which the draft also carries (W3-CR23, W3-CR24). For each of the two tools, in this order:
 
 | # | Step | On failure |
 |---|---|---|

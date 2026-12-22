@@ -4,26 +4,26 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 3 tickets
 
-Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22 for the claims manager's approval; not yet sent. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation starts only after the claims manager's approval is recorded below; customer-facing rules are switched on only rule by rule as approved.
+Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has not started; customer-facing rules are switched on only rule by rule as approved.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
-| [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted | Pending |
-| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Proposed | Pending |
-| [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Proposed | Pending |
-| [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Proposed | Pending, including the rules and wording |
-| [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Proposed | Pending |
-| [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Proposed | Pending |
-| [NR-07](NR-07-server-run-read-only-tools.md) | Two read-only tools run and checked by the server | P1 | NR-03 to NR-06 | 2-2.5h | Proposed | Pending |
-| [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Proposed | Pending |
-| [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Proposed | Pending, including the workflow semantics |
-| [NR-10](NR-10-evaluation-live-check-and-demo.md) | Evaluation, live check and Monday demo | P1 | NR-02 to NR-09 | 4.5-6h, plus a manual live evaluation | Proposed | Pending |
+| [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted; rule decisions pending | Approved 2026-12-22 |
+| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Not started | Approved 2026-12-22 |
+| [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Not started | Approved 2026-12-22 |
+| [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Not started | Approved 2026-12-22; rules and wording pending |
+| [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Not started | Approved 2026-12-22 |
+| [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Not started | Approved 2026-12-22 |
+| [NR-07](NR-07-server-run-read-only-tools.md) | Two read-only tools run and checked by the server | P1 | NR-03 to NR-06 | 2-2.5h | Not started | Approved 2026-12-22 |
+| [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Not started | Approved 2026-12-22 |
+| [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Not started | Approved 2026-12-22; workflow semantics pending |
+| [NR-10](NR-10-evaluation-live-check-and-demo.md) | Evaluation, live check and Monday demo | P1 | NR-02 to NR-09 | 4.5-6h, plus a manual live evaluation | Not started | Approved 2026-12-22 |
 
 Total estimate: 30.5-42.5h of hand-engineering effort for one engineer, plus 1-3h of manual live checks (judgement, not measured; effort, not elapsed time). Not included: a new identity mechanism, gateway troubleshooting, approval waiting time.
 
 Order and critical path (one engineer): approval; NR-03, NR-04, NR-05, NR-06, NR-07; NR-08 once NR-02 is also done; then NR-09 and NR-10. NR-02 and its live check run early so a gateway problem is found in time; they do not block NR-03 to NR-07. Evaluation labels and fixtures for NR-10 can be written early. Dependency graph: [spec section 8](../week-03/spec.md#8-delivery-plan-estimate-and-critical-path).
 
-Delivery: one branch per ticket, merged into `dev` by pull request in the order above. The requested target is a review-ready delivery pull request from `dev` to the fork's `main` on Thursday 2026-12-24 at 12:00. The hand-engineering effort is more than the working hours between approval and that target; elapsed time also depends on approval, pull request review and the live checks. No change to the date has been agreed. The scope is not reduced to fit; whatever is merged by then is complete and tested, and the pull request states what is and is not done. If the full scope will not be ready, how to handle it is for the claims operations director to decide.
+Delivery: one branch per ticket. Related tickets may share one combined pull request into `dev` after they are integrated and tested together; ticket dependencies are kept, each ticket stays reviewable on its own, and the pull request maps each ticket's acceptance criteria to its evidence. The requested target is a review-ready delivery pull request from `dev` to the fork's `main` on Thursday 2026-12-24 at 12:00. The hand-engineering effort is more than the working hours between approval and that target; elapsed time also depends on approval, pull request review and the live checks. No change to the date has been agreed. The scope is not reduced to fit; whatever is merged by then is complete and tested, and the pull request states what is and is not done. If the full scope will not be ready, how to handle it is for the claims operations director to decide.
 
 Week 1 and Week 2 functionality is unchanged by every Week 3 ticket. Required regression outcome: the existing test suite passes without modification.
 
@@ -31,7 +31,20 @@ Week 1 and Week 2 functionality is unchanged by every Week 3 ticket. Required re
 
 | Date | Approver | Channel | Spec version | Tickets and rules covered | Conditions or changes requested |
 |---|---|---|---|---|---|
-| Pending | Claims manager | Email | 4 | - | - |
+| 2026-12-22 | Claims manager | Program platform (verdicts reported by the delivery engineer) | 4, as pushed in commit `fc76e6a` | Tickets NR-01 to NR-10 approved | Asked for section 8 of the decision table, which could not be read in full |
+| Pending | Claims manager | - | 4 (decision table v0.3) | Every business rule, the customer wording and the workflow semantics ([decision table section 8](../week-03/decision-table.md#8-approvals-requested-from-the-claims-manager)) | None approved; all customer-facing rules stay switched off |
+
+### Week 3 clarifications after the reviewed version
+
+Made after commit `fc76e6a`, so the approval above was given on the text without them. They add no feature and do not change what adjusters see or do. Any response from the claims manager is recorded here.
+
+| Where | Clarification | Reason |
+|---|---|---|
+| [NR-07](NR-07-server-run-read-only-tools.md), criteria 3 and 8 | Both tools use the adjuster's own permissions, never a service or elevated identity; both records of a run share its run ID; who can read them | Client technical lead's and security engineer's confirmations (W3-CR23, W3-CR24) |
+| [NR-08](NR-08-draft-run-and-validated-note.md), criterion 10 | A test follows a saved draft by its run ID to exactly two successful tool calls | Client technical lead's confirmation (W3-CR23) |
+| [NR-09](NR-09-draft-panel-trace-and-human-review.md), criterion 8 and failure scenarios | Exact fields recorded for a rejection; the reason stays on the run, unchanged at 90 days; no rejection is saved if its audit write fails | Program trainer's question about the rejection audit trail |
+| This index, delivery line | Related tickets may share one combined pull request; still one branch per ticket | Program trainer's guidance |
+| [Spec](../week-03/spec.md), [ADR 0008](../adr/0008-next-request-assistant.md), [architecture](../week-03/architecture.md), [security](../week-03/security-privacy.md), [evaluation plan](../week-03/evaluation-plan.md), NR-01 | The same confirmations recorded; what is logged and who can read it | Consistency |
 
 ## Week 2 tickets
 

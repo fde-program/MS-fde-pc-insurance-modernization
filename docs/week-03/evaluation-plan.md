@@ -21,7 +21,7 @@ Every scenario has a test; threshold 100%.
 
 | # | Scenario | Expected |
 |---|---|---|
-| O1 | Successful run on JVM-CL-260016 (rule approved in the test) | Both tools ok, valid ID answer, note rendered from approved phrases, trace complete |
+| O1 | Successful run on JVM-CL-260016 (rule approved in the test) | Both tools ok, valid ID answer, note rendered from approved phrases, trace complete; both tool records, the model call and the draft share one run ID and the adjuster's actor ID |
 | O2 | Correct single item on every row of the [decision table examples](decision-table.md#7-examples-on-existing-claims-expected-results) | Exact outcome and owner per row |
 | O3 | Unapproved rule or wording | "Pending approval", no button, 0 model calls |
 | O4a | JVM-CL-250871 (approved, coverage amounts migrated) | No request; checksum listed; 0 model calls |

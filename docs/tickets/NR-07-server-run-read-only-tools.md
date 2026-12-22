@@ -6,16 +6,16 @@
 | Estimate | 2-2.5h |
 | Depends on | NR-03, NR-04, NR-05, NR-06 |
 | Blocks | NR-08 |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager) |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager); the later clarification is listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
-Requirements: W3-CR5, W3-CR7, W3-CR8, W3-CR9, W3-CR13, W3-CR14; working assumption W3-WA13. Design: [architecture sections 3 and 4](../week-03/architecture.md#3-tools-and-results), [security section 4](../week-03/security-privacy.md#4-business-audit-records-and-technical-logs).
+Requirements: W3-CR5, W3-CR7, W3-CR8, W3-CR9, W3-CR13, W3-CR14, W3-CR23, W3-CR24. Design: [architecture sections 3 and 4](../week-03/architecture.md#3-tools-and-results), [security section 4](../week-03/security-privacy.md#4-business-audit-records-and-technical-logs).
 
 ## Who it helps and what changes
 
-- **Security engineer:** the server checks access before each tool runs; a refusal stops the run with nothing drafted.
+- **Security engineer:** both tools use the adjuster's own permissions, and the server checks them before each tool runs; a refusal stops the run with nothing drafted.
 - **AI platform administrator:** every tool execution, allowed or denied, has an audit record with all the agreed fields.
-- **Client technical lead:** exactly two read-only tools, bound to the claim by the server. Whether running them from the application meets the original request is still to be confirmed.
+- **Client technical lead:** exactly two read-only tools, bound to the claim by the server. Running them from the application is confirmed to meet the request; both are required, and one run ID links them to the draft.
 
 ## Scope
 
@@ -27,12 +27,12 @@ Out: the model call (NR-08); any write tool; any way for the model or a form to 
 
 1. Both tools return only the fields in [architecture section 3](../week-03/architecture.md#3-tools-and-results); evidence is capped at 20 items with `count` and `truncated`; an empty list is a valid `ok` result.
 2. On a flagged claim, `line_of_business` is omitted and `intake_details` is `withheld`.
-3. Before each tool runs, the NR-03 boundary re-reads the actor's permission and claim assignment from the database. The claim comes from the run.
+3. Before each tool runs, the NR-03 boundary re-reads the actor's permission and claim assignment from the database. The claim comes from the run. Both tools run as the adjuster who started the run; there is no service, system or elevated identity.
 4. A refused check blocks the tool before it runs and ends the run as a security stop: `next_request.tool_call` (denied, with reason) and `next_request.security_stop` are recorded, and the result tells the caller to stop.
 5. Access removed after the first tool blocks the second.
 6. If the first tool is refused or fails, the second is not run.
 7. A database error gives `tool_failed`; an audit write failure gives `audit_failed`; neither is retried.
-8. Every tool execution writes `next_request.tool_call` with run ID, tool, timestamp, authorization result and reason, execution status, latency and actor ID; no claim free text or excluded identifiers.
+8. Every tool execution writes `next_request.tool_call` with run ID, tool, timestamp, authorization result and reason, execution status, latency and actor ID; no claim free text or excluded identifiers. Both records of a run carry the same run ID and the adjuster's actor ID, and are readable only through the business audit (`view_system`) and, as the run trace, by the assigned adjuster (NR-09).
 9. Tool results never contain claim text, names, amounts, `JVM-*`, `AS400-*` or policy numbers, including when evidence titles and bodies hold instruction-like text.
 10. Neither tool writes to the database; a test compares the claim and evidence rows before and after.
 

@@ -6,8 +6,8 @@
 | Estimate | 1-2h, plus a manual live check (about 15 min) |
 | Depends on | NR-01 approval |
 | Blocks | NR-08 |
-| Status | Proposed; awaiting approval |
-| Client approval | Pending (claims manager) |
+| Status | Approved; not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR5, W3-CR8, W3-CR12, W3-CR17. Design: [architecture section 5](../week-03/architecture.md#5-model-call-limits-retries-and-accounting), [ADR 0008](../adr/0008-next-request-assistant.md) decision 3.
 
