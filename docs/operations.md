@@ -307,3 +307,48 @@ uv run python -m scripts.brief_live_check --live   # needs the variables above; 
 Both write only under `.local/brief-live-check/` and use their own seeded
 databases, never the working one. Review one dry-run request before the first
 live run, and record results in `docs/week-01/evaluation.md` only as observed.
+
+## Next-request assistant model call (Week 3, NR-02)
+
+The assistant uses the same variables as the Claim Brief, with one difference:
+`FDE_GATEWAY_BASE_URL` is always required. Without the provider, model ID, region
+or a valid gateway URL no gateway is built (`not_configured`), and there is no
+direct AWS route: the gateway class itself refuses any call without a valid
+gateway endpoint. The Claim Brief's route is unchanged.
+
+The intended model is Amazon Nova Lite, `us.amazon.nova-lite-v1:0`, in the region
+set in `AWS_REGION`; the code does not check the model ID, so set it exactly. Use the
+FDE gateway key from the current session in `AWS_BEARER_TOKEN_BEDROCK`. Without
+it the AWS SDK falls back to any other credentials it finds on the machine; they
+would be used only to sign requests to the gateway, never for AWS directly.
+
+The model is offered no tools. If a reply holds a tool request, alone or beside a
+valid answer, or stops for tool use, the whole reply is discarded with the reason
+`unexpected_tool_request`. The log line holds that reason only, never the tool
+name, its arguments or the reply.
+
+Week 3 calls are stricter than the Claim Brief's in two more ways:
+
+- A reply counts only if it stopped with `end_turn` or `stop_sequence` and reports
+  whole, non-negative token counts. A full context window is `output_truncated`; a
+  missing, unknown or malformed stop reason, or invalid usage, is
+  `malformed_response`.
+- Only `throttled`, `service_error` and `connection_failure` may be retried, and
+  `service_error` is kept for positively transient errors (HTTP 500, 502, 503 or
+  the matching provider codes). Provider timeouts (HTTP 408, 504) are `timeout`;
+  other provider errors, such as a wrong model ID, are `unexpected_error`.
+
+Live check (manual, by a person only):
+
+```powershell
+uv run python -m scripts.next_request_live_check          # dry run: writes the exact request, no call
+uv run python -m scripts.next_request_live_check --live   # one call through the gateway
+```
+
+Only the exact `--live` flag makes a call; abbreviations are rejected. The answer
+must be one raw JSON object: a code fence, extra text or a repeated key fails.
+It uses a synthetic item and phrases, reads no claim and opens no database. The
+live run prints and records pass or fail per point, latency, tokens and estimated
+cost under `.local/next-request-live-check/`, never the reply or the gateway URL.
+If it fails, rerun once; if it fails again, AI drafting stays off and the AI
+platform administrator is told.
