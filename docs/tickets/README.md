@@ -4,12 +4,12 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 3 tickets
 
-Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has not started; customer-facing rules are switched on only rule by rule as approved.
+Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has started with NR-02 only; customer-facing rules are switched on only rule by rule as approved.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
 | [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted; rule decisions pending | Approved 2026-12-22 |
-| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Not started | Approved 2026-12-22 |
+| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Built, not merged; live check passed at the third attempt, criterion 5 met ([results](../week-03/evaluation.md)) | Approved 2026-12-22 |
 | [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Not started | Approved 2026-12-22 |
 | [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Not started | Approved 2026-12-22; rules and wording pending |
 | [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Not started | Approved 2026-12-22 |
@@ -40,6 +40,7 @@ Made after commit `fc76e6a`, so the approval above was given on the text without
 
 | Where | Clarification | Reason |
 |---|---|---|
+| [NR-02](NR-02-structured-model-call.md), working assumption | Gateway-level structured output enforcement for Nova Lite is not confirmed; the acceptance criteria are unchanged | Client technical lead's clarification, 2026-12-22 (W3-WA14) |
 | [NR-07](NR-07-server-run-read-only-tools.md), criteria 3 and 8 | Both tools use the adjuster's own permissions, never a service or elevated identity; both records of a run share its run ID; who can read them | Client technical lead's and security engineer's confirmations (W3-CR23, W3-CR24) |
 | [NR-08](NR-08-draft-run-and-validated-note.md), criterion 10 | A test follows a saved draft by its run ID to exactly two successful tool calls | Client technical lead's confirmation (W3-CR23) |
 | [NR-09](NR-09-draft-panel-trace-and-human-review.md), criterion 8 and failure scenarios | Exact fields recorded for a rejection; the reason stays on the run, unchanged at 90 days; no rejection is saved if its audit write fails | Program trainer's question about the rejection audit trail |

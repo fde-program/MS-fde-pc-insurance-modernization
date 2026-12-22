@@ -38,20 +38,29 @@ LEADS = {"S1": "Please send", "S2": "Could you send"}
 CLOSINGS = {"E1": "Thanks.", "E2": "Many thanks."}
 KEYS = {"item_id", "lead_id", "closing_ids"}
 
-INSTRUCTIONS = (
-    "You choose phrases for a short request. Answer with one JSON object and nothing "
-    "else: no other text and no code fence. The object has exactly these keys: "
-    '"item_id" (copy the given item ID), "lead_id" (one ID from the openings) and '
-    '"closing_ids" (a list of zero to two different IDs from the closings). Use IDs '
-    "only; never write the phrases themselves."
-)
+# v2: v1 only said "no code fence", and both live replies on 2026-12-22 were fenced.
+PROMPT_VERSION = "next-request-live-check-v2"
+# The example's IDs are not in the catalog above, so a copied example fails the check.
+EXAMPLE_REPLY = '{"item_id": "example_item", "lead_id": "X1", "closing_ids": ["Y1"]}'
+INSTRUCTIONS = f"""You choose phrase IDs for a short request. Reply with one JSON object only.
+The first character of your reply must be {{ and the last must be }}.
+Write plain text, not Markdown, with nothing before or after the object.
+
+The object has exactly these keys:
+- "item_id": the given item ID, copied exactly
+- "lead_id": one ID from "openings"
+- "closing_ids": a list of zero to two different IDs from "closings"
+Use IDs only; never write the phrases themselves.
+
+Example of a complete reply, for different input:
+{EXAMPLE_REPLY}"""
 
 
 def build_request() -> ModelRequest:
     content = {"item_id": ITEM_ID, "openings": LEADS, "closings": CLOSINGS}
     return ModelRequest(
         feature="next_request_live_check",
-        prompt_version="next-request-live-check-v1",
+        prompt_version=PROMPT_VERSION,
         input_text=json.dumps(content, indent=2),
         max_output_units=MAX_OUTPUT_TOKENS,
         instructions=INSTRUCTIONS,
@@ -129,6 +138,7 @@ def live_check(
         "checks": checks,
         "failure_reason": result.fallback_reason,
         "code_fence_used": result.output_text.lstrip().startswith("```"),
+        "prompt_version": PROMPT_VERSION,
         "model": gateway.model_id,
         "region": gateway.region,
         "latency_ms": round(seconds * 1000),

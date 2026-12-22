@@ -6,7 +6,7 @@
 | Estimate | 1-2h, plus a manual live check (about 15 min) |
 | Depends on | NR-01 approval |
 | Blocks | NR-08 |
-| Status | Approved; not started |
+| Status | Built, not merged. **Criterion 5 passed** on 2026-12-22 at the third live attempt, with prompt v2, after two failures handled under criterion 6 ([results](../week-03/evaluation.md#1-nr-02-live-gateway-check)). AI drafting stays off until NR-08 and the business approvals |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR5, W3-CR8, W3-CR12, W3-CR17. Design: [architecture section 5](../week-03/architecture.md#5-model-call-limits-retries-and-accounting), [ADR 0008](../adr/0008-next-request-assistant.md) decision 3.
@@ -28,6 +28,12 @@ In:
 - `scripts/next_request_live_check.py`: dry run by default; `--live` makes one structured call on synthetic data.
 
 Out: changes to `ModelRequest`, `ModelResult`, or the Claim Brief's route and parsing; tools offered to the model; the run and its retry (NR-08).
+
+## Working assumption
+
+Gateway-level structured output enforcement for Nova Lite has not been confirmed. The implementation relies on explicit prompt instructions and strict application-level JSON validation. Invalid responses are rejected.
+
+Source: Theo Lindgren, client technical lead, 2026-12-22, who could not settle this and asked for it to be noted here (W3-WA14 in the [spec](../week-03/spec.md#24-working-assumptions-not-approved)). It is separate from W3-CR17: that covers native tool calling, which this design does not use; this covers the format of the model's answer.
 
 ## Acceptance criteria
 

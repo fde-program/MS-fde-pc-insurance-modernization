@@ -51,6 +51,44 @@ def _run(tmp_path, *script, seconds=1.5):
     return code, json.loads(path.read_text(encoding="utf-8")), client
 
 
+def test_the_prompt_states_the_format_and_shows_one_raw_json_example():
+    request = check.build_request()
+    assert request.prompt_version == check.PROMPT_VERSION == "next-request-live-check-v2"
+    lines = request.instructions.splitlines()
+    assert lines[0].endswith("Reply with one JSON object only.")
+    assert lines[1] == "The first character of your reply must be { and the last must be }."
+    assert lines[2] == "Write plain text, not Markdown, with nothing before or after the object."
+    for key in check.KEYS:
+        assert f'- "{key}": ' in request.instructions
+    assert "never write the phrases themselves" in request.instructions
+    # The example comes last and is itself what the check calls raw JSON; no fence is shown.
+    assert lines[-1] == check.EXAMPLE_REPLY
+    assert set(check.parse_answer(check.EXAMPLE_REPLY)) == check.KEYS
+    assert "`" not in request.instructions + request.input_text
+
+
+def test_the_example_shares_no_id_with_the_real_input():
+    example = check.parse_answer(check.EXAMPLE_REPLY)
+    ids = {example["item_id"], example["lead_id"], *example["closing_ids"]}
+    assert len(ids) == 3
+    assert ids.isdisjoint({check.ITEM_ID, *check.LEADS, *check.CLOSINGS})
+
+
+def test_copying_the_example_fails_the_check(tmp_path):
+    code, record, _ = _run(tmp_path, reply(text_block(check.EXAMPLE_REPLY)))
+    assert code == 1
+    assert record["checks"]["json_with_exact_keys"] and not record["checks"]["ids_valid"]
+
+
+@pytest.mark.parametrize("lead", check.LEADS)
+@pytest.mark.parametrize("closings", [(), ("E1",), ("E2",), ("E1", "E2"), ("E2", "E1")])
+def test_raw_json_with_any_permitted_ids_passes(tmp_path, lead, closings):
+    raw = answer(check.ITEM_ID, lead, closings)
+    code, record, _ = _run(tmp_path, reply(text_block(raw)))
+    assert code == 0 and record["passed"]
+    assert record["prompt_version"] == check.PROMPT_VERSION
+
+
 def test_a_good_answer_passes_every_point(tmp_path):
     code, record, client = _run(tmp_path, reply(text_block(GOOD)))
     assert code == 0 and record["passed"] and all(record["checks"].values())

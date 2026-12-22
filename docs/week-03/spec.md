@@ -1,6 +1,6 @@
 # Week 3 spec: next-request assistant
 
-Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 ([approval record](../tickets/README.md#week-3-approval-record)); the business rules, wording and workflow semantics are not approved, and customer drafting stays switched off. Implementation has not started. Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
+Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 ([approval record](../tickets/README.md#week-3-approval-record)); the business rules, wording and workflow semantics are not approved, and customer drafting stays switched off. Implementation has started with NR-02 only. Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
 
 ## 1. Problem
 
@@ -95,6 +95,7 @@ The client technical lead has confirmed that this meets the tool requirement (W3
 | W3-WA11 | The published Nova Lite on-demand price applies to the `us.` cross-region inference profile (not verified, [operations](../operations.md)) | AI platform administrator |
 | W3-WA12 | **Proposed exception:** the local role picker is accepted as simulated identity for the synthetic local prototype and its demo only; W3-CR22 stays open for real users, real data and any deployment | AI platform administrator |
 | W3-WA13 | A deterministic workflow with one AI step, without a loop or model-requested tools, is acceptable as Week 3 training work (section 2.2) | Program trainer |
+| W3-WA14 | Gateway-level structured output enforcement for Nova Lite has not been confirmed. The implementation relies on explicit prompt instructions and strict application-level JSON validation. Invalid responses are rejected. Source: Theo Lindgren, client technical lead, 2026-12-22, who could not settle this and asked for it to be recorded as a working assumption. Separate from W3-CR17, which is about native tool calling | Open: the client technical lead cannot confirm it |
 
 ### 2.5 Pending decisions
 
