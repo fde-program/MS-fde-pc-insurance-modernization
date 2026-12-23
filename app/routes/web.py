@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import time
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import quote
@@ -11,12 +13,13 @@ from fastapi import APIRouter, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.auth import (
-    COOKIE_NAME,
     current_actor,
     require_actor,
     require_permission,
+    session_actor_id,
     verify_csrf,
 )
+from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_brief import (
@@ -29,6 +32,9 @@ from app.modernization.claim_brief import (
     fallback_reason_text,
 )
 from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
+from app.modernization.next_request_access import authorize_claim
+from app.modernization.next_request_rules import NextRequestPanel
+from app.modernization.next_request_rules import build_panel as next_request_panel
 from app.modernization.policy_documents import Resolved
 from app.modernization.policy_privacy import MAX_RAW_QUESTION_CHARS
 from app.modernization.policy_results import (
@@ -47,6 +53,7 @@ from app.routes.policy_documents import claim_resolution
 
 router = APIRouter()
 logger = logging.getLogger("loss_desk.policy_search")
+next_request_logger = logging.getLogger("loss_desk.next_request")
 
 
 def templates(request: Request):
@@ -77,7 +84,7 @@ def set_session(request: Request, actor_id: str = Form(...)):
         raise HTTPException(status_code=400, detail="Unknown local role.")
     response = redirect("/", notice=f"Working as {actor.name}.")
     response.set_cookie(
-        COOKIE_NAME,
+        request.app.state.settings.session_cookie,
         actor.id,
         httponly=True,
         samesite="lax",
@@ -92,7 +99,7 @@ def clear_session(request: Request, csrf: str = Form(...)):
     actor = require_actor(request)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     response = redirect("/welcome")
-    response.delete_cookie(COOKIE_NAME)
+    response.delete_cookie(request.app.state.settings.session_cookie)
     return response
 
 
@@ -333,6 +340,34 @@ def _policy_panel(request: Request, claim_number: str) -> PolicyPanel | None:
     return idle_panel(resolved[1]) if resolved else None
 
 
+def _next_request_panel(request: Request, claim) -> NextRequestPanel | None:
+    """The next-request panel for the claim's assigned adjuster, or None for everyone else.
+
+    Opening the claim page is not an attempt to use the assistant, so leaving the panel out
+    is not recorded as a denial (NR-04, decision open with the security engineer).
+    """
+    number = claim["claim_number"]
+    try:
+        with closing(connect(request.app.state.repositories.database_path)) as connection:
+            access = authorize_claim(
+                connection, session_actor_id(request), number, Permission.VIEW_CLAIM
+            )
+    except sqlite3.Error:
+        next_request_logger.warning("next_request event=panel_access_unavailable")
+        return None
+    if not access:
+        return None
+    preview = request.app.state.next_request_preview
+    choice = request.query_params.get("preview_line") if preview else None
+    try:
+        return next_request_panel(claim, preview=preview, choice=choice)
+    except Exception as exc:  # noqa: BLE001 - the claim page must render without the panel
+        next_request_logger.warning(
+            "next_request event=panel_unavailable error=%s", type(exc).__name__
+        )
+        return NextRequestPanel(None, preview)
+
+
 def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None = None):
     claim_number = claim["claim_number"]
     if policy is None:
@@ -341,8 +376,9 @@ def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None
     ai = {"reason": "", **ai}
     if ai["state"] == "idle" and not ai_enabled:
         ai = {"state": "fallback", "reason": FALLBACK_REASON_NOT_CONFIGURED}
-    current = ClaimStatus(claim["status"])
-    transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    # A status the application does not know allows no transition; the page still opens.
+    allowed = request.app.state.allowed_transitions.get(claim["status"], ())
+    transitions = [item.value for item in allowed]
     snapshot_view = coverage_view(claim["coverage_snapshot"])
     mirror_diverged = (
         claim["policy_status"] != "ACTIVE"
@@ -367,6 +403,7 @@ def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None
             ai_questions=[text for _, text in QUESTIONS],
             transitions=transitions,
             policy=policy,
+            next_request=_next_request_panel(request, claim),
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),
     )

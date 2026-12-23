@@ -6,8 +6,8 @@
 | Estimate | 5-6h |
 | Depends on | NR-06, NR-08 |
 | Blocks | NR-10 |
-| Status | Approved; not started |
-| Client approval | Approved 2026-12-22 on the program platform (claims manager). **The workflow semantics (decision table question 6) are still pending**; the later clarification is listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
+| Status | Revised for decision table version 0.4 (criterion 2); not started |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). The approve and reject workflow is confirmed (2026-12-22). The revision for decision table 0.4 is pending confirmation; later changes are listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
 Requirements: W3-CR2, W3-CR3, W3-CR6, W3-CR13, W3-CR16. Design: [architecture section 10](../week-03/architecture.md#10-user-interface), [security section 1](../week-03/security-privacy.md#1-access-control).
 
@@ -26,7 +26,7 @@ Out: editing, sending, templates, claim status changes; a director view (pending
 ## Acceptance criteria
 
 1. The five panel states in [architecture section 10](../week-03/architecture.md#10-user-interface) (the rule-result state comes from NR-04) render with one shared message component, existing styles, `role="status"` messages, keyboard-operable controls, and a trace that collapses to labelled rows on narrow screens. The in-progress text says it can take up to 45 seconds.
-2. The draft shows the badge "AI-drafted request - not sent - recipient not confirmed", the server-rendered note (escaped), and the "why" from the stored snapshot, visually separate from recorded facts; customer request and internal steps are separate.
+2. A customer draft (B1, B2) shows the badge "AI-drafted request - not sent - recipient not confirmed"; an internal follow-up (A) shows "AI-drafted internal follow-up for the evidence reviewer - not sent". Both show the server-rendered note (escaped), and the "why" from the stored snapshot, visually separate from recorded facts; customer request and internal steps are separate.
 3. The trace shows the run ID and one row per tool execution and model attempt (step, action, authorization with reason, status, time) and totals (tool executions, attempts, tokens, estimated cost, total time).
 4. Panel, trace, approve and reject are available only to the assigned adjuster through the NR-03 boundary; route tests over every role and the second adjuster return no draft, reason or trace.
 5. Review is one transaction that checks: actor boundary; the run belongs to this claim; status `DRAFT`; under 7 days (computed from the run time; no expiry job); fingerprint unchanged. Approve also requires "I reviewed the partner intake" when the flag is raised; reject does not.

@@ -58,6 +58,8 @@ These are executable, not narrative; each has tests and a reproducible pressure 
 | --- | --- | --- |
 | HTTP and security headers | `app/main.py`, `app/routes/` | local entrypoints, CSP, forms, JSON responses |
 | Authorization | `app/auth.py`, `app/domain.py` | role permissions, CSRF, actor cookie lookup |
+| Next-request rules and panel | `app/modernization/next_request_rules.py` | decision table 0.4, exact wording, evidence on file, fingerprint; no model, every line switched off |
+| Next-request assistant access | `app/modernization/next_request_access.py` | assigned-adjuster check, denial audit |
 | Claim behavior | `app/services/claims.py` | first notice, state gates, human decisions, frozen-limit checks, audit events |
 | Evidence behavior | `app/services/evidence.py` | append-only evidence and review outcomes |
 | Legacy integrations | `app/legacy/` | snapshot generations, Polaris extract import, v1 bridge contract |

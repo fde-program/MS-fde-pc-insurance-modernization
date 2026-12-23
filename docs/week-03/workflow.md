@@ -13,7 +13,9 @@ Legend: `[D]` deterministic code, `[M]` model call, `[T]` server tool execution,
  |    session actor (local role picker = simulated identity, NOT authenticated;
  |    W3-CR22 unmet; proposed prototype exception W3-WA12)
  |    -> permission draft_next_request -> claim exists -> actor is the assigned adjuster
- |    --x fail: panel not rendered / 401 / 403, no claim data, no draft
+ |    --x fail when only opening the claim page: the page opens without the panel;
+ |        no denial recorded (proposed, open with the security engineer)
+ |    --x fail on a direct assistant request: 401 / 403, no claim data, no draft
  |                                                       (A:next_request.denied {reason})
  |
 [D2] Read records (read-only) and compute canonical facts
@@ -21,21 +23,24 @@ Legend: `[D]` deterministic code, `[M]` model call, `[T]` server tool execution,
  |    intake flag: count > 0 | row missing | value invalid | check failed => RAISED
  |    raised: banner + activation record NOW, whatever D3 decides and with no run
  |      (once per claim and reason)     (A:next_request.intake_flag {claim, reason})
- |    fingerprint F0 (fp1) = hash(status, evidence, coverage availability, flag, rule+version)
+ |    fingerprint F0 (fp1) = hash(status, evidence, coverage availability, flag, line+version)
  |
-[D3] Decision table v0.3 -> findings with owners -> at most one customer item
- |    --~ decided / ready for decision / all verified: "No request needed"
- |    --~ unreadable coverage / unclassified evidence / unexpected status /
- |        applicability unknown: "Manual review"
- |    --~ internal steps only (evidence review, checksum, coverage not migrated)
- |    --~ selected rule or wording not approved: "Possible gap - rule pending approval"
- |    each of these: panel shows rule results, no button, no run, 0 model calls
+[D3] Decision table v0.4 -> evidence on file, internal steps, requests offered
+ |    show every evidence record first; nothing is called missing or recommended
+ |    A  driver statement waiting for review -> internal follow-up offered
+ |    B  statement (B1) or repair estimate (B2) -> offered on every open claim
+ |    --~ decided / ready for decision: "No request needed"
+ |    --~ unreadable coverage / unclassified evidence / unexpected status: "Manual review"
+ |    --~ line not approved: "Pending approval", no selection control
+ |    each of these: no button, no run, 0 model calls
  |    (a raised intake flag was already recorded at D2)
  |
-[H] Approved customer item selected -> adjuster presses "Find next request" (POST)
+[H] Adjuster chooses the internal follow-up (A), or SELECTS a document (B1 or B2)
+ |    -> presses "Prepare draft" (POST). Selecting is not approving: see H8
  |
 [D4] Start the run (one BEGIN IMMEDIATE transaction)
  |    actor boundary again + form token -> recompute D2/D3
+ |    -> selection is an approved line still offered on this claim?  --~ no: refused, no run
  |    -> no RUNNING run younger than 90 s for the claim -> cooldown 15 s
  |    -> AI configured, gateway set, worst-case run cost <= USD 0.01
  |    --~ busy / cooldown / budget used / AI unavailable: rule results only
@@ -72,10 +77,10 @@ Legend: `[D]` deterministic code, `[M]` model call, `[T]` server tool execution,
  |    then extract the text: {item_id, lead_id, closing_ids}
  |
 [D]  Validate (IDs only; the model writes no customer text)
- |    V1 shape -> V2 item = selected rule, rule and catalog approved
- |    -> V3 approved opening, 0-2 different approved closings
+ |    V1 shape -> V2 item = selected line, line approved
+ |    -> V3 the exact ID combination of that line's approved text
  |    --~ any check fails: no AI draft, failed check named (no repair call)
- |    render: opening + description of the SELECTED RULE + closings
+ |    render: the approved text of the SELECTED LINE, word for word
  |
 [D7] Save (one short transaction; working memory discarded after this step)
  |    run still RUNNING and the claim's newest? actor still permitted and assigned?
@@ -107,10 +112,13 @@ Legend: `[D]` deterministic code, `[M]` model call, `[T]` server tool execution,
 ```mermaid
 flowchart TD
     A[Adjuster opens a claim] --> B[The system checks the claim records using approved rules - no AI]
-    B -->|Claim decided or nothing missing| C[No request needed]
-    B -->|Only internal checks remain| D[Internal step shown, with who acts]
-    B -->|Records unclear or rule not approved| E[Manual review or pending approval]
-    B -->|One missing customer item| F[Adjuster asks for a draft. The system checks access and reads the claim with two read-only tools]
+    B -->|Claim decided or ready for decision| C[No request needed]
+    B -->|Records unclear or wording not approved| E[Manual review or pending approval]
+    B -->|Open claim| V[The adjuster sees the evidence already on file]
+    V -->|A driver statement waits for review| D[Internal follow-up for the evidence reviewer]
+    V -->|The customer needs to send something| P[The adjuster selects the document: statement or repair estimate]
+    D --> F[Adjuster asks for a draft. The system checks access and reads the claim with two read-only tools]
+    P --> F
     F -->|Access is not allowed| S[Stopped. Nothing drafted. The attempt is recorded]
     F --> M[The AI picks from approved phrases - one call]
     M -->|The AI unexpectedly asks for a tool| S

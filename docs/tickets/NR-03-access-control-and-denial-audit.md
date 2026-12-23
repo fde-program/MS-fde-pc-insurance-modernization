@@ -6,7 +6,7 @@
 | Estimate | 3-4h |
 | Depends on | NR-01 approval |
 | Blocks | NR-04, NR-07, NR-08, NR-09 |
-| Status | Approved; not started |
+| Status | Built, not merged; independent review passed |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR2, W3-CR7, W3-CR13, W3-CR15, W3-CR21, W3-CR22. Design: [security section 1](../week-03/security-privacy.md#1-access-control), [section 5](../week-03/security-privacy.md#5-identity-and-the-local-role-picker).

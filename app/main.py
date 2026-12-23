@@ -82,6 +82,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.policy_searcher = None
     app.state.policy_cooldown_seconds = POLICY_COOLDOWN_SECONDS
     app.state.policy_last_calls = {}
+    # Next-request panel (NR-04): only scripts/next_request_preview.py turns the preview on.
+    app.state.next_request_preview = False
     app.state.policy_pseudonymizer = ClaimPseudonymizer.from_env()
     configure_policy_logging()
     app.state.tool_specs = TOOL_SPECS

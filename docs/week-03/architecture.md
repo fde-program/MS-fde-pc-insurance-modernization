@@ -4,22 +4,22 @@ Decisions are recorded in [ADR 0008](../adr/0008-next-request-assistant.md); dia
 
 ## 1. Shape and step types
 
-One assistant, two read-only tools run by the application, one model call, one human decision. The application always runs both tools, in a fixed order, before the model is called. The model is offered no tools, an unexpected tool request in its reply stops the run, and there is no loop. Why: both tools are always needed, neither depends on the other's result, and the item is chosen by rules. The trade-offs are in [spec section 2.2](spec.md#22-training-guidance-and-trade-offs).
+One assistant, two read-only tools run by the application, one model call, one human decision. The application always runs both tools, in a fixed order, before the model is called. The model is offered no tools, an unexpected tool request in its reply stops the run, and there is no loop. Why: both tools are always needed, neither depends on the other's result, and the request is set by the rules and the adjuster's selection. The trade-offs are in [spec section 2.2](spec.md#22-training-guidance-and-trade-offs).
 
 Every step is one of three kinds, labelled in the UI, the trace and the diagrams:
 
 | Kind | Steps | Can change business state? |
 |---|---|---|
-| **[D] Deterministic code** | Actor resolution, request checks, gap rules, intake flag, run start, tool authorization and execution, cost charging, validation, rendering the note, saving, audit, retention | Writes only run, ledger and audit records |
+| **[D] Deterministic code** | Actor resolution, request and selection checks, request rules, intake flag, run start, tool authorization and execution, cost charging, validation, rendering the note, saving, audit, retention | Writes only run, ledger and audit records |
 | **[M] Model** | One call that answers with the item ID and approved phrase IDs | No. Output is IDs, checked before anything is shown |
-| **[H] Human** | Approve or reject the draft; choose the recipient; any claim action | Approval records acceptance only; claim actions stay in the existing screens |
+| **[H] Human** | Select the document for a customer request; approve or reject the draft; choose the recipient; any claim action | Approval records acceptance only; claim actions stay in the existing screens |
 
 ## 2. Components and reuse
 
 | Component (proposed) | Responsibility | Ticket | Reuses |
 |---|---|---|---|
 | Trusted actor boundary | One function that resolves the actor from the server-side session and checks permission and assignment; used by every route, tool execution, the save step, review and audit | NR-03 | `require_actor`, `require_permission`, `ROLE_PERMISSIONS` |
-| `app/modernization/next_request_rules.py` | Canonical claim facts, decision table, phrase catalog, selection, versioned fingerprint | NR-04 | `build_facts()` and its flags ([claim_brief.py](../../app/modernization/claim_brief.py)), `coverage_view()` |
+| `app/modernization/next_request_rules.py` | Canonical claim facts, decision table, phrase catalog, which requests are offered, selection check, versioned fingerprint | NR-04 | `build_facts()` and its flags ([claim_brief.py](../../app/modernization/claim_brief.py)), `coverage_view()` |
 | `app/modernization/next_request_store.py` | Runs, explanation snapshot, cost ledger, review, retention | NR-05, NR-09 | `transaction()` (BEGIN IMMEDIATE), `record_audit()` |
 | `app/modernization/next_request_intake.py` | Partner-intake review flag | NR-06 | `fnol_submissions`, `claims.created_by`; no schema change |
 | `app/modernization/next_request_tools.py` | Two read-only projections and one function that authorizes, runs and audits a tool | NR-07 | `TOOL_SPECS` names and permissions ([local_baseline.py](../../app/modernization/local_baseline.py)), unchanged |
@@ -70,7 +70,7 @@ The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock
 
 ## 5. Model call: limits, retries and accounting
 
-**Prompt:** fixed, versioned instructions; the selected rule's item ID; the phrase catalog (IDs with their text); the two tool results. One user message, one answer, no conversation.
+**Prompt:** fixed, versioned instructions; the selected line's item ID; the phrase catalog (IDs with their text); the two tool results. One user message, one answer, no conversation.
 
 | Limit | Value | Basis |
 |---|---|---|
@@ -111,15 +111,15 @@ The answer is a JSON object with exactly `item_id` (string), `lead_id` (string) 
 | # | Check | How |
 |---|---|---|
 | V1 | Shape | JSON object; exactly the three keys; correct types |
-| V2 | Matches the selected rule | `item_id` equals the selected rule's item; rule and phrase catalog approved |
-| V3 | Approved IDs only | `lead_id` is an approved opening; `closing_ids` has 0 to 2 different approved closings |
+| V2 | Matches the selected line | `item_id` equals the item of the line the server recorded at run start (A, B1 or B2); that line is approved |
+| V3 | Exact approved wording | `lead_id` and `closing_ids` are exactly the combination that produces the line's approved text; any other combination, even of known IDs, is rejected |
 | V4 | Facts unchanged | The fingerprint recomputed at save equals the one at run start |
 
-**Rendering (server):** the opening, the item description of the *selected rule* (the server's choice, never the model's), the ending punctuation, then the closings. Because the note is assembled only from approved text, amounts, deadlines, decision language, personal details and other documents cannot appear. A test renders every possible combination and checks it against those exclusions (Week 1 decision-word list and private-echo patterns, plus digits, deadline and coverage words, and other document names) and the 600-character limit; it runs whenever the catalog changes.
+**Rendering (server):** the approved text of the *selected line*, never text from the model. A is one complete sentence with no closing; B1 and B2 are "Please send us", the document description, and "Thank you." ([exact texts](decision-table.md#7-approval-requested-from-the-claims-manager)). Because the note is assembled only from approved text, amounts, deadlines, decision language, personal details and other documents cannot appear. A test shows that exactly three notes can be rendered and checks them against those exclusions (Week 1 decision-word patterns; e-mail, phone, address and reference patterns; digits; deadline and coverage words; other document names) and the 600-character limit; it runs whenever the catalog changes.
 
-**What the model adds.** Little in version 1: it picks an opening and closings. The value for adjusters comes from the rules, the evidence shown and the ready note. The call is one replaceable step: richer approved wording could give it more to do, and removing it would not change the rest. Either needs approval and evaluation evidence. The adjuster's approval stays mandatory.
+**What the model adds.** Very little: its role is unchanged, but with exact wording only one answer is valid for each line. The value for adjusters comes from the evidence shown, the checks and the ready note. The call is one replaceable step: richer approved wording could give it more to do, and removing it would not change the rest. Either needs approval and evaluation evidence. The adjuster's approval stays mandatory.
 
-The note is displayed escaped, labelled "AI-drafted request - not sent - recipient not confirmed". The "why" beside it comes from the stored explanation snapshot, not from the model.
+The note is displayed escaped. A customer request is labelled "AI-drafted request - not sent - recipient not confirmed"; an internal follow-up "AI-drafted internal follow-up for the evidence reviewer - not sent". The "why" beside it comes from the stored explanation snapshot, not from the model.
 
 ## 7. Memory and context
 
@@ -139,9 +139,9 @@ The note is displayed escaped, labelled "AI-drafted request - not sent - recipie
 
 Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `security_stop`), `DRAFT`; then `DRAFT` -> `APPROVED`, `REJECTED` or `SUPERSEDED` (a newer draft for the claim). A draft older than 7 days is shown as expired and cannot be reviewed; no status change is needed for that. A `RUNNING` row older than 90 s is shown as "did not finish".
 
-**Explanation snapshot** (stored on the run, shown with the draft so the "why" stays as it was): rule ID and table version, item ID, request class, evidence references with normalized category and status, internal findings with owners, intake flag state and reason, observation time, prompt and model version, fingerprint.
+**Explanation snapshot** (stored on the run, shown with the draft so the "why" stays as it was): selected line and table version, item ID, audience, that the adjuster selected it, evidence references with normalized category and status, internal findings with owners, intake flag state and reason, observation time, prompt and model version, fingerprint.
 
-**Fingerprint contract** (versioned, `fp1`): SHA-256 over the claim status, the full evidence set (ID, normalized category, status), coverage availability, the intake flag state and reason, the rule ID and table version. The rules, save step and review all use this one function.
+**Fingerprint contract** (versioned, `fp1`): SHA-256 over the claim status, the full evidence set (ID, normalized category, status), coverage availability, the intake flag state and reason, the selected line and table version. The rules, save step and review all use this one function.
 
 **Saving** happens in one short transaction after the model answers: the run must still be `RUNNING` and be the claim's newest run; the actor's permission and assignment are re-checked; the facts are re-read and the fingerprint recomputed. Any mismatch ends the run `NO_DRAFT` (`stale` or `not_authorized`) and nothing is saved as a draft. No transaction is held across a model call.
 
@@ -154,9 +154,10 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 | | Run in progress, cooldown | Run table, cooldown map | Refuse | "A draft is already being prepared" or "Please wait before trying again" | Yes |
 | | Claim cost budget used | Ledger | No model call | "AI budget for this claim is used. Rule results only" | Yes |
 | | AI not configured, prices unset or too high for the caps, gateway missing | Configuration | No model call | "AI drafting unavailable: <reason>" with rule results | Yes |
-| Gap rules | Records unreadable | Database error | Stop | "Records could not be read. Try again" | Yes |
-| | Coverage unreadable, unclassified evidence, unexpected status, applicability unknown | Rules | Manual review | "Manual review: ..." with the reason | Yes |
-| | Rule or catalog not approved | Approval gate | No model call | "Possible gap - rule pending approval" | Yes |
+| Request rules | Records unreadable | Database error | Stop | "Records could not be read. Try again" | Yes |
+| | Coverage unreadable, unclassified evidence, unexpected status | Rules | Manual review | "Manual review: ..." with the reason | Yes |
+| | Line not approved | Approval gate | No selection control, no model call | "Pending approval" | Yes |
+| | Selection missing, unknown, switched off or no longer offered | Selection check at run start | No run, no model call | "Choose one of the listed documents" or "This request is no longer available" | Yes |
 | Intake flag | Count missing, invalid, or check fails | Flag check | Flag raised (never cleared by doubt); activation audited even if no run starts | Reason-specific intake banner | Yes |
 | | Activation record cannot be written | Exception | Flag and banner stay; technical-log warning; tried again when the claim is next opened | Reason-specific intake banner | Yes |
 | Tool execution | Access lost since the run started | Actor boundary before each tool | Security stop; tool not run; model not called | Security message | Yes |
@@ -173,18 +174,19 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 | Review | Stale, expired, already reviewed, access lost, run from another claim | Review transaction | Refuse, audited | Matching message; no change | Yes |
 | Retention | Cleanup error | Exception | Technical-log warning; retried at the next start-up or scheduled run | Nothing | Yes |
 
-**Pre-existing limitation:** the claim page itself fails when a claim's frozen coverage snapshot is unreadable ([web.py](../../app/routes/web.py) `_claim_page` calls `coverage_view()` unguarded). The assistant's own functions handle this case (R-COVERAGE-UNREADABLE) and are tested directly; the page failure is not fixed in Week 3.
+**Pre-existing limitation:** the claim page itself fails when a claim's frozen coverage snapshot is unreadable ([web.py](../../app/routes/web.py) `_claim_page` calls `coverage_view()` unguarded). The assistant's own functions handle this case (R-COVERAGE-UNREADABLE) and are tested directly; the page failure is not fixed in Week 3. An unknown claim status and an unsupported generation marker that the reader accepts (for example `schemaVersion: 9`) do not break the page: it opens with "Manual review", and an unknown status allows no transition (NR-04).
 
 ## 10. User interface
 
-A "Next request" panel on the claim page, rendered only for the claim's assigned adjuster (the server enforces it on every route; hiding is not the control).
+A "Next request" panel on the claim page, between the Claim Brief and Policy wording, rendered only for the claim's assigned adjuster (the server enforces it on every route; hiding is not the control).
 
-- **Recorded facts first:** "From the claim records" lists each finding with its owner, rule ID and approval status, and the evidence it rests on (evidence number, category, status). Customer items and internal steps are visually separate ("Customer request" versus "Internal step - evidence reviewer").
+- **Evidence on file first (W3-CR26):** "Already on file" lists every evidence record (number, type, title, status, date added) before any choice, and each document choice shows the records of that type, or "None on file". It informs the adjuster and never blocks or selects a choice. Titles are shown to the assigned adjuster only and never reach the model.
+- **Two separate areas:** "Internal step - evidence reviewer" and "Customer request - you choose the document", each with its approval status. Nothing is preselected, recommended or called missing.
 - **Five states, each with a message variant:**
-  1. **Rule result:** no request needed, internal steps only, manual review, or pending approval; the button appears only when an approved customer item is selected.
+  1. **Rule result:** no request needed, internal steps only, manual review, or pending approval; "Prepare draft" appears only for an approved line, and a customer request also needs a selected document.
   2. **In progress:** button disabled, "Checking records and drafting...", "This can take up to 45 seconds"; existing spinner.
   3. **No AI draft:** one message naming the reason (AI unavailable, budget used, took too long, failed check, claim changed, or the distinct security-stop message), with the rule result still shown.
-  4. **Draft:** badge "AI-drafted request - not sent - recipient not confirmed"; Approve and Reject; Reject needs a reason (required, limit shown, "do not include personal details").
+  4. **Draft:** the badge for its audience (section 6); Approve and Reject; Reject needs a reason (required, limit shown, "do not include personal details").
   5. **Reviewed:** "Approved. Nothing was sent. Claim status unchanged.", "Rejected. Reason recorded. Nothing was sent.", "Expired" or "Replaced by a newer draft".
 - **Partner intake banner** when the flag is raised, with a reason-specific message, in every panel state (including rule results with no draft); Approve then needs the "I reviewed the partner intake" confirmation. Reject does not.
 - **Trace (collapsed by default):** run ID; one row per tool execution and model attempt: step, action, authorization (allowed or denied with reason), status, time. Totals: tool executions, attempts, tokens, estimated cost, total time.

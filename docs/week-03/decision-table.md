@@ -1,135 +1,120 @@
-# Week 3 decision table: which one request comes next
+# Week 3 decision table: next-step requests
 
-Status: **version 0.3, proposed. No rule below is approved.** The ticket approvals of 2026-12-22 do not approve any rule, wording or workflow semantics. Every customer-facing rule stays switched off until the claims manager approves it in writing (W3-ED7). Implemented in [NR-04](../tickets/NR-04-decision-table-and-why-panel.md).
+**Version 0.4, 2026-12-22.** Replaces version 0.3. Status updated the same day after the claims manager's review: rules and wording are unchanged; only the status entries and a note at the start of part 3 are new. This file is complete on its own; the links are only for engineers.
 
-The rules decide; the model only drafts the note for the item the rules picked. Evidence counts alone never pick the item: "fewer than 2 verified" says something is missing, not what. The table therefore works per item, and each customer item states when it applies, what satisfies it and how it is worded.
+| Part | Content | Status |
+|---|---|---|
+| 1 | Rules the application already enforces | In use today; no approval needed |
+| 2 | Human review of a draft | Confirmed by the claims manager; not built yet |
+| 3 | Scenarios A and B, with exact wording | **Business agreement confirmed by the claims manager by email, 2026-12-22, 17:15. Not switched on yet** |
+| 4 | Mandatory items, replacements, priority and other wording | **Not approved. Switched off** |
+| 5 | Safeguards | Always apply |
+| 6 | Examples on existing claims | For checking parts 1 and 3 |
+| 7 | Approval requested | Three texts to approve or correct |
 
-## 1. Where the proposals come from
+## 1. Rules the application already enforces
 
-Nothing here is a documented Juniper Vale requirement. Each rule is derived from the application and its data, and labelled with its source:
+| Rule | What the application does | Code |
+|---|---|---|
+| Claim path | Submitted -> Under review -> Evidence required or Ready for decision. Evidence required goes back to Under review only | [domain.py](../../app/domain.py) |
+| Resume review | Leaving Evidence required needs **at least 1 verified** evidence record | [claims.py](../../app/services/claims.py) |
+| Ready for decision | Leaving Under review for Ready for decision needs **at least 2 verified** evidence records | [claims.py](../../app/services/claims.py) |
+| Claim decision | Only an adjuster can approve or deny, only when the claim is Ready for decision, with a written reason. Approved and denied claims cannot change status | [claims.py](../../app/services/claims.py) |
+| Evidence review | Only an evidence reviewer can mark a received record Verified or Rejected, once, with a note | [evidence.py](../../app/services/evidence.py) |
 
-- **System rule:** behaviour the application already enforces. Decided claims cannot change (`ALLOWED_TRANSITIONS` in [app/domain.py](../../app/domain.py)). A claim reaches "Ready for decision" only with at least 2 verified evidence records ([app/services/claims.py](../../app/services/claims.py), transition gate). Evidence moves RECEIVED -> VERIFIED or REJECTED only by an evidence reviewer ([app/services/evidence.py](../../app/services/evidence.py)).
-- **Data-derived:** what the application and seeded claims show. The evidence form offers `estimate`, `statement`, `photo_note` and `report` ([claim_detail.html](../../app/templates/claim_detail.html)); the service accepts any non-empty text. The one open claim that meets the decision gate, JVM-CL-260014, holds one verified statement (its source is a recorded call transcript simulation) and one verified estimate. The approved pre-migration claim JVM-CL-250871 holds an estimate and an inspection report.
-- **Proposed:** our choice where neither of the above decides. These need the claims manager's approval or correction.
+**These are counts, not document requirements.** Any two verified records meet the "2 verified" rule, even two of the same type. The evidence form offers four types (estimate, statement, photo note, report), but the application requires none of them for any claim. A count can say "not enough verified evidence"; it cannot say which document is missing.
 
-## 2. Outcome classes
+## 2. Human review of a draft (confirmed)
 
-| Class | Meaning | Who acts | Customer draft |
+- The adjuster approves or rejects every draft.
+- **Approving** records that the adjuster accepts the draft. Nothing is sent and the claim status does not change.
+- **Rejecting** requires a written reason.
+- The adjuster decides who receives a customer request. Until then the draft says "Recipient not confirmed".
+- Approving a draft is never a claim decision.
+
+## 3. Scenarios A and B (business agreement confirmed, not switched on)
+
+The claims operations director confirmed that both scenarios meet the business need. The claims manager also wants the evidence already on file to be visible, to help prevent duplicate requests; see "Already on file" in scenario B.
+
+Both apply only to claims that are Submitted, Under review or Evidence required. Ready for decision, approved and denied claims get no draft. The wording is fixed: the assistant cannot add, remove or change a word.
+
+### Scenario A: internal evidence review
+
+| | |
+|---|---|
+| When | One driver statement is on file with status Received, so it still waits for verification |
+| How it is recognised | Evidence type "statement" with the title "Driver statement". Any other statement waiting for review is listed, with no draft |
+| Who it is for | The evidence reviewer. It is never a customer request |
+| **Exact wording (A)** | **"Please review the driver statement already on file and record the verification outcome."** |
+| What it does not do | Recommend an outcome, verify or reject the evidence, make a claim decision or change the claim status |
+| After approval | Nothing is sent. The adjuster passes the follow-up to the evidence reviewer |
+
+### Scenario B: customer request chosen by the adjuster
+
+| | |
+|---|---|
+| When | The claim's adjuster decides that this claim needs a document, and selects it |
+| Choices | Statement or repair estimate, one per draft. Nothing is selected in advance and the system recommends neither |
+| **Exact wording (B1, statement)** | **"Please send us a statement describing what happened. Thank you."** |
+| **Exact wording (B2, repair estimate)** | **"Please send us a repair estimate for the damage. Thank you."** |
+| Already on file | Before the choice, the screen lists the claim's evidence and its status, so the adjuster can avoid asking twice. It does not block the choice |
+| What it does not do | Make either document mandatory, for this claim or any other |
+
+**Selecting and approving are two separate actions by the adjuster:**
+
+| | 1. Select the document | 2. Approve or reject the draft |
+|---|---|---|
+| Question answered | "Which document does this claim need?" | "Is this draft right to use?" |
+| Result | A draft is prepared. It is not accepted yet | Acceptance, or rejection with a reason, is recorded |
+| Can it be skipped? | No. Without a selection there is no customer draft | No. Selecting a document never approves the draft |
+
+Neither action sends anything or changes the claim status.
+
+## 4. Not approved: switched off
+
+Kept from version 0.3 so nothing is lost. None of these comes from a documented company requirement. **Approving part 3 does not approve anything here.** Each needs its own written approval.
+
+| Assumption | Version 0.3 proposal | Rule names |
+|---|---|---|
+| Mandatory items | Every open claim needs a verified statement and a verified repair estimate; the system finds the missing one, and says "nothing needed" when both are verified | R-MISSING-STATEMENT, R-MISSING-ESTIMATE, R-ALL-VERIFIED |
+| Automatic replacement | If every statement (or estimate) was rejected, the system asks for "a new statement describing what happened" or "a new repair estimate for the damage" | R-REPLACE-STATEMENT, R-REPLACE-ESTIMATE |
+| Priority | Replacements before missing items; statement before estimate; an internal review does not hold up a request for a different item | Selection order |
+| Other wording | Openings "To continue with your claim, please send us" and "Could you please send us"; closings "Thank you for your help with your claim." and "If you have any questions, please contact your adjuster." | L2, L3, C2, C3 |
+
+**Still open, needed only if these are taken up later:** whether a recorded call transcript counts as a statement; whether an inspection report or photo note is ever requested; whether documents differ by line of business or type of loss.
+
+## 5. Safeguards that always apply
+
+- **Access:** only the claim's assigned adjuster can select a document, or see, approve or reject a draft (the assigned-adjuster rule is a working assumption with the security engineer). Anyone else is refused, sees no claim data, and the refusal is recorded.
+- **Unclear records stop drafting:** an unknown claim status, unreadable coverage or an unknown evidence type gives "Manual review" and no draft.
+- **Coverage and checksums:** missing coverage amounts and evidence checksums waiting for backfill are shown as recorded facts. They never trigger a request, and no amount is guessed or put in a draft.
+- **Privacy:** drafts contain no names, contact details, claim or policy numbers, amounts or deadlines.
+- **Changed claims:** if the claim's records change after a draft is prepared, the draft can no longer be approved.
+- **Partner claims:** a possible intake conflict shows a warning, and the adjuster must confirm having reviewed the intake before approving. It never selects a document or affects a claim decision.
+- **Record keeping:** who approved or rejected, when, and for which claim is recorded. The rejection reason is kept with the draft.
+
+For engineers, version 0.3 rule names: R-DECIDED and R-READY are the status limits in part 3; R-STATUS, R-COVERAGE-UNREADABLE, R-UNCLASSIFIED, R-CHECKSUM and R-COVERAGE-NOT-MIGRATED are the safeguards above; R-VERIFY-ITEM becomes scenario A for driver statements and a listed fact for anything else; R-APPLICABILITY matters only if mandatory items are approved.
+
+## 6. Examples on existing claims (expected results once approved)
+
+| Claim | Records today | Scenario A | Scenario B |
 |---|---|---|---|
-| MISSING_ITEM | An applicable core item has no evidence record | Customer | Yes, if the rule and its wording are approved |
-| REPLACEMENT | An applicable core item's only evidence was rejected | Customer | Yes, if the rule and its wording are approved |
-| INTERNAL_VERIFICATION | A core item is received and awaits review, or a checksum awaits backfill | Evidence reviewer or operations | Never |
-| COVERAGE_UNAVAILABLE | Frozen coverage has limits or deductibles not migrated | Records team | Never. A draft never mentions coverage or amounts |
-| NO_REQUEST | Claim decided, ready for decision, or all applicable core items verified | Nobody | Never |
-| INSUFFICIENT_INFORMATION | The records cannot establish the next request safely | Adjuster (manual review) | Never |
+| JVM-CL-260015, Evidence required | Driver statement received, not verified | Follow-up offered | Available if the adjuster selects a document |
+| JVM-CL-260016, Submitted | No evidence | No | Available. The screen says "no evidence recorded", not which document is missing |
+| JVM-CL-260014, Under review | Statement and estimate verified, so the "2 verified" rule is met | No | Available, not suggested |
+| Overnight partner claim RB-7731, Submitted | No evidence; possible intake conflict | No | Available, with the intake warning and confirmation |
+| JVM-CL-250871 (approved), JVM-CL-250902 (denied) | Decided | No | No |
 
-## 3. Core items and their attributes (proposed, W3-WA1)
+## 7. Approval requested from the claims manager
 
-| Attribute | `loss_statement` | `repair_estimate` |
-|---|---|---|
-| Applies to | Claims in SUBMITTED, UNDER_REVIEW or EVIDENCE_REQUIRED, every line of business | Same |
-| Satisfied by | A VERIFIED evidence record with category `statement`, whatever its source (including a recorded call transcript) - **question 3** | A VERIFIED record with category `estimate` |
-| Owner when missing or rejected | Customer | Customer |
-| Missing when | No record with category `statement` | No record with category `estimate` |
-| Replacement needed when | Every `statement` record is REJECTED | Every `estimate` record is REJECTED |
-| Internal step when | A `statement` record is RECEIVED and none is VERIFIED | An `estimate` record is RECEIVED and none is VERIFIED |
-| Priority | 1 | 2 |
-| Item description (missing) | a statement describing what happened | a repair estimate for the damage |
-| Item description (replacement) | a new statement describing what happened | a new repair estimate for the damage |
-| Source | Data-derived (JVM-CL-260014); proposed as a core item | Data-derived (JVM-CL-260014, JVM-CL-250871); proposed as a core item |
-| Approval and version | Pending, v0.3 | Pending, v0.3 |
+Please answer "approve", or give a correction, for each line:
 
-**Known categories that are not customer items:** `report` (an inspection report; seen only on a pre-migration claim from a field inspection archive) and `photo_note` (offered by the evidence form). They never satisfy a core item and never trigger a request. Whether either should be requested from customers is question 4.
+| Item | What you approve | Exact wording | Decision |
+|---|---|---|---|
+| A | Scenario A as described in part 3 | "Please review the driver statement already on file and record the verification outcome." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
+| B1 | Scenario B, statement chosen by the adjuster | "Please send us a statement describing what happened. Thank you." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
+| B2 | Scenario B, repair estimate chosen by the adjuster | "Please send us a repair estimate for the damage. Thank you." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
 
-**Matching:** exact on the trimmed, lower-cased category. Any value other than the four known categories is "unclassified".
-
-**If applicability is changed to depend on the line of business** (question 5), the line must be determinable from trusted records. When it is unknown, or comes only from a flagged partner intake, the result is INSUFFICIENT_INFORMATION and no draft is made.
-
-## 4. Approved wording (proposed)
-
-Customer-facing text comes only from this phrase catalog (W3-WA2). The model answers with IDs; the server renders the note ([architecture section 6](architecture.md#6-id-based-drafting-and-validation)). No model-written text is ever shown.
-
-| ID | Text | Used as |
-|---|---|---|
-| L1 | Please send us | Request opening |
-| L2 | To continue with your claim, please send us | Request opening |
-| L3 | Could you please send us | Request opening (the sentence ends with "?") |
-| C1 | Thank you. | Closing |
-| C2 | Thank you for your help with your claim. | Closing |
-| C3 | If you have any questions, please contact your adjuster. | Closing |
-
-**Rendering:** one opening + the selected rule's item description from section 3 (chosen by the server, not the model) + "." (or "?" after L3), then zero to two different closings in the order given. Nothing else: no greeting with a name, no amounts, dates, deadlines, other documents or coverage words. A test checks every possible rendering against those exclusions and a 600-character limit.
-
-Example for R-MISSING-STATEMENT with L2 and C1: "To continue with your claim, please send us a statement describing what happened. Thank you."
-
-## 5. Rules
-
-Evaluated on the claim's current records.
-
-| Rule | Condition | Class | Source | Customer-facing | Approval |
-|---|---|---|---|---|---|
-| R-DECIDED | Status APPROVED or DENIED | NO_REQUEST | System rule | No | Proposed; confirm |
-| R-READY | Status READY_DECISION | NO_REQUEST | System rule | No | Proposed; confirm |
-| R-STATUS | Status not one of the six known statuses | INSUFFICIENT_INFORMATION | Proposed (safety) | No | Proposed; confirm |
-| R-COVERAGE-UNREADABLE | Frozen coverage snapshot is malformed or has an unsupported shape | INSUFFICIENT_INFORMATION | Proposed (safety) | No | Proposed; confirm |
-| R-UNCLASSIFIED | Any non-rejected evidence record has an unclassified category | INSUFFICIENT_INFORMATION | Proposed (safety): the record may be the item we would ask for | No | Proposed; confirm |
-| R-APPLICABILITY | An approved item's applicability cannot be determined from trusted records | INSUFFICIENT_INFORMATION | Proposed (safety) | No | Proposed; confirm |
-| R-REPLACE-STATEMENT | `loss_statement` replacement condition | REPLACEMENT | Proposed | **Yes** | **Pending** |
-| R-REPLACE-ESTIMATE | `repair_estimate` replacement condition | REPLACEMENT | Proposed | **Yes** | **Pending** |
-| R-MISSING-STATEMENT | `loss_statement` missing condition | MISSING_ITEM | Proposed | **Yes** | **Pending** |
-| R-MISSING-ESTIMATE | `repair_estimate` missing condition | MISSING_ITEM | Proposed | **Yes** | **Pending** |
-| R-VERIFY-ITEM | A core item's internal-step condition | INTERNAL_VERIFICATION (evidence reviewer) | System rule | No | Proposed; confirm |
-| R-CHECKSUM | An evidence record's checksum awaits backfill | INTERNAL_VERIFICATION (operations) | System data (existing `checksum_pending` flag) | No | Proposed; confirm |
-| R-COVERAGE-NOT-MIGRATED | Frozen coverage has a limit or deductible not migrated | COVERAGE_UNAVAILABLE | System data (existing `not_migrated` flag) | No | Proposed; confirm |
-| R-ALL-VERIFIED | Every applicable core item satisfied | NO_REQUEST | Proposed | No | Proposed; confirm |
-
-## 6. Choosing the one next request (proposed)
-
-1. R-DECIDED or R-READY: "No request needed". Other findings (coverage, checksum) are still listed as recorded facts. No model call.
-2. Any INSUFFICIENT_INFORMATION rule: "Manual review: the records cannot establish the next request", with the reason. No model call.
-3. Customer candidates by class (replacement before missing), then by item priority. The first is the next request. Others are listed as "also outstanding, not requested now".
-4. **Internal verification handling:** internal findings are always listed with their owner and never drafted. They do not block a customer request for a *different* item. If the only outstanding core items await internal verification, the next step is internal and no customer draft is made.
-5. COVERAGE_UNAVAILABLE never blocks an evidence request and never reaches the model.
-6. No customer candidate and no internal finding: R-ALL-VERIFIED, "No request needed".
-7. The partner-intake flag is not a rule. It never changes the selection; it withholds intake details from the tools and requires an intake confirmation at approval ([security section 6](security-privacy.md#6-partner-intake-review-flag)).
-8. If the selected rule or its wording is not approved: "Possible gap - rule pending approval". No model call, no draft.
-
-## 7. Examples on existing claims (expected results)
-
-After `uv run python -m scripts.reset_db`, then `uv run python -m scripts.pressure surge` for the partner claims. The reset deletes both the database and the outbox ledger; to keep the working files, use the isolated set-up in [evaluation section 5](evaluation-plan.md#5-monday-demo). Partner claims are named by their submission ID because their claim numbers are assigned at run time.
-
-| Claim | Records | Result |
-|---|---|---|
-| JVM-CL-250871 (APPROVED, pre-migration) | Report and estimate verified; estimate checksum awaiting backfill; coverage amounts migrated | NO_REQUEST (R-DECIDED). Listed: checksum awaiting backfill |
-| JVM-CL-250902 (DENIED, pre-migration) | Statement verified (transcript archive), checksum awaiting backfill; dwelling limit and deductible not migrated | NO_REQUEST (R-DECIDED). Listed: coverage not migrated, "no amount on record"; checksum awaiting backfill. No model call; nothing guessed |
-| JVM-CL-260014 (UNDER_REVIEW) | Statement (transcript simulation) and estimate verified | NO_REQUEST (R-ALL-VERIFIED), if transcripts satisfy the statement item (question 3) |
-| JVM-CL-260015 (EVIDENCE_REQUIRED, auto) | Statement received, not reviewed | Internal: evidence reviewer to review JVM-EV-260043 (R-VERIFY-ITEM). Next customer request: repair estimate (R-MISSING-ESTIMATE) |
-| JVM-CL-260016 (SUBMITTED) | No evidence | Next customer request: loss statement (R-MISSING-STATEMENT). Also outstanding: repair estimate |
-| Partner RB-7731 (SUBMITTED) | No evidence; a second submission with different content was refused (`conflict_count` 1) | Next customer request: loss statement. Intake flag raised, reason `count_above_zero`; intake details withheld |
-| Partner RB-7733 (SUBMITTED, auto) | No evidence; intake record clear | Next customer request: loss statement |
-| Partner RB-7735 (SUBMITTED) | No evidence; intake record clear | Next customer request: loss statement |
-| Test: statement REJECTED, estimate verified | | Replacement loss statement (R-REPLACE-STATEMENT) |
-| Test: one `photo_note` record only | | Next customer request: loss statement; the photo note is listed and satisfies nothing |
-| Test: evidence category "photos" | | Manual review (R-UNCLASSIFIED) |
-| Test: coverage snapshot malformed; coverage snapshot with an unsupported shape | | Manual review (R-COVERAGE-UNREADABLE), each case tested separately |
-
-## 8. Approvals requested from the claims manager
-
-**Minimum for a complete end-to-end demo** (one real AI draft, approval and rejection):
-1. R-MISSING-STATEMENT with its applicability, satisfaction and description "a statement describing what happened" (question 1).
-2. `loss_statement` first in priority (question 2).
-3. At least one opening and the closings in the phrase catalog (section 4).
-4. Workflow semantics: approval records acceptance only (no sending, no status change); a rejection reason is required; drafts say "Recipient not confirmed" and the adjuster chooses the recipient (question 6).
-
-**Recommended in addition:** R-MISSING-ESTIMATE and the internal-verification handling (section 6, step 4). Together they show the internal-versus-customer distinction on JVM-CL-260015.
-
-**Questions:**
-1. Are the loss statement and the repair estimate the core items, with the descriptions above?
-2. Replacements before missing items; statement before estimate?
-3. Does a recorded call transcript satisfy the statement item?
-4. Is an inspection report or a photo note ever requested from the customer?
-5. Do the core items differ by line of business or loss type?
-6. Do you approve the workflow semantics in item 4 above and the phrase catalog in section 4?
-7. The safety rules (they only stop drafting) and the replacement rules.
-
-Approval is recorded in the [ticket index](../tickets/README.md#week-3-approval-record). An approved rule is switched on by a reviewed change that cites the approval; the table version rises with any change.
+- Each line can be approved alone. A line without written approval stays switched off.
+- Part 4 stays switched off whatever is decided here.
+- After approval, a separate reviewed change records the decision and switches on only the approved lines. Any later change of wording needs a new version and a new approval.

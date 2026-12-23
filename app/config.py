@@ -6,12 +6,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SESSION_COOKIE = "loss_desk_actor"
 
 
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_path: Path = PROJECT_ROOT / ".local" / "loss-desk.db"
     session_secret: str = "local-dev-session-secret"  # noqa: S105
+    # Browsers share cookies between ports of one host, so an application that runs beside
+    # the normal one needs its own name. Not configurable from the environment.
+    session_cookie: str = SESSION_COOKIE
     environment_name: str = "local"
     seed_on_start: bool = True
     bridge_key: str = "local-dev-bridge-key"
