@@ -1,0 +1,105 @@
+{% if next_request %}
+{% set facts = next_request.assessment %}
+{% macro status_pill(status) %}<span class="status status--{{ status|lower }}">{{ status|title }}</span>{% endmacro %}
+{% macro preview_result() %}
+<div class="next-request__result" id="next-request-result" role="status" tabindex="-1" data-preview-text="{{ next_request.selected.id }}">
+  {% if next_request.selected.audience == 'customer' %}
+  <h4>Customer request: {{ next_request.selected.label }}</h4>
+  <p class="next-request__tags"><span>Not sent</span><span>Recipient not confirmed</span></p>
+  {% else %}
+  <h4>Internal follow-up for the evidence reviewer</h4>
+  <p class="next-request__tags"><span>Not sent</span></p>
+  {% endif %}
+  <blockquote>{{ next_request.text }}</blockquote>
+  <small>Fixed wording prepared by the application, not by AI. Choosing it is not approving it.</small>
+</div>
+{% endmacro %}
+<section class="next-request" id="next-request" aria-labelledby="next-request-title" data-next-request data-outcome="{{ facts.outcome if facts else 'unavailable' }}">
+  <div class="next-request__heading">
+    <div>
+      <h2 id="next-request-title">Next request</h2>
+      <p>Based on claim records, without AI. You decide what to ask for. Nothing is sent and the claim status does not change.</p>
+    </div>
+    {% if next_request.preview %}<span class="next-request__chip">Demo preview, synthetic data</span>{% endif %}
+  </div>
+  {% if not facts %}
+  <p class="next-request__state next-request__state--check" id="next-request-result" role="status" tabindex="-1">Records could not be read. Try again.</p>
+  {% else %}
+  {% if facts.outcome == 'no_request' %}<p class="next-request__state" id="next-request-result" role="status" tabindex="-1"><strong>No request needed.</strong> {{ facts.message }}</p>
+  {% elif facts.outcome == 'manual_review' %}<p class="next-request__state next-request__state--check" id="next-request-result" role="status" tabindex="-1"><strong>Manual review.</strong> {{ facts.message }} No request is offered until a person has checked the records.</p>{% endif %}
+
+  <div class="next-request__file">
+    <div>
+      <h3>Already on file</h3>
+      {% if facts.evidence %}
+      <ul class="next-request__records">
+        {% for item in facts.evidence %}<li data-on-file="{{ item.number }}"><div><strong>{{ item.title }}</strong><small><a href="#{{ item.number }}"><code>{{ item.number }}</code></a> &middot; {{ item.type_label }} &middot; <span>added {{ item.added_on }}</span></small></div>{{ status_pill(item.status) }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="next-request__empty">No evidence recorded.</p>
+      {% endif %}
+      {% if facts.coverage == 'not_migrated' %}<p class="next-request__fact">Coverage not migrated: no amount on record for at least one line.</p>{% endif %}
+      {% if facts.checksum_pending %}<p class="next-request__fact">Checksum awaiting backfill: {{ facts.checksum_pending|join(', ') }}.</p>{% endif %}
+    </div>
+    {% if facts.readiness %}
+    <div class="next-request__count">
+      <h3>Verified records: {{ facts.verified_count }}</h3>
+      <p>{{ facts.readiness }}</p>
+      <small>A count only. It does not name a document.</small>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if next_request.error %}<p class="next-request__state next-request__state--check" id="next-request-result" role="status" tabindex="-1">{{ next_request.error }}</p>{% endif %}
+  {% if facts.outcome == 'open' %}
+  {% set pending %}{% if not next_request.preview %}<span class="next-request__chip next-request__chip--quiet">Pending approval</span>{% endif %}{% endset %}
+  {% set action = '/claims/' ~ claim.claim_number ~ '#next-request-result' %}
+  <div class="next-request__areas{% if not facts.awaiting_review %} next-request__areas--single{% endif %}">
+    {% if facts.awaiting_review %}
+    <div class="next-request__area next-request__area--internal" data-area="internal">
+      <div class="next-request__area-head"><h3>Internal step</h3><p>The evidence reviewer acts</p></div>
+      <div>
+        <p>Waiting for evidence review:</p>
+        <ul class="next-request__waiting">{% for item in facts.awaiting_review %}<li><strong>{{ item.title }}</strong> <code>{{ item.number }}</code></li>{% endfor %}</ul>
+      </div>
+      {% if next_request.is_offered('A') %}
+      <div class="next-request__action" data-line="A">
+        {% if next_request.preview %}
+        <form method="get" action="{{ action }}">
+          <input type="hidden" name="preview_line" value="A">
+          <button type="submit" class="button button--primary">Preview internal follow-up</button>
+        </form>
+        {% else %}<strong>Follow-up on the driver statement</strong>{{ pending }}{% endif %}
+      </div>
+      {% endif %}
+      {% if next_request.selected and next_request.selected.id == 'A' %}{{ preview_result() }}{% endif %}
+    </div>
+    {% else %}
+    <div class="next-request__area next-request__area--internal next-request__area--strip" data-area="internal">
+      <h3>Internal step</h3><p>Nothing is waiting for the evidence reviewer.</p>
+    </div>
+    {% endif %}
+    <div class="next-request__area next-request__area--customer" data-area="customer">
+      <div class="next-request__area-head"><h3>Customer request</h3><p>You choose the document</p>{{ pending }}</div>
+      <p>Neither document is mandatory. Check what is on file before you choose.</p>
+      {% if next_request.preview %}<form method="get" action="{{ action }}" autocomplete="off" data-next-request-choice>{% endif %}
+      <fieldset class="next-request__choices">
+        <legend>Document</legend>
+        {% for line in next_request.customer_lines %}
+        <div class="next-request__choice" data-line="{{ line.id }}">
+          {% if next_request.preview %}<input type="radio" id="next-request-{{ line.id }}" name="preview_line" value="{{ line.id }}" required{% if next_request.selected and next_request.selected.id == line.id %} checked{% endif %} aria-describedby="on-file-{{ line.id }}"><label for="next-request-{{ line.id }}">{{ line.label }}</label>{% else %}<strong>{{ line.label }}</strong>{% endif %}
+          <small id="on-file-{{ line.id }}">{% for item in facts.on_file(line.id) %}{% if loop.first %}<span>On file:</span> {% endif %}<span><code>{{ item.number }}</code> {{ status_pill(item.status) }}</span> {% else %}None on file{% endfor %}</small>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% if next_request.preview %}<button type="submit" class="button button--primary">Preview customer request</button>
+      </form>{% endif %}
+      {% set shown = next_request.selected and next_request.selected.id != 'A' %}
+      {% if shown %}{{ preview_result() }}{% endif %}
+      {% if next_request.preview %}<p class="next-request__hint" role="status" data-preview-hint{% if shown or facts.awaiting_review %} hidden{% endif %}>Choose a document and preview it. The exact wording appears here.</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}

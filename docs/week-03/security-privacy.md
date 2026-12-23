@@ -17,7 +17,7 @@ Enforced on the server for every route, through one trusted actor boundary (NR-0
 | Technical logs | Operators of the host | | | |
 
 - New permission `draft_next_request`, held by the adjuster role only ([app/domain.py](../../app/domain.py)).
-- **Claim-level rule (W3-WA4):** the actor must be the claim's `assigned_actor_id`. Every role can view every claim today and every seeded claim is assigned to the one seeded adjuster; this rule is new. A second synthetic adjuster exists in test fixtures only, to prove cross-claim denial.
+- **Claim-level rule (W3-WA4):** the actor must be the claim's `assigned_actor_id`. Every role can view every claim today and every seeded claim is assigned to the one seeded adjuster; this rule is new. A second synthetic adjuster exists only in test fixtures and in the isolated demo preview, to prove and show the cross-claim rule; the normal application does not have them.
 - **Every protected read and write is checked:** panel rendering, run start, each tool execution, saving the draft, approve and reject. A reassignment during a run prevents saving; after reassignment the previous adjuster loses access to the run, and the new adjuster sees it (W3-WA4, to confirm).
 - **Both tools use the adjuster's permissions (W3-CR24).** Each tool runs as the adjuster who started the run, with that adjuster's permissions and claim assignment re-read just before it runs. There is no service account, system actor or elevated access; if the adjuster could not do it, the tool does not run. The adjuster's identity itself is simulated in the prototype (section 5).
 - A run can be reviewed only through its own claim's URL; a run ID from another claim is refused.

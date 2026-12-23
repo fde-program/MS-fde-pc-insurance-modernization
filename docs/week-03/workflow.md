@@ -13,7 +13,9 @@ Legend: `[D]` deterministic code, `[M]` model call, `[T]` server tool execution,
  |    session actor (local role picker = simulated identity, NOT authenticated;
  |    W3-CR22 unmet; proposed prototype exception W3-WA12)
  |    -> permission draft_next_request -> claim exists -> actor is the assigned adjuster
- |    --x fail: panel not rendered / 401 / 403, no claim data, no draft
+ |    --x fail when only opening the claim page: the page opens without the panel;
+ |        no denial recorded (proposed, open with the security engineer)
+ |    --x fail on a direct assistant request: 401 / 403, no claim data, no draft
  |                                                       (A:next_request.denied {reason})
  |
 [D2] Read records (read-only) and compute canonical facts

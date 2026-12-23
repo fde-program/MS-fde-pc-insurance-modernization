@@ -5,9 +5,10 @@ import hmac
 
 from fastapi import HTTPException, Request, status
 
+from app.config import SESSION_COOKIE
 from app.domain import Actor, Permission, Role, can
 
-COOKIE_NAME = "loss_desk_actor"
+COOKIE_NAME = SESSION_COOKIE  # the normal application's cookie
 
 
 def csrf_token(secret: str, actor_id: str) -> str:
@@ -26,8 +27,13 @@ def actor_from_row(row: object | None) -> Actor | None:
     return Actor(id=row["id"], name=row["name"], role=Role(row["role"]), title=row["title"])
 
 
+def session_actor_id(request: Request) -> str | None:
+    """The actor ID in this application's own session cookie (Settings.session_cookie)."""
+    return request.cookies.get(request.app.state.settings.session_cookie)
+
+
 def current_actor(request: Request) -> Actor | None:
-    actor_id = request.cookies.get(COOKIE_NAME)
+    actor_id = session_actor_id(request)
     if not actor_id:
         return None
     return request.app.state.repositories.get_actor(actor_id)

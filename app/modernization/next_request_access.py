@@ -20,7 +20,7 @@ from typing import NoReturn
 
 from fastapi import HTTPException, Request, status
 
-from app.auth import COOKIE_NAME, actor_from_row, verify_csrf
+from app.auth import actor_from_row, session_actor_id, verify_csrf
 from app.db import connect
 from app.domain import Actor, Permission, can
 from app.services.common import record_audit
@@ -91,7 +91,7 @@ def authorize_claim(
 
 def require_claim_access(request: Request, claim_number: str) -> ClaimAccess:
     """For reads: the allowed access, or 401/403 with no claim data and a recorded refusal."""
-    actor_id = request.cookies.get(COOKIE_NAME)
+    actor_id = session_actor_id(request)
     with closing(connect(request.app.state.repositories.database_path)) as connection:
         access = authorize_claim(connection, actor_id, claim_number)
     if access.denial is Denial.NO_SESSION:

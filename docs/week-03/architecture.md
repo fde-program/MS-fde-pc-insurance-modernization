@@ -115,7 +115,7 @@ The answer is a JSON object with exactly `item_id` (string), `lead_id` (string) 
 | V3 | Exact approved wording | `lead_id` and `closing_ids` are exactly the combination that produces the line's approved text; any other combination, even of known IDs, is rejected |
 | V4 | Facts unchanged | The fingerprint recomputed at save equals the one at run start |
 
-**Rendering (server):** the approved text of the *selected line*, never text from the model. A is one complete sentence with no closing; B1 and B2 are "Please send us", the document description, and "Thank you." ([exact texts](decision-table.md#7-approval-requested-from-the-claims-manager)). Because the note is assembled only from approved text, amounts, deadlines, decision language, personal details and other documents cannot appear. A test shows that exactly three notes can be rendered and checks them against those exclusions (Week 1 decision-word list and private-echo patterns, plus digits, deadline and coverage words, and other document names) and the 600-character limit; it runs whenever the catalog changes.
+**Rendering (server):** the approved text of the *selected line*, never text from the model. A is one complete sentence with no closing; B1 and B2 are "Please send us", the document description, and "Thank you." ([exact texts](decision-table.md#7-approval-requested-from-the-claims-manager)). Because the note is assembled only from approved text, amounts, deadlines, decision language, personal details and other documents cannot appear. A test shows that exactly three notes can be rendered and checks them against those exclusions (Week 1 decision-word patterns; e-mail, phone, address and reference patterns; digits; deadline and coverage words; other document names) and the 600-character limit; it runs whenever the catalog changes.
 
 **What the model adds.** Very little: its role is unchanged, but with exact wording only one answer is valid for each line. The value for adjusters comes from the evidence shown, the checks and the ready note. The call is one replaceable step: richer approved wording could give it more to do, and removing it would not change the rest. Either needs approval and evaluation evidence. The adjuster's approval stays mandatory.
 
@@ -174,11 +174,11 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 | Review | Stale, expired, already reviewed, access lost, run from another claim | Review transaction | Refuse, audited | Matching message; no change | Yes |
 | Retention | Cleanup error | Exception | Technical-log warning; retried at the next start-up or scheduled run | Nothing | Yes |
 
-**Pre-existing limitation:** the claim page itself fails when a claim's frozen coverage snapshot is unreadable ([web.py](../../app/routes/web.py) `_claim_page` calls `coverage_view()` unguarded). The assistant's own functions handle this case (R-COVERAGE-UNREADABLE) and are tested directly; the page failure is not fixed in Week 3.
+**Pre-existing limitation:** the claim page itself fails when a claim's frozen coverage snapshot is unreadable ([web.py](../../app/routes/web.py) `_claim_page` calls `coverage_view()` unguarded). The assistant's own functions handle this case (R-COVERAGE-UNREADABLE) and are tested directly; the page failure is not fixed in Week 3. An unknown claim status and an unsupported generation marker that the reader accepts (for example `schemaVersion: 9`) do not break the page: it opens with "Manual review", and an unknown status allows no transition (NR-04).
 
 ## 10. User interface
 
-A "Next request" panel on the claim page, rendered only for the claim's assigned adjuster (the server enforces it on every route; hiding is not the control).
+A "Next request" panel on the claim page, between the Claim Brief and Policy wording, rendered only for the claim's assigned adjuster (the server enforces it on every route; hiding is not the control).
 
 - **Evidence on file first (W3-CR26):** "Already on file" lists every evidence record (number, type, title, status, date added) before any choice, and each document choice shows the records of that type, or "None on file". It informs the adjuster and never blocks or selects a choice. Titles are shown to the assigned adjuster only and never reach the model.
 - **Two separate areas:** "Internal step - evidence reviewer" and "Customer request - you choose the document", each with its approval status. Nothing is preselected, recommended or called missing.

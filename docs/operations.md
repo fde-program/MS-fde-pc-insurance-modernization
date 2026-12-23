@@ -307,3 +307,20 @@ uv run python -m scripts.brief_live_check --live   # needs the variables above; 
 Both write only under `.local/brief-live-check/` and use their own seeded
 databases, never the working one. Review one dry-run request before the first
 live run, and record results in `docs/week-01/evaluation.md` only as observed.
+
+## Next-request demo preview
+
+The "Next request" panel on the claim page is live for the claim's assigned adjuster, with
+every request switched off ("Pending approval"). To show scenarios A and B before they are
+switched on:
+
+```powershell
+uv run python -m scripts.next_request_preview   # then open http://127.0.0.1:8766
+```
+
+It rebuilds its own synthetic database under `.local/next-request-preview/` at every start
+and removes the `LOSS_DESK_*`, gateway and AWS variables from its own process, so the working
+database and outbox ledger are not touched. No model is configured or called. It can run beside
+the normal application in the same browser: each keeps its own role. Every page carries a "Demo
+preview" strip. Choosing a request only shows its base text; nothing is saved, approved or sent.
+The other claim forms still work there, on the preview database only.

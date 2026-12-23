@@ -20,3 +20,15 @@ for (const form of document.querySelectorAll("[data-progressive-form]")) {
     submit.disabled = true;
   });
 }
+
+// Next request: a shown text belongs to the document it was prepared for. Another choice
+// hides it and says what to do; choosing the first document again brings it back.
+for (const form of document.querySelectorAll("[data-next-request-choice]")) {
+  const text = form.parentElement.querySelector("[data-preview-text]");
+  const hint = form.parentElement.querySelector("[data-preview-hint]");
+  if (!text || !hint) continue;
+  form.addEventListener("change", (event) => {
+    text.hidden = event.target.value !== text.dataset.previewText;
+    hint.hidden = !text.hidden;
+  });
+}

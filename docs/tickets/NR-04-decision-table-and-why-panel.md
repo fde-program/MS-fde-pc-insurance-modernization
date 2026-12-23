@@ -6,7 +6,7 @@
 | Estimate | 5-7h |
 | Depends on | NR-03 |
 | Blocks | NR-05, NR-06, NR-07 |
-| Status | Revised for decision table version 0.4; not started |
+| Status | Built, not committed; first independent review: four blockers, corrected; re-review pending |
 | Client approval | Version for decision table 0.3 approved 2026-12-22 on the program platform (claims manager). **This revision changes what adjusters see, so its confirmation is pending.** Scenarios A, B1 and B2 and their wording: business agreement confirmed by email, 2026-12-22, 17:15; not switched on ([approval record](README.md#week-3-approval-record)) |
 
 Requirements: W3-CR1, W3-CR3, W3-CR4, W3-CR25, W3-CR26. Design: [decision table](../week-03/decision-table.md), [architecture sections 6, 8 and 10](../week-03/architecture.md#6-id-based-drafting-and-validation).
@@ -18,9 +18,9 @@ Requirements: W3-CR1, W3-CR3, W3-CR4, W3-CR25, W3-CR26. Design: [decision table]
 
 ## Scope
 
-In: canonical claim facts from existing code (`build_facts()`, `coverage_view()`), shared later with the tools; decision table 0.4 as data in one module: lines A, B1 and B2 with audience, exact text, phrase IDs and approval status; one rendering function; which lines are offered on a claim; the check of an adjuster's selection; the approval gate (approved set empty); the versioned fingerprint `fp1`; the panel (GET) with evidence on file, protected by the NR-03 boundary.
+In: canonical claim facts from existing code (`build_facts()`, `coverage_view()`), shared later with the tools; decision table 0.4 as data in one module: lines A, B1 and B2 with audience, exact text, phrase IDs and approval status; one rendering function; which lines are offered on a claim; the check of an adjuster's selection; the approval gate (approved set empty); the versioned fingerprint `fp1`; the panel (GET) with evidence on file, protected by the NR-03 boundary; an isolated demo preview (`scripts/next_request_preview.py`) on its own synthetic database, labelled on every panel, that shows the base text of a chosen line and switches nothing on.
 
-Out: model calls, the submit route and drafts (NR-08, NR-09); the intake flag (NR-06; the panel has a slot for its banner); the switched-off assumptions in [decision table section 4](../week-03/decision-table.md#4-not-approved-switched-off) (mandatory items, automatic replacement, priority, other wording), which stay documented there and are not built; any change to Claim Brief facts or flags; the existing claim-page failure on an unreadable coverage snapshot.
+Out: model calls, the submit route and drafts (NR-08, NR-09); the intake flag and its banner (NR-06 adds both to the panel; the fingerprint already takes the flag's state); the switched-off assumptions in [decision table section 4](../week-03/decision-table.md#4-not-approved-switched-off) (mandatory items, automatic replacement, priority, other wording), which stay documented there and are not built; any change to Claim Brief facts or flags; the existing claim-page failure on an unreadable coverage snapshot.
 
 ## Acceptance criteria
 
@@ -30,9 +30,9 @@ Out: model calls, the submit route and drafts (NR-08, NR-09); the intake flag (N
 2. The rendering function can produce exactly the three texts in [decision table section 7](../week-03/decision-table.md#7-approval-requested-from-the-claims-manager), character for character, and nothing else. A test compares each one and shows that any other combination of phrase IDs is refused.
 3. **Line A** is offered on an open claim (Submitted, Under review, Evidence required) when exactly one record of type `statement` titled "Driver statement" has status Received. Matching ignores case and surrounding spaces. Any other record waiting for review is listed as an internal step, with no draft. With two or more such driver statements they are only listed, because the text would not say which one.
 4. **Lines B1 and B2** are offered on every open claim. Neither is preselected, recommended, ranked or called missing, whatever evidence is on file.
-5. Ready for decision, approved and denied claims offer nothing ("No request needed"). An unknown claim status, unreadable or unsupported coverage, or an unknown evidence type offers nothing ("Manual review", with the reason); these checks never raise.
-6. `statement`, `estimate`, `photo_note` and `report` are the known evidence types, compared on the trimmed, lower-cased value. Counts of records never select or suggest a document.
-7. The server-side selection check accepts only a line that is approved and offered on that claim now. A missing, unknown, switched-off or no longer offered value is refused. NR-08 uses it for the submitted form.
+5. Ready for decision, approved and denied claims offer nothing ("No request needed"). An unknown claim status, unreadable or unsupported coverage, or an unknown evidence type or status offers nothing ("Manual review", with the reason); these checks never raise. An unknown or conflicting generation marker in either spelling (`schemaVersion`, `schema_version`) is unsupported, even where the existing reader accepts it. The claim page opens for an unknown claim status and offers no transition.
+6. `statement`, `estimate`, `photo_note` and `report` are the known evidence types, compared on the trimmed, lower-cased value. Counts of records never select or suggest a document; the panel states the application's own readiness rule for the claim's status (at least 2 verified records, or at least 1 to resume the review and 2 for the later step) as a count that names no document.
+7. The server-side selection check accepts only a line that is approved and offered on that claim now. A missing, unknown, switched-off or no longer offered value is refused. NR-08 uses it for the submitted form. Without an explicit list, which only the preview and tests pass, only the approved set counts.
 
 **Evidence on file (W3-CR26)**
 
@@ -42,12 +42,13 @@ Out: model calls, the submit route and drafts (NR-08, NR-09); the intake flag (N
 
 **Panel and safeguards**
 
-11. The panel is rendered only for the assigned adjuster (route test over every role and the second adjuster: no panel, no rule results).
+11. The panel is rendered only for the assigned adjuster (route test over every role and the second adjuster: no panel, no rule results). It sits directly below the Claim Brief and above Policy wording; for everyone else the page order is unchanged.
 12. Internal review (A) and customer request (B) are visually separate, each naming who acts. A line that is not approved is shown as "Pending approval", with no selection control or button.
 13. Coverage not migrated is shown as "no amount on record". No amount appears in the panel, and coverage or a checksum awaiting backfill never triggers a request.
 14. The fingerprint `fp1` changes when the claim status, any evidence record (ID, type or status), coverage availability, the intake flag state or reason (an input that NR-06 supplies), the selected line or the table version change, and not otherwise. New evidence therefore makes an open draft stale. One function computes it for every caller.
 15. Every example in [decision table section 6](../week-03/decision-table.md#6-examples-on-existing-claims-expected-results-once-approved) gives the stated result, with the lines approved in the test only. The examples are rows in the shared scenario table (NR-10).
 16. No model is called anywhere in this ticket. Week 1 and Week 2 panels render as before. The panel uses existing styles and `role="status"` messages, is keyboard-operable and is readable on narrow screens.
+17. **Demo preview:** it runs only from its own script, rebuilds its own database, removes the `LOSS_DESK_*`, gateway and AWS variables from its own process, has its own session cookie and form-token secret (a role chosen there does not change the normal application in the same browser), writes no access log, uses the same rules, selection check and access check, writes nothing when a line is chosen, and has no setting in the normal application. Every page carries a "Demo preview" strip and every panel says "Demo preview, synthetic data". A shown text sits in the area it belongs to, is brought into view, and is hidden while another document is chosen. Only the choice is read-only: the other claim forms still work, on the preview database.
 
 ## Failure scenarios
 
@@ -57,9 +58,9 @@ Malformed or unsupported coverage; unknown evidence type (for example "photos");
 
 Table-driven tests of the offer rules on seeded and synthetic claims; exact-text tests; selection-check tests; evidence-on-file tests for none, each status, several of one type, more than 20 records and markup in a title; fingerprint stability tests; template and route tests for each state and for role visibility.
 
-## Decision needed before the build
+## Decision still open
 
-Whether another role simply opening the claim page is recorded as `next_request.denied`. Proposed: the panel is left out silently, and only direct requests to the assistant's own routes are recorded; otherwise ordinary page views would fill the append-only audit log. Owner: security engineer.
+Whether another role simply opening the claim page is recorded as `next_request.denied`. Built as proposed: the panel is left out silently, and only direct requests to the assistant's own routes are recorded; otherwise ordinary page views would fill the append-only audit log. Owner: security engineer.
 
 ## Technical references
 

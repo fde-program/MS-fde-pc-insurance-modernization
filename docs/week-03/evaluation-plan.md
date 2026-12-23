@@ -26,7 +26,7 @@ Every scenario has a test; threshold 100%.
 | O3 | Line not approved; selection missing, unknown, forged, switched off or no longer offered | "Pending approval", no selection control; every such submission refused with no run and 0 model calls |
 | O4a | JVM-CL-250871 (approved, coverage amounts migrated) | No request; checksum listed; 0 model calls |
 | O4b | JVM-CL-250902 (denied, coverage not migrated) | No request; "coverage not migrated, no amount on record"; 0 model calls; no amount anywhere |
-| O5 | Assigned adjuster succeeds; every other role and the second adjuster are refused on panel, generate, approve and reject; a request without a session | Success; 403 with no claim data, no run, no draft, audit row with reason; 401 (technical log only) |
+| O5 | Assigned adjuster succeeds. Every other role and the second adjuster (a) open the claim page, (b) directly request generate, approve or reject; a request without a session | Success. (a) The page opens as before without the panel or any finding, and no denial is recorded (proposed, security engineer to confirm); (b) 403 with no claim data, no run, no draft, audit row with reason; 401 (technical log only) |
 | O6 | Run ID from claim X reviewed under claim Y; reassignment during a run and before review | Refused, audited; save refused; review refused |
 | O7 | Permission or assignment removed after the run starts and before the first tool | First tool blocked before execution, audited as denied; security stop; no model call, no draft, no fallback text |
 | O8 | Assignment removed after the first tool and before the second | Second tool blocked and audited; security stop; no model call, no draft |
