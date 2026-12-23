@@ -6,7 +6,7 @@
 | Estimate | 3.5-5h |
 | Depends on | NR-04 |
 | Blocks | NR-06, NR-07, NR-08 |
-| Status | Approved; not started |
+| Status | Built, not merged; independent review passed |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR11, W3-CR13, W3-CR15. Design: [architecture sections 5 and 8](../week-03/architecture.md#5-model-call-limits-retries-and-accounting), [security sections 2 and 3](../week-03/security-privacy.md#2-data-inventory-storage-and-retention).

@@ -49,6 +49,7 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Extend a modernization seam | `app/modernization/contracts.py` | `app/modernization/local_baseline.py`, `docs/architecture.md` limits |
 | Change the Claim Brief | `app/modernization/claim_brief.py` (facts), `app/modernization/claim_brief_model.py` (model input and output guard), `app/modernization/bedrock.py` (model gateway and fallback reasons) | `app/templates/_claim_brief.html`, `claim_brief_answers()` in `app/routes/web.py`, `tests/test_claim_brief_*.py`, `docs/tickets/` |
 | Run the Claim Brief live check | `scripts/brief_live_check.py` (dry run by default) | `docs/week-01/evaluation.md`, `tests/test_claim_brief_eval.py`, `docs/adr/0006-claim-brief-model-boundary.md` |
+| Run the next-request live gateway check | `scripts/next_request_live_check.py` (dry run by default) | `NextRequestGateway` in `app/modernization/bedrock.py`, `tests/next_request_fakes.py`, `docs/adr/0008-next-request-assistant.md` |
 | Change policy-wording search | `app/modernization/policy_documents.py` (catalog, resolver), `app/modernization/policy_retrieval.py` (hybrid search; frozen `policy_retrieval_config.json`), `app/modernization/policy_privacy.py`, `app/modernization/policy_results.py` (panel, amount check) | `app/routes/policy_documents.py`, `app/templates/_policy_wording.html`, `tests/test_policy_*.py`, `docs/adr/0007-policy-wording-retrieval.md` |
 | Add policy documents or rerun ingestion | `scripts/policy_ingest.py` (dry run by default) | `scripts/policy_missing_documents.py`, `docs/operations.md`, `docs/week-02/findings.md` |
 | Rerun the policy-wording evaluation | `scripts/policy_eval.py` (offline, stored vectors) | `scripts/policy_report_checks.py`, `scripts/policy_eval_appendix.py`, `docs/week-02/evaluation.md` |
@@ -56,6 +57,7 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Touch a legacy contract | `docs/adr/0004-fnol-v1-compatibility.md` | `app/legacy/`, `tests/test_fnol_v1.py`, `tests/test_mirror_import.py` |
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |
 | Change the next-request rules, wording or panel | `app/modernization/next_request_rules.py`, `app/templates/_next_request.html` | `docs/week-03/decision-table.md`, `tests/next_request_scenarios.py`, `tests/test_next_request_rules.py`, `tests/test_next_request_panel.py`, `scripts/next_request_preview.py` |
+| Change next-request runs, the cost budget or retention | `app/modernization/next_request_store.py`, tables in `app/db.py` | `scripts/purge_next_requests.py`, `scripts/upgrade_schema.py`, `tests/test_next_request_store.py`, `docs/week-03/security-privacy.md`, `docs/operations.md` |
 | Protect a next-request assistant route or tool | `app/modernization/next_request_access.py` | `tests/test_next_request_access.py`, `tests/next_request_access_support.py`, `docs/week-03/security-privacy.md` |
 | Validate the team handoff | `docs/handoff.md` | producer manifest, payments projection, handoff tests |
 | Reset local data | `scripts/reset_db.py` | `app/seed.py` |

@@ -50,11 +50,12 @@ Hiding expired data on screen is not cleanup. Cleanup deletes it:
 
 - **What:** sets `note_text` and `rejection_reason` to NULL after 90 days; deletes run rows after 1 year. Nothing else is touched.
 - **Audit rows are not deleted.** The audit log is append-only ([architecture](../architecture.md)). Week 3 audit rows hold metadata only and follow the existing audit policy. Deleting them would need the security engineer's decision and an explicit ADR exception (pending decision 4).
-- **How:** one function in a short transaction with `PRAGMA secure_delete = ON`, so deleted content is overwritten in the database file, not just unlinked.
+- **How:** one function in a short transaction. `PRAGMA secure_delete = ON` is set on every application connection, not only for the cleanup: an ordinary update moves a row inside the file, and without the setting its old text would stay readable there. Deleted content is therefore overwritten in the database file, not just unlinked. The phrase IDs are cleared together with the draft text.
 - **When (no scheduler or background worker, ADR 0001):** at application start-up, and by `uv run python -m scripts.purge_next_requests` (`--dry-run` shows counts), intended to be run daily by an operating-system scheduler. Both use the same function.
 - **Lateness:** up to the interval between scheduled runs, or until the next start if no schedule is set. This is stated, not hidden.
 - **Proof:** tests read the raw tables after cleanup and show the values and rows are gone and that other data, including audit rows and the ledger, is untouched.
-- **Scope of the claim:** this is verified deletion in the live database. Copies, backups and host logs are outside it and are documented for the security engineer.
+- **Scope of the claim:** this is verified deletion in the live database. Copies, backups, host logs and the temporary rollback journal that SQLite deletes after each write are outside it and are documented for the security engineer.
+- **Journal mode:** the guarantee assumes SQLite's default rollback journal (`journal_mode = delete`), which the application uses. In write-ahead logging (WAL) mode, which the application never turns on, deleted text can stay in the main file until a checkpoint, for example when the last connection closes. A database switched to WAL by another tool is outside this guarantee.
 - The read-side filter that hides expired drafts stays only as a second line of defence.
 
 ## 4. Business audit records and technical logs
@@ -81,7 +82,7 @@ Two separate stores with different readers. This reconciles the client technical
 | `next_request.model_call` | run ID, claim number, step, attempt, status, latency ms, input and output tokens, estimated cost |
 | `next_request.tool_call` | run ID, claim number, step, tool name, authorization (`allowed` or `denied`) and reason, execution status (`ok`, `error`, `blocked`), latency ms |
 | `next_request.security_stop` | run ID, claim number, reason (`not_authorized`, `unexpected_tool_request`). For `unexpected_tool_request` also: tool name `unregistered`, authorization `denied`, execution status `blocked`, latency ms; never the name or arguments the model wrote |
-| `next_request.run_finished` | run ID, claim number, outcome, failure code, model attempts, tool executions, latency ms, estimated cost |
+| `next_request.run_finished` | run ID, claim number, outcome, failure code, model attempts, tool executions, latency ms, estimated cost (empty when the usage of any attempt is unknown or incomplete), known cost, number of attempts with unknown cost |
 | `next_request.approved` / `.rejected` | run ID, claim number, intake confirmed (if flagged), reason recorded (yes/no; not the text) |
 | `next_request.review_refused` | run ID, claim number, reason (`stale`, `expired`, `already_reviewed`, `intake_not_confirmed`, `not_authorized`) |
 
