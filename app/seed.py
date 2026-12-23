@@ -274,6 +274,8 @@ PAYMENT_INSTRUCTIONS = [
 ]
 
 TABLES_IN_DELETE_ORDER = (
+    "next_request_cost_ledger",
+    "next_request_runs",
     "payment_instructions",
     "fnol_submissions",
     "mirror_import_rejects",

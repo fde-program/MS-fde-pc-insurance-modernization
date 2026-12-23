@@ -57,6 +57,7 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Touch a legacy contract | `docs/adr/0004-fnol-v1-compatibility.md` | `app/legacy/`, `tests/test_fnol_v1.py`, `tests/test_mirror_import.py` |
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |
 | Change the next-request rules, wording or panel | `app/modernization/next_request_rules.py`, `app/templates/_next_request.html` | `docs/week-03/decision-table.md`, `tests/next_request_scenarios.py`, `tests/test_next_request_rules.py`, `tests/test_next_request_panel.py`, `scripts/next_request_preview.py` |
+| Change next-request runs, the cost budget or retention | `app/modernization/next_request_store.py`, tables in `app/db.py` | `scripts/purge_next_requests.py`, `scripts/upgrade_schema.py`, `tests/test_next_request_store.py`, `docs/week-03/security-privacy.md`, `docs/operations.md` |
 | Protect a next-request assistant route or tool | `app/modernization/next_request_access.py` | `tests/test_next_request_access.py`, `tests/next_request_access_support.py`, `docs/week-03/security-privacy.md` |
 | Validate the team handoff | `docs/handoff.md` | producer manifest, payments projection, handoff tests |
 | Reset local data | `scripts/reset_db.py` | `app/seed.py` |

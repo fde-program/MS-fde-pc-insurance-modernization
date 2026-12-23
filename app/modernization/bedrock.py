@@ -11,7 +11,7 @@ import logging
 import math
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -391,20 +391,28 @@ class NextRequestGateway(BedrockGateway):
             raise TypeError("response is not an object")
         usage = response.get("usage")
         usage = usage if isinstance(usage, dict) else {}
-        reported = (usage.get("inputTokens"), usage.get("outputTokens"))
-        if _has_tool_request(response):
-            # Only the reason and the token counts leave here: never the tool name, its
-            # arguments or the accompanying text.
-            reason = UNEXPECTED_TOOL_REQUEST
-        else:
-            reason = _incomplete_reason(response.get("stopReason"))
-            if not reason and not all(_is_token_count(value) for value in reported):
-                reason = MALFORMED_RESPONSE
-        if reason:
-            return self._fallback(
-                reason, input_units=_units(reported[0]), output_units=_units(reported[1])
-            )
-        return super()._parse(response)
+        units_in, units_out = (
+            value if _is_token_count(value) else None
+            for value in (usage.get("inputTokens"), usage.get("outputTokens"))
+        )
+        complete = units_in is not None and units_out is not None
+        try:
+            if _has_tool_request(response):
+                # Only the reason and the token counts leave here: never the tool name, its
+                # arguments or the accompanying text.
+                reason = UNEXPECTED_TOOL_REQUEST
+            else:
+                reason = _incomplete_reason(response.get("stopReason"))
+            if not reason and complete:
+                return replace(super()._parse(response), reported_units=(units_in, units_out))
+        except Exception as exc:  # noqa: BLE001 - unreadable content; its usage still counts
+            reason = self._classify(exc)
+        result = self._fallback(
+            reason or MALFORMED_RESPONSE, input_units=units_in or 0, output_units=units_out or 0
+        )
+        # Half of the usage is not a cost: 0.0 means "not estimated", as without prices.
+        cost = result.estimated_cost_usd if complete else 0.0
+        return replace(result, estimated_cost_usd=cost, reported_units=(units_in, units_out))
 
 
 def _incomplete_reason(stop_reason: Any) -> str:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -18,6 +19,7 @@ from app.modernization.local_baseline import (
     DeterministicSummaryGateway,
     KeywordEvidenceRetriever,
 )
+from app.modernization.next_request_store import check_costs, purge_expired
 from app.modernization.policy_documents import PolicyCatalog
 from app.modernization.policy_logging import configure_policy_logging
 from app.modernization.policy_privacy import ClaimPseudonymizer
@@ -28,6 +30,8 @@ from app.routes.context import page_context
 from app.seed import seed_database
 from app.services.claims import ClaimService
 from app.services.evidence import EvidenceService
+
+logger = logging.getLogger("loss_desk.next_request")
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -41,6 +45,18 @@ SECURITY_HEADERS = {
 }
 
 
+def _prepare_next_request(app: FastAPI) -> None:
+    """Start-up work of the next-request assistant (NR-05). It never stops the start."""
+    settings = app.state.settings
+    problem = app.state.next_request_costs.problem
+    if problem and settings.model_provider.strip().lower() not in ("", "none"):
+        logger.warning("next_request event=ai_drafting_unavailable reason=%s", problem)
+    try:
+        purge_expired(settings.database_path)
+    except Exception as exc:  # noqa: BLE001 - expired data is tried again at the next run
+        logger.warning("next_request event=cleanup_failed error=%s", type(exc).__name__)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or Settings.from_env()
 
@@ -48,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         if active_settings.seed_on_start:
             seed_database(active_settings.database_path)
+        _prepare_next_request(app)
         yield
 
     app = FastAPI(
@@ -84,6 +101,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.policy_last_calls = {}
     # Next-request panel (NR-04): only scripts/next_request_preview.py turns the preview on.
     app.state.next_request_preview = False
+    # Worst-case cost of one AI attempt, or why AI drafting is unavailable (NR-05).
+    app.state.next_request_costs = check_costs(active_settings)
     app.state.policy_pseudonymizer = ClaimPseudonymizer.from_env()
     configure_policy_logging()
     app.state.tool_specs = TOOL_SPECS

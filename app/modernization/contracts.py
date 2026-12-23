@@ -27,6 +27,9 @@ class ModelResult:
     citations: tuple[str, ...] = ()
     # Named reason when fallback_used is True (for example "timeout"); empty otherwise.
     fallback_reason: str = ""
+    # Input and output tokens exactly as the provider reported them. None means not (validly)
+    # reported, which 0 in the fields above cannot say. Set by the Week 3 gateway only.
+    reported_units: tuple[int | None, int | None] = (None, None)
 
 
 class ModelGateway(Protocol):

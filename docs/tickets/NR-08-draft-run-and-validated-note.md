@@ -49,6 +49,17 @@ Tool refused or failed; throttling, service error, connection failure, timeout, 
 
 Scenarios from the shared table with the scripted fake gateway for every path above, including attempt counting and charging; an end-to-end test that sends a raw reply holding both a tool request and a valid answer through the real Week 3 parser; validator tests per check; save-transaction tests for stale, reassignment and newer runs; log capture tests. No network.
 
+## Integration notes from the NR-05 review
+
+The NR-05 run store does not enforce these; they detail criteria 3, 8 and 15, which are unchanged.
+
+- **Start:** read the claim facts, check access and call `check_selection()` inside the run-start transaction, and test that whole sequence.
+- **Deadline:** check the 45 s deadline and the 25 s minimum again after waiting for a database lock. The store itself still accepts a charge or a finish for a run past its deadline.
+- **Late answers:** a run that is past its deadline or no longer the claim's newest ends without a draft, although its token usage may still be recorded. The check belongs in the save transaction, together with access, assignment and fingerprint; consider a guard in the store as well.
+- **Output cap:** pass the run's 200-token cap to `ModelRequest`, whose default is 300; otherwise an attempt can cost more than it was charged.
+- **Prompt bound:** compare the 6,000-character limit, instructions included, with real token use in the live evaluation.
+- **Codes only:** pass fixed codes, never free text, as intake state, intake reason (NR-06) and failure code; they enter the permanent audit log.
+
 ## Technical references
 
 [bedrock.py](../../app/modernization/bedrock.py), [policy_logging.py](../../app/modernization/policy_logging.py) (access-log redaction), [app/routes/web.py](../../app/routes/web.py) (cooldown pattern).

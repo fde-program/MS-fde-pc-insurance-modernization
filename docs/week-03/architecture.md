@@ -66,7 +66,7 @@ Any failure ends the run: the second tool is not run, **the model is not called,
 2. The run ends as a security stop: no tool runs, no draft, no fallback text, no retry. The user sees the security message above.
 3. `next_request.security_stop` is recorded with reason `unexpected_tool_request`, tool name `unregistered` (no tool is offered, so any name is), authorization `denied`, execution status `blocked` and the call's latency. The name and arguments the model wrote are not stored, because they are model output.
 
-The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock.py](../../app/modernization/bedrock.py)) keeps only the text blocks, so a tool request next to valid text would go unnoticed, and it checks some stop reasons first. Week 3 adds the check in front of it for its own calls only; the Claim Brief's parsing is unchanged. The reason travels in the existing `fallback_reason` field, so the shared contract does not change.
+The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock.py](../../app/modernization/bedrock.py)) keeps only the text blocks, so a tool request next to valid text would go unnoticed, and it checks some stop reasons first. Week 3 adds the check in front of it for its own calls only; the Claim Brief's parsing is unchanged. The reason travels in the existing `fallback_reason` field, so the shared contract does not change for it. (NR-05 adds one optional field, `reported_units`, for the token counts as reported; the Claim Brief does not set it.)
 
 ## 5. Model call: limits, retries and accounting
 
@@ -86,7 +86,7 @@ The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock
 | Active runs per claim | 1 | Prevents double spending and duplicate drafts |
 | Cooldown | 15 s per adjuster and claim | Existing Claim Brief pattern |
 
-**Cost charging.** Before each attempt, one short `BEGIN IMMEDIATE` transaction checks that the claim's ledger total plus the attempt's worst case stays within USD 0.05, and adds that worst case. Nothing is given back later, so the ledger can only overstate spend. The actual cost reported by the gateway is stored per attempt on the run for reporting. A run that dies mid-attempt has already been charged; a run that stops before the model call is charged nothing.
+**Cost charging.** Before each attempt, one short `BEGIN IMMEDIATE` transaction checks that the claim's ledger total plus the attempt's worst case stays within USD 0.05, and adds that worst case. Amounts are whole millionths of a US dollar, rounded up. A price of zero counts as unset, because it would switch the budget off. Nothing is given back later, so the ledger can only overstate spend. The actual cost reported by the gateway is stored per attempt on the run for reporting; each token count is stored as reported, also when the reply itself is unusable. A count that was not (validly) reported, for example after a timeout, is stored as unknown, not as zero; an attempt with an unknown count has no actual cost, and a run with such an attempt has no total, only the known part. A run that dies mid-attempt has already been charged; a run that stops before the model call is charged nothing.
 
 **Run start.** One `BEGIN IMMEDIATE` transaction inserts the run as `RUNNING` only if the claim has no `RUNNING` run younger than 90 s (twice the deadline). An older `RUNNING` row no longer blocks and is shown as "did not finish"; it can never save (section 8).
 

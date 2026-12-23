@@ -369,3 +369,52 @@ live run prints and records pass or fail per point, latency, tokens and estimate
 cost under `.local/next-request-live-check/`, never the reply or the gateway URL.
 If it fails, rerun once; if it fails again, AI drafting stays off and the AI
 platform administrator is told.
+
+## Next-request runs, cost budget and cleanup (Week 3, NR-05)
+
+Two tables hold the assistant's data: `next_request_runs` and
+`next_request_cost_ledger`. Nothing writes to them until the draft route exists (NR-08).
+
+**Existing databases: do not rely on an ordinary start to add the tables.** An
+ordinary start keeps the data only when the database's `seed_version` marker (table
+`app_meta`) equals the current one. If the marker is missing or different, it
+**deletes the rows of every application table**, the audit log and the cost ledger
+included, and seeds again. To keep the data:
+
+1. Stop the application and copy the database file.
+2. Add the missing tables, without seeding:
+
+   ```powershell
+   uv run python -m scripts.upgrade_schema
+   ```
+
+   It changes the database that `LOSS_DESK_DB` names and prints the path. It never
+   changes existing rows, and it refuses a database that does not exist or whose
+   existing tables lack columns. Such an older database is not supported: keep the copy.
+3. Read its last line. If it warns about the seed marker, always start this database
+   with `LOSS_DESK_SEED=0`. With that setting a start never seeds and never adds tables.
+
+**Cleanup deletes data.** It runs at every application start and by command:
+
+```powershell
+uv run python -m scripts.purge_next_requests --dry-run   # counts only, changes nothing
+uv run python -m scripts.purge_next_requests             # deletes
+```
+
+It clears draft texts and rejection reasons 90 days after the run and deletes run
+rows after 1 year, in the database that `LOSS_DESK_DB` names (the command prints
+the path). Claims, evidence, audit records and the cost ledger are never touched.
+Run it daily from the operating system's scheduler; without a schedule, expired
+data stays until the next start. A failed cleanup deletes nothing, logs
+`event=cleanup_failed` and does not stop the start. It trusts the computer's
+clock: a clock set far ahead would delete runs early.
+
+**Cost.** AI drafting needs both price variables (`LOSS_DESK_BEDROCK_INPUT_USD_PER_1K`
+and `LOSS_DESK_BEDROCK_OUTPUT_USD_PER_1K`), each above zero, and prices at which two
+attempts cost at most USD 0.01. Otherwise the start logs
+`event=ai_drafting_unavailable` with `prices_not_set` or `price_over_run_limit`.
+Each attempt is charged at its worst case to the claim's budget of USD 0.05 before
+it starts, and nothing is given back.
+
+The budget and both periods are working assumptions, not approved requirements
+([spec](week-03/spec.md#24-working-assumptions-not-approved), W3-WA5 and W3-WA6).
