@@ -28,6 +28,13 @@ from app.config import Settings
 from app.db import connect, transaction
 from app.modernization.contracts import ModelResult
 from app.modernization.next_request_access import ClaimAccess
+from app.modernization.next_request_intake import (
+    INTAKE_AUDIT_ACTION,
+    IntakeAction,
+    IntakeReason,
+    IntakeState,
+    audit_details,
+)
 from app.modernization.next_request_rules import (
     LINES,
     TABLE_VERSION,
@@ -135,12 +142,15 @@ def start_run(
     records read and the selection check (NR-08) belong to the same transaction. ``access``
     must come from ``authorize_claim`` in it, and the line from ``check_selection``, which
     holds the approval gate. An offered line also means that every evidence type and status
-    is a known value, so the explanation holds no free text.
+    is a known value, so the explanation holds no free text. The intake values come from
+    ``read_intake_flag`` in the same transaction; a raised flag adds its own audit record.
     """
     if not access.allowed:
         raise PermissionError("A run needs an allowed access check.")
     if line_id not in assessment.offered:
         raise ValueError("A run needs a line that is offered on this claim.")
+    # An unknown reason is an error here, before it can reach the permanent audit log.
+    raised = IntakeReason(intake_reason) if intake_state == IntakeState.RAISED else None
     costs = check_costs(settings)
     if costs.problem:
         raise RunRefused(costs.problem)
@@ -210,7 +220,10 @@ def start_run(
         attempt_microusd=costs.attempt_microusd,
     )
     details = {"table_version": TABLE_VERSION, "line": line_id}
-    _audit(connection, run, "next_request.run_started", details)
+    audit_run(connection, run, "next_request.run_started", details)
+    if raised:
+        actions = (IntakeAction.DETAILS_WITHHELD, IntakeAction.CONFIRMATION_REQUIRED)
+        audit_run(connection, run, INTAKE_AUDIT_ACTION, audit_details(raised, *actions))
     return run
 
 
@@ -317,7 +330,7 @@ def finish_run(
         "known_cost_usd": known_cost,
         "attempts_with_unknown_cost": costs.count(None),
     }
-    _audit(connection, run, "next_request.run_finished", details)
+    audit_run(connection, run, "next_request.run_finished", details)
 
 
 def latest_run(
@@ -408,9 +421,10 @@ def _save_attempts(
     )
 
 
-def _audit(
+def audit_run(
     connection: sqlite3.Connection, run: RunContext, action: str, details: dict[str, Any]
 ) -> None:
+    """A business audit record of this run: fixed codes and numbers only, never free text."""
     record_audit(
         connection,
         actor_id=run.actor_id,

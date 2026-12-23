@@ -60,6 +60,8 @@ These are executable, not narrative; each has tests and a reproducible pressure 
 | Authorization | `app/auth.py`, `app/domain.py` | role permissions, CSRF, actor cookie lookup |
 | Next-request rules and panel | `app/modernization/next_request_rules.py` | decision table 0.4, exact wording, evidence on file, fingerprint; no model, every line switched off |
 | Next-request runs, cost and retention | `app/modernization/next_request_store.py` | run record, per-claim cost ledger, deletion of expired drafts and runs; no model call and no route yet |
+| Partner-intake review flag | `app/modernization/next_request_intake.py` | yes/no human-review flag read from `fnol_submissions`, its banner text and activation record; never an input to status, rules or decisions |
+| Next-request read-only tools | `app/modernization/next_request_tools.py` | the two tools with their access check and audit record, listed values only; no model call and no route yet |
 | Next-request assistant access | `app/modernization/next_request_access.py` | assigned-adjuster check, denial audit |
 | Claim behavior | `app/services/claims.py` | first notice, state gates, human decisions, frozen-limit checks, audit events |
 | Evidence behavior | `app/services/evidence.py` | append-only evidence and review outcomes |

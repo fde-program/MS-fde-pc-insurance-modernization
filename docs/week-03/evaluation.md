@@ -4,7 +4,7 @@ Results for the next-request assistant, recorded **only** as measured ([evaluati
 
 ## 1. NR-02 live gateway check
 
-**Status: passed on 2026-12-22 at the third attempt, after two failures. [NR-02](../tickets/NR-02-structured-model-call.md) criterion 5 is met. AI drafting stays off: NR-08 is not built and no business rule or wording is approved.**
+**Status: passed on 2026-12-22 at the third attempt, after two failures. [NR-02](../tickets/NR-02-structured-model-call.md) criterion 5 is met. AI drafting stays off: NR-08 is not built, and lines A, B1 and B2 have business agreement but are not switched on ([approval record](../tickets/README.md#week-3-approval-record)).**
 
 Run by the delivery engineer with `scripts/next_request_live_check.py --live`: one call per attempt, the same synthetic item and phrases each time, no claim data. Model `us.amazon.nova-lite-v1:0`, region `us-east-1`, through the FDE gateway.
 

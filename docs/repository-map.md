@@ -58,6 +58,8 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |
 | Change the next-request rules, wording or panel | `app/modernization/next_request_rules.py`, `app/templates/_next_request.html` | `docs/week-03/decision-table.md`, `tests/next_request_scenarios.py`, `tests/test_next_request_rules.py`, `tests/test_next_request_panel.py`, `scripts/next_request_preview.py` |
 | Change next-request runs, the cost budget or retention | `app/modernization/next_request_store.py`, tables in `app/db.py` | `scripts/purge_next_requests.py`, `scripts/upgrade_schema.py`, `tests/test_next_request_store.py`, `docs/week-03/security-privacy.md`, `docs/operations.md` |
+| Change the partner-intake review flag | `app/modernization/next_request_intake.py`, `_next_request_panel` in `app/routes/web.py` | `app/legacy/fnol_v1.py` (read only), `tests/test_next_request_intake.py`, `docs/week-03/security-privacy.md` section 6 |
+| Change the next-request read-only tools | `app/modernization/next_request_tools.py` | `tests/test_next_request_tools.py`, `docs/week-03/architecture.md` sections 3 and 4, `docs/week-03/security-privacy.md` section 4 |
 | Protect a next-request assistant route or tool | `app/modernization/next_request_access.py` | `tests/test_next_request_access.py`, `tests/next_request_access_support.py`, `docs/week-03/security-privacy.md` |
 | Validate the team handoff | `docs/handoff.md` | producer manifest, payments projection, handoff tests |
 | Reset local data | `scripts/reset_db.py` | `app/seed.py` |

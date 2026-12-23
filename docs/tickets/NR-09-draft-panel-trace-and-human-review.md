@@ -44,6 +44,13 @@ Stale draft; expired draft; run ID from another claim; reassignment before revie
 
 Route and template tests per state and role; review transaction tests for each refusal; claim and outbox comparison; the recorded browser check.
 
+## Integration notes from the NR-06 review
+
+They detail criterion 5, which is unchanged.
+
+- **Approve** needs the intake confirmation when the flag is raised, checked on the server with the flag read in the review transaction. **Reject** works without it.
+- **Every new panel state** keeps the rule from NR-06: when a step can wait for a database lock, the access that holds afterwards decides whether anything of the assistant is shown.
+
 ## Technical references
 
 [claim_detail.html](../../app/templates/claim_detail.html), [app.js](../../app/static/js/app.js) (`data-progressive-form`), [app/routes/web.py](../../app/routes/web.py), [claim_brief_model.py](../../app/modernization/claim_brief_model.py) (scrubber).

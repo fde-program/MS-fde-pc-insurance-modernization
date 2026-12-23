@@ -42,7 +42,7 @@ The application calls both tools itself, bound to the run's claim. Every returne
 | `get_claim_snapshot` | `claim_status` (status code); `line_of_business` (`homeowners`, `personal_auto` or `unknown`, from the policy number prefix); `intake_details`: `available` or `withheld` | Summary, location, loss-type text, incident date, coverage amounts, names, `JVM-*`, `AS400-*`, policy number |
 | `list_claim_evidence` | Up to 20 items `{ref: "E1", category: statement / estimate / photo_note / report / other, status: RECEIVED / VERIFIED / REJECTED}`, newest first; `count` (the full number); `truncated` (true when more than 20). An empty list is a valid result | Titles, bodies, sources, evidence numbers, staff names |
 
-The rules always use the full evidence set; the cap only bounds the prompt. When the partner-intake flag is raised, `line_of_business` is omitted and `intake_details` is `withheld`, because the policy link came from the partner payload. Coverage is not returned at all.
+The rules always use the full evidence set; the cap only bounds the prompt. When the partner-intake flag is raised, `line_of_business` is omitted and `intake_details` is `withheld`, because the policy link came from the partner payload. This holds if the flag was raised at run start or when either tool runs: a later clear reading releases nothing, and a flag raised between the tools also applies to the snapshot already read. Coverage is not returned at all.
 
 The existing `TOOL_SPECS` stay as they are and keep describing the two tools on the System page. Their names and `view_claim` permission are used for authorization and audit; the claim number comes from the run, never from a form field or the model.
 
@@ -53,8 +53,10 @@ One function runs a tool. Both tools are required, both run with the permissions
 | # | Step | On failure |
 |---|---|---|
 | 1 | Resolve the actor from the trusted boundary and re-read from the database: the actor still has the tool's permission (`view_claim`) and `draft_next_request`, and is still the assigned adjuster | Security stop `not_authorized`: the tool does not run |
-| 2 | Run the read-only projection (SELECT only) for the run's claim | Stop `tool_failed` |
+| 2 | Run the read-only projection (SELECT only) for the run's claim | Stop `tool_failed`; a claim or evidence status that is not a listed value counts as a failure |
 | 3 | Write the business audit row: run ID, tool, timestamp, authorization result and reason, execution status, latency, actor ID | Stop `audit_failed`; the user is not told the attempt was recorded |
+
+The three steps share one short write transaction per tool (NR-07), so access and the claim cannot change between the check and the record. If access cannot be read, the tool is blocked with `tool_failed` and recorded as `denied`, reason `check_failed`. If the transaction cannot start, nothing ran and nothing can be recorded: `tool_failed`, with a technical-log warning. SQLite's busy timeout is 2 s for each wait, which gives both tools a nominal budget of 8 s for four waits; it is not a strict limit, so the run's deadline is checked again after the tools. A result is released only after its record is committed, and only when both tools succeeded.
 
 Any failure ends the run: the second tool is not run, **the model is not called, and there is no draft and no fallback text**. A blocked tool also writes `next_request.security_stop`, and the user sees "Run stopped for security reasons. Nothing was drafted. The attempt was recorded." Security stops are never retried.
 

@@ -22,6 +22,12 @@
     </div>
     {% if next_request.preview %}<span class="next-request__chip">Demo preview, synthetic data</span>{% endif %}
   </div>
+  {% if next_request.intake and next_request.intake.raised %}
+  <div class="next-request__state next-request__state--check next-request__intake" role="note" aria-labelledby="next-request-intake-title" data-intake-flag="{{ next_request.intake.reason }}">
+    <h3 id="next-request-intake-title">Partner intake needs your review</h3>
+    <p>{{ next_request.intake.message }}</p>
+  </div>
+  {% endif %}
   {% if not facts %}
   <p class="next-request__state next-request__state--check" id="next-request-result" role="status" tabindex="-1">Records could not be read. Try again.</p>
   {% else %}

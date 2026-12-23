@@ -17,10 +17,13 @@ import json
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.domain import ClaimStatus, EvidenceStatus
 from app.modernization.claim_brief import VERIFIED_RECORDS_FOR_DECISION, build_facts
+
+if TYPE_CHECKING:
+    from app.modernization.next_request_intake import IntakeFlag
 
 TABLE_VERSION = "0.4"
 DRIVER_STATEMENT = "driver statement"
@@ -278,13 +281,17 @@ def fingerprint(
 
 @dataclass(frozen=True, slots=True)
 class NextRequestPanel:
-    """What the claim page shows. ``assessment`` is None when the records cannot be read."""
+    """What the claim page shows. ``assessment`` is None when the records cannot be read.
+
+    ``intake`` is only shown beside the rules' result; no rule reads it (NR-06).
+    """
 
     assessment: Assessment | None
     preview: bool = False
     selected: Line | None = None
     text: str = ""
     error: str = ""
+    intake: IntakeFlag | None = None
 
     @property
     def customer_lines(self) -> tuple[Line, ...]:

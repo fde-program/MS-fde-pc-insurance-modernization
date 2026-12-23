@@ -60,6 +60,27 @@ The NR-05 run store does not enforce these; they detail criteria 3, 8 and 15, wh
 - **Prompt bound:** compare the 6,000-character limit, instructions included, with real token use in the live evaluation.
 - **Codes only:** pass fixed codes, never free text, as intake state, intake reason (NR-06) and failure code; they enter the permanent audit log.
 
+## Integration notes from the NR-06 review
+
+NR-06 does not enforce these; the acceptance criteria are unchanged.
+
+- **Intake values are easy to leave out:** `start_run()` treats a call without them as "no flag", so a flagged claim would get an empty snapshot state and no run-level flag record. It also accepts any reason text beside a state that is not `raised`. Before the route uses it, make it require an `IntakeFlag`, or read the flag inside the run-start transaction, and test a flagged claim through the route.
+- **Access guard:** `require_claim_access()` (NR-03) reads role and assignment in two queries without a transaction. No route uses it yet. Before the first one does, make it read both in one transaction, as the claim page does since NR-06.
+- **At save,** read the flag again and recompute the fingerprint with it.
+- **Access logs:** the existing filter still lets ordinary claim-page URLs through with the raw claim number. This is older than Week 3; include those paths in the redaction work and its tests (criterion 11).
+
+## Integration notes from NR-07
+
+The acceptance criteria are unchanged.
+
+- **Call `run_tools()` once per run, outside every transaction,** and read `results` only when `failure` is empty.
+- **After a failure,** end the run with `finish_run()`, passing `failure` as the failure code and `executions` as the tool count. NR-07 does not close the run row, and an open one blocks the claim for 90 s.
+- **`RunRefused`** means the run is no longer active or does not match its stored row: make no model call and save no draft.
+- **Messages:** only `security_stop` may say that the attempt was recorded.
+- **Deadline:** the tools' nominal budget for database lock waits is 8 s, and real waits can take longer. Check the deadline and the 25 s minimum against the clock directly before each model attempt, after the tools and after `charge_attempt()`, which can wait too.
+- **Intake flag at run start:** `start_run()` must receive the real flag. The tools treat an empty stored state as "withhold".
+- **Intake flag after the tools:** the tools read the flag for the last time in the second tool's transaction. The check at save cannot take back what a model request already held. Before each attempt, including a retry, read the flag again and compare its state and its reason with the run's stored ones; if either differs, end the run as `stale` without that attempt. Its draft could not be saved anyway, because the fingerprint holds the flag.
+
 ## Technical references
 
 [bedrock.py](../../app/modernization/bedrock.py), [policy_logging.py](../../app/modernization/policy_logging.py) (access-log redaction), [app/routes/web.py](../../app/routes/web.py) (cooldown pattern).

@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | NR-04, NR-05 |
 | Blocks | NR-07, NR-09 |
-| Status | Approved; not started |
+| Status | Built, not merged; independent review passed |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR4, W3-CR16. Design: [security section 6](../week-03/security-privacy.md#6-partner-intake-review-flag).
@@ -36,9 +36,18 @@ Out: any schema change, write to `fnol_submissions`, change to the FNOL v1 wire 
 10. The flag never changes claim status, the rule selection or any claim decision; tests compare the claim row and the selected rule with and without the flag.
 11. Existing FNOL v1 tests pass unchanged; no write to `fnol_submissions` occurs (checked by row comparison).
 
+## Implementation notes
+
+- **Several submissions on one claim:** a known conflict comes first, so one positive count gives `count_above_zero` even if another row is unreadable. Engineering choice; the flag is raised either way.
+- **Resulting actions** are stored as a list of fixed codes, `actions`, in both kinds of record.
+- **Page speed:** only the first opening of a flagged claim for a reason writes. Each single wait for a database lock ends after 500 ms. That is not a limit for the whole request: the write can wait once to start and once to commit, and about 1.05 s was measured in review when both happened. Without the record the banner stays and the next opening tries again (criterion 9).
+- **Access withdrawn meanwhile:** recording can wait for a lock, and the claim can be reassigned during that wait. `record_activation()` therefore returns the access that holds afterwards, and the route leaves out the whole panel when it is refused. After a failed record, access is read again: the banner stays only if access is confirmed. The access check and the flag are read from one snapshot, after every other read of the page. The final check, on every path, also reads role and assignment in one transaction, so it cannot combine an old role with a new assignment. No transaction stays open while the page is rendered: a change after the final check takes effect at the next request.
+- **Runs:** criteria 4 and 7 are built and tested in the run store. No route starts a run before NR-08, which passes the values of `read_intake_flag()` read in the run-start transaction. Follow-ups found in review are in the integration notes of [NR-07](NR-07-server-run-read-only-tools.md), [NR-08](NR-08-draft-run-and-validated-note.md) and [NR-09](NR-09-draft-panel-trace-and-human-review.md).
+- **Working assumption W3-WA10 is unchanged:** that a claim created by `fnol.bridge` is partner intake is not confirmed by the client technical lead.
+
 ## Failure scenarios
 
-No submission row for a bridge-created claim; NULL (simulated read; the column is NOT NULL), text or negative count; several rows for one claim; query error; staff-entered claim; flagged claim with no run; page refreshed; activation record cannot be written.
+No submission row for a bridge-created claim; NULL (simulated read; the column is NOT NULL), text or negative count; several rows for one claim; query error; staff-entered claim; flagged claim with no run; page refreshed; activation record cannot be written; access withdrawn while the page is prepared.
 
 ## Testing
 
