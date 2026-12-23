@@ -21,17 +21,38 @@ As the claims manager, I want to see the three agreed requests work from selecti
 - **Claims operations director:** the demo can show the adjuster's view, approval and rejection live.
 - **Adjusters:** nothing changes in the normal application. Every request there still says "Pending approval".
 
-## Approval needed
+## Individual demo activation approval — 2026-12-23
 
-| Line | Business agreement | Activation for the synthetic demo |
-|---|---|---|
-| A | Confirmed | **Pending** |
-| B1 | Confirmed | **Pending** |
-| B2 | Confirmed | **Pending** |
+Date submitted for approval: 2026-12-23
+Approver: Luis Ortega, Claims Manager
+Scope: Isolated synthetic demonstration only.
+Reference: Decision Table v0.4, Part 3.
 
-Business agreement covers the scenario, its wording and its workflow. It does not switch a line on. Each line needs its own activation approval and can be approved alone.
+| Line | Scenario | Business agreement | Demo activation | Approval date |
+|---|---|---|---|---|
+| A | Internal driver statement verification follow-up | Confirmed | Pending | — |
+| B1 | Customer statement request | Confirmed | Pending | — |
+| B2 | Customer repair estimate request | Confirmed | Pending | — |
 
-**Operational use is not requested here and stays switched off.** It would need its own ticket and written approval.
+Each line requires an explicit, individually dated
+activation approval from the claims manager.
+
+Only individually approved lines may be enabled through
+a separate reviewed implementation change.
+
+All activations are restricted to the isolated synthetic
+demo environment using the exact agreed wording.
+
+The following restrictions remain in effect:
+
+- The normal application's approved set remains empty.
+- Part 4 remains disabled.
+- Neither customer document is mandatory or preselected.
+- Human approval is required for every draft.
+- Rejection requires a written reason.
+- Nothing is sent automatically.
+- No claim status changes.
+- Operational activation remains outside this approval.
 
 ## What changes when a line is enabled
 
