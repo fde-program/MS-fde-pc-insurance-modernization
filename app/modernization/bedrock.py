@@ -39,6 +39,21 @@ UNEXPECTED_ERROR = "unexpected_error"
 OUTPUT_TRUNCATED = "output_truncated"
 # A Bedrock guardrail or content filter replaced or blocked the reply.
 CONTENT_FILTERED = "content_filtered"
+# Week 3 (NR-02): the reply asks for a tool although none was offered. A security stop.
+UNEXPECTED_TOOL_REQUEST = "unexpected_tool_request"
+
+# The only reasons a Week 3 run may retry (once): nothing was answered, and the cause
+# is transient. A security stop or an invalid answer is never retried.
+RETRYABLE_REASONS = frozenset({THROTTLED, SERVICE_ERROR, CONNECTION_FAILURE})
+
+# Week 3 accepts only a reply that finished normally; a missing or unknown stop reason
+# is a malformed response.
+_COMPLETED_STOP_REASONS = frozenset({"end_turn", "stop_sequence"})
+# Week 3 calls a provider error transient only when it is positively known to be.
+_TRANSIENT_CODES = frozenset(
+    {"InternalServerException", "ServiceUnavailableException", "ModelNotReadyException"}
+)
+_TRANSIENT_STATUSES = frozenset({500, 502, 503})
 
 _STOP_REASON_FALLBACKS = {
     "max_tokens": OUTPUT_TRUNCATED,
@@ -277,7 +292,10 @@ class BedrockGateway:
             response = self._client.converse(**self._converse_arguments(request))
             return self._parse(response)
         except Exception as exc:  # noqa: BLE001 - every failure becomes a named fallback
-            return self._fallback(classify_error(exc))
+            return self._fallback(self._classify(exc))
+
+    def _classify(self, exc: BaseException) -> str:
+        return classify_error(exc)
 
     def _converse_arguments(self, request: ModelRequest) -> dict[str, Any]:
         arguments: dict[str, Any] = {
@@ -337,16 +355,118 @@ class BedrockGateway:
             output_text="",
             input_units=input_units,
             output_units=output_units,
-            # A cut-off reply still used tokens; every other fallback reports none.
+            # A discarded reply still used tokens; a call that failed reports none.
             estimated_cost_usd=self._cost(input_units, output_units),
             fallback_used=True,
             fallback_reason=reason,
         )
 
 
+class NextRequestGateway(BedrockGateway):
+    """The Week 3 gateway: stricter than the Claim Brief's, which keeps the base class.
+
+    - Every call needs the FDE gateway route, however this object was built.
+    - A tool request is detected before anything else in the reply. The base parser
+      keeps only the text blocks, so one beside a valid answer would go unnoticed.
+    - Only a reply that finished normally and reports valid token usage is accepted.
+    - A provider error is retryable only when it is positively transient.
+    """
+
+    @property
+    def endpoint_verified(self) -> bool:
+        """True once a client exists: create_client returns only one pinned to the gateway."""
+        return self._client is not None
+
+    def complete(self, request: ModelRequest) -> ModelResult:
+        endpoint = self.route.endpoint_url
+        if self.route.error or endpoint is None or not is_gateway_endpoint(endpoint):
+            return self._fallback(NOT_CONFIGURED)
+        return super().complete(request)
+
+    def _classify(self, exc: BaseException) -> str:
+        return _classify_next_request_error(exc)
+
+    def _parse(self, response: Any) -> ModelResult:
+        if not isinstance(response, dict):
+            raise TypeError("response is not an object")
+        usage = response.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        reported = (usage.get("inputTokens"), usage.get("outputTokens"))
+        if _has_tool_request(response):
+            # Only the reason and the token counts leave here: never the tool name, its
+            # arguments or the accompanying text.
+            reason = UNEXPECTED_TOOL_REQUEST
+        else:
+            reason = _incomplete_reason(response.get("stopReason"))
+            if not reason and not all(_is_token_count(value) for value in reported):
+                reason = MALFORMED_RESPONSE
+        if reason:
+            return self._fallback(
+                reason, input_units=_units(reported[0]), output_units=_units(reported[1])
+            )
+        return super()._parse(response)
+
+
+def _incomplete_reason(stop_reason: Any) -> str:
+    """The fallback reason for a reply that did not finish normally, or empty."""
+    if not isinstance(stop_reason, str):
+        return MALFORMED_RESPONSE
+    if stop_reason in _COMPLETED_STOP_REASONS:
+        return ""
+    if stop_reason == "model_context_window_exceeded":
+        return OUTPUT_TRUNCATED
+    return _STOP_REASON_FALLBACKS.get(stop_reason, MALFORMED_RESPONSE)
+
+
+def _classify_next_request_error(exc: BaseException) -> str:
+    """``classify_error`` with permanent errors and provider timeouts kept out of retries.
+
+    The shared function files every other provider error under ``service_error``, which
+    Week 3 may retry. Here that needs a known transient code or status.
+    """
+    from botocore import exceptions as bce
+
+    reason = classify_error(exc)
+    if not isinstance(exc, bce.ClientError):
+        return UNEXPECTED_ERROR if reason == SERVICE_ERROR else reason
+    code = str(exc.response.get("Error", {}).get("Code", ""))
+    status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+    if code == "ServiceQuotaExceededException":  # an account limit, not a busy moment
+        return UNEXPECTED_ERROR
+    if reason != SERVICE_ERROR:
+        return reason
+    if code == "ModelTimeoutException" or status in (408, 504):
+        return TIMEOUT
+    if code in _TRANSIENT_CODES or status in _TRANSIENT_STATUSES:
+        return SERVICE_ERROR
+    return UNEXPECTED_ERROR
+
+
+def _has_tool_request(response: Any) -> bool:
+    """True when any content block is a tool block or the model stopped to use a tool."""
+    # Covers "tool_use" and "malformed_tool_use".
+    if "tool_use" in str(response.get("stopReason") or ""):
+        return True
+    blocks = response["output"]["message"]["content"]
+    return any(_is_tool_block(block) for block in blocks)
+
+
+def _is_tool_block(block: Any) -> bool:
+    if not isinstance(block, dict):
+        return False
+    # The SDK reports a block type it does not know as SDK_UNKNOWN_MEMBER with its name.
+    unknown = block.get("SDK_UNKNOWN_MEMBER")
+    names = [*block, unknown.get("name") if isinstance(unknown, dict) else ""]
+    return any("tool" in str(name).lower() for name in names)
+
+
 def _units(value: Any) -> int:
     """Token count from a usage field, or 0 when it is missing or not a whole number."""
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+    return value if _is_token_count(value) else 0
+
+
+def _is_token_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 def _valid_price(value: Any) -> float | None:
@@ -378,3 +498,29 @@ def build_brief_gateway(
     if provider not in ("", "none"):
         logger.warning("model_gateway unknown provider ignored; AI answers are off")
     return None
+
+
+def build_next_request_gateway(
+    settings: Settings,
+    *,
+    client_factory: ClientFactory = default_client_factory,
+) -> NextRequestGateway | None:
+    """Return the Week 3 gateway, or None when the assistant's model is not configured.
+
+    Unlike the Claim Brief, there is no direct AWS route: without a valid FDE gateway
+    URL nothing is built and no client exists. None always means ``not_configured``.
+    """
+    if settings.model_provider.strip().lower() != PROVIDER:
+        return None
+    route = resolve_route(settings, require_gateway=True)
+    if route.error or not settings.bedrock_model_id.strip() or not settings.aws_region.strip():
+        logger.warning("next_request_gateway not built reason=%s", NOT_CONFIGURED)
+        return None
+    return NextRequestGateway(
+        settings.bedrock_model_id,
+        settings.aws_region,
+        client_factory=client_factory,
+        input_usd_per_1k=settings.bedrock_input_usd_per_1k,
+        output_usd_per_1k=settings.bedrock_output_usd_per_1k,
+        route=route,
+    )
