@@ -6,7 +6,7 @@
 | Estimate | 2-2.5h |
 | Depends on | NR-03, NR-04, NR-05, NR-06 |
 | Blocks | NR-08 |
-| Status | Built, not merged; independent review passed |
+| Status | Merged to `dev` (PR #29) |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager); the later clarification is listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
 Requirements: W3-CR5, W3-CR7, W3-CR8, W3-CR9, W3-CR13, W3-CR14, W3-CR23, W3-CR24. Design: [architecture sections 3 and 4](../week-03/architecture.md#3-tools-and-results), [security section 4](../week-03/security-privacy.md#4-business-audit-records-and-technical-logs).

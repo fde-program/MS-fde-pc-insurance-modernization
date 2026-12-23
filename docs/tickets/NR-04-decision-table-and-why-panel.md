@@ -7,7 +7,7 @@
 | Depends on | NR-03 |
 | Blocks | NR-05, NR-06, NR-07 |
 | Status | Merged to `dev` (PR #27) |
-| Client approval | Version for decision table 0.3 approved 2026-12-22 on the program platform (claims manager). **This revision changes what adjusters see, so its confirmation is pending.** Scenarios A, B1 and B2 and their wording: business agreement confirmed by email, 2026-12-22, 17:15; not switched on ([approval record](README.md#week-3-approval-record)) |
+| Client approval | Version for decision table 0.3 approved 2026-12-22 on the program platform (claims manager). **This revision, for decision table 0.4, approved 2026-12-23, 10:24, on the program platform (claims manager).** Scenarios A, B1 and B2 and their wording: business agreement confirmed by email, 2026-12-22, 17:15; not switched on, activation is a separate ticket ([NR-11](NR-11-enable-scenarios-for-synthetic-demo.md)) ([approval record](README.md#week-3-approval-record)) |
 
 Requirements: W3-CR1, W3-CR3, W3-CR4, W3-CR25, W3-CR26. Design: [decision table](../week-03/decision-table.md), [architecture sections 6, 8 and 10](../week-03/architecture.md#6-id-based-drafting-and-validation).
 

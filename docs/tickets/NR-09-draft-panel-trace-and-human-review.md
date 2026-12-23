@@ -7,7 +7,7 @@
 | Depends on | NR-06, NR-08 |
 | Blocks | NR-10 |
 | Status | Revised for decision table version 0.4 (criterion 2); not started |
-| Client approval | Approved 2026-12-22 on the program platform (claims manager). The approve and reject workflow is confirmed (2026-12-22). The revision for decision table 0.4 is pending confirmation; later changes are listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). The approve and reject workflow is confirmed (2026-12-22). **The revision for decision table 0.4 approved 2026-12-23, 10:48, on the program platform (claims manager)**; changes after the first approval are listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
 Requirements: W3-CR2, W3-CR3, W3-CR6, W3-CR13, W3-CR16. Design: [architecture section 10](../week-03/architecture.md#10-user-interface), [security section 1](../week-03/security-privacy.md#1-access-control).
 

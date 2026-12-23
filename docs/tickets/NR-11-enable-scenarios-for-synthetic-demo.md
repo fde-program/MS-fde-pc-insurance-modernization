@@ -1,0 +1,103 @@
+# NR-11 Enable approved request scenarios for synthetic demo
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Estimate | 2-3h |
+| Depends on | NR-08, NR-09; written activation approval for each line |
+| Blocks | Nothing |
+| Status | Drafted; not started |
+| Client approval | **Pending (claims manager).** Business agreement is confirmed; activation is not approved |
+
+Requirements: W3-CR2, W3-CR6, W3-CR25, W3-CR26, W3-CR27. Design: [decision table 0.4, part 3](../week-03/decision-table.md#3-scenarios-a-and-b-business-agreement-confirmed-not-switched-on).
+
+## User story
+
+As the claims manager, I want to see the three agreed requests work from selection to approval or rejection on synthetic claims, so that I can judge them before anyone decides on operational use.
+
+## Who it helps and what changes
+
+- **Claims manager:** sees the exact agreed wording in use, with the human approval step, without touching a real claim or customer.
+- **Claims operations director:** the demo can show the adjuster's view, approval and rejection live.
+- **Adjusters:** nothing changes in the normal application. Every request there still says "Pending approval".
+
+## Approval needed
+
+| Line | Business agreement | Activation for the synthetic demo |
+|---|---|---|
+| A | Confirmed | **Pending** |
+| B1 | Confirmed | **Pending** |
+| B2 | Confirmed | **Pending** |
+
+Business agreement covers the scenario, its wording and its workflow. It does not switch a line on. Each line needs its own activation approval and can be approved alone.
+
+**Operational use is not requested here and stays switched off.** It would need its own ticket and written approval.
+
+## What changes when a line is enabled
+
+Only in the demo, and only for the claim's assigned adjuster:
+
+| Line | Exact agreed wording | What the adjuster can do |
+|---|---|---|
+| A, internal follow-up | "Please review the driver statement already on file and record the verification outcome." | Prepare this follow-up for the evidence reviewer, when exactly one driver statement on file is waiting for verification |
+| B1, customer request | "Please send us a statement describing what happened. Thank you." | Select Statement and prepare this draft |
+| B2, customer request | "Please send us a repair estimate for the damage. Thank you." | Select Repair estimate and prepare this draft |
+
+The adjuster then approves the draft, or rejects it with a reason. Nothing is sent and the claim status does not change.
+
+## Scope
+
+In: a separate demo start command that builds its own synthetic database and runs the existing application with the approved lines enabled; a "Synthetic demo" label on every page; the demo instructions.
+
+Out: operational activation; any change to the wording or rules of decision table 0.4; [part 4](../week-03/decision-table.md#4-not-approved-switched-off), which stays disabled; automatic sending; claim status changes; real data; any change to the draft, review, access or audit rules of NR-03 to NR-09.
+
+## How the demo stays separate
+
+- **Off by default.** The normal application's approved list (`APPROVED_LINES`) stays empty. No setting, form or web address can enable a line there; only the demo command does.
+- **Its own database.** The demo command creates a database in its own folder and marks it as a demo database. Lines cannot be enabled on a database without that mark.
+- **No overwriting.** If a file already exists at the demo location, the command replaces it only when it carries the demo mark. Otherwise it stops and leaves the file as it is.
+
+Limits: these checks prevent accidental or configured operational use, not a deliberate code change, which needs review. The software cannot recognise real data typed in by hand, so presenters enter synthetic text only.
+
+## Acceptance criteria
+
+**Activation**
+
+1. The demo enables only the lines whose activation approval is recorded above. A line that is not approved shows "Pending approval", and a submitted request for it is refused with no draft and no charge, while approved lines work.
+2. In the normal application all three lines stay "Pending approval" and every submission is refused, whatever environment variables are set and even when it opens the demo database. `APPROVED_LINES` is empty.
+3. Only A, B1 and B2 can be enabled. No part 4 rule or wording can be.
+
+**Requests**
+
+4. Each draft equals its line's wording above, character for character.
+5. A is offered only when exactly one driver statement is waiting for verification, and is addressed to the evidence reviewer. B1 and B2 need the adjuster's selection; neither is preselected or recommended, and the evidence on file is shown first.
+6. Claims that are ready for decision, approved, denied or in manual review offer no request.
+
+**Human control, access and audit**
+
+7. Selecting a document never approves a draft. Approval is a separate action, and rejection requires a written reason. Neither sends anything or changes the claim status.
+8. Only the claim's assigned adjuster can prepare, see, approve or reject a draft. A request by anyone else is refused without claim data and recorded.
+9. The preparation and the approval or rejection of each draft are recorded in the business audit, without the draft text or the rejection reason. Technical logs hold no claim number.
+10. On a partner claim with a possible intake conflict, the warning is shown and approval needs the intake confirmation.
+
+**Synthetic data**
+
+11. The demo starts with only the synthetic seed claims and the recorded synthetic partner submissions. Every page says "Synthetic demo" and that nothing is sent.
+12. The demo command never reads, changes or deletes the working database or its files, even when the application's settings point to them.
+13. If a file without the demo mark exists at the demo location, including a copy of the working database or an unreadable file, the command stops with a clear message and the file is unchanged.
+
+## Failure scenarios
+
+A line without activation approval; lines enabled on a database without the demo mark; an unmarked file at the demo location; the demo database opened by the normal application; a forged submission; the AI unavailable (a plain message and the recorded facts, no draft).
+
+## Testing
+
+Automated tests in new files, with each line enabled alone and all three together; before-and-after comparison of the claim, the payment outbox and any file that must not change. Existing tests pass without modification, including those that require `APPROVED_LINES` to be empty. Tests use no network and no credentials.
+
+## Technical references
+
+[next_request_rules.py](../../app/modernization/next_request_rules.py) (`APPROVED_LINES`, `check_selection`), [next_request_preview.py](../../scripts/next_request_preview.py) (existing isolated demo pattern), [config.py](../../app/config.py), [db.py](../../app/db.py).
+
+## Definition of Done
+
+The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies. Work starts only after this ticket's approval is recorded, and a line is enabled only after its own activation approval is recorded with its date.
