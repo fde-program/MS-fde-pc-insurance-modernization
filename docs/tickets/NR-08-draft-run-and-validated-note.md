@@ -69,6 +69,18 @@ NR-06 does not enforce these; the acceptance criteria are unchanged.
 - **At save,** read the flag again and recompute the fingerprint with it.
 - **Access logs:** the existing filter still lets ordinary claim-page URLs through with the raw claim number. This is older than Week 3; include those paths in the redaction work and its tests (criterion 11).
 
+## Integration notes from NR-07
+
+The acceptance criteria are unchanged.
+
+- **Call `run_tools()` once per run, outside every transaction,** and read `results` only when `failure` is empty.
+- **After a failure,** end the run with `finish_run()`, passing `failure` as the failure code and `executions` as the tool count. NR-07 does not close the run row, and an open one blocks the claim for 90 s.
+- **`RunRefused`** means the run is no longer active or does not match its stored row: make no model call and save no draft.
+- **Messages:** only `security_stop` may say that the attempt was recorded.
+- **Deadline:** the tools' nominal budget for database lock waits is 8 s, and real waits can take longer. Check the deadline and the 25 s minimum against the clock directly before each model attempt, after the tools and after `charge_attempt()`, which can wait too.
+- **Intake flag at run start:** `start_run()` must receive the real flag. The tools treat an empty stored state as "withhold".
+- **Intake flag after the tools:** the tools read the flag for the last time in the second tool's transaction. The check at save cannot take back what a model request already held. Before each attempt, including a retry, read the flag again and compare its state and its reason with the run's stored ones; if either differs, end the run as `stale` without that attempt. Its draft could not be saved anyway, because the fingerprint holds the flag.
+
 ## Technical references
 
 [bedrock.py](../../app/modernization/bedrock.py), [policy_logging.py](../../app/modernization/policy_logging.py) (access-log redaction), [app/routes/web.py](../../app/routes/web.py) (cooldown pattern).

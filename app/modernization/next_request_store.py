@@ -220,10 +220,10 @@ def start_run(
         attempt_microusd=costs.attempt_microusd,
     )
     details = {"table_version": TABLE_VERSION, "line": line_id}
-    _audit(connection, run, "next_request.run_started", details)
+    audit_run(connection, run, "next_request.run_started", details)
     if raised:
         actions = (IntakeAction.DETAILS_WITHHELD, IntakeAction.CONFIRMATION_REQUIRED)
-        _audit(connection, run, INTAKE_AUDIT_ACTION, audit_details(raised, *actions))
+        audit_run(connection, run, INTAKE_AUDIT_ACTION, audit_details(raised, *actions))
     return run
 
 
@@ -330,7 +330,7 @@ def finish_run(
         "known_cost_usd": known_cost,
         "attempts_with_unknown_cost": costs.count(None),
     }
-    _audit(connection, run, "next_request.run_finished", details)
+    audit_run(connection, run, "next_request.run_finished", details)
 
 
 def latest_run(
@@ -421,9 +421,10 @@ def _save_attempts(
     )
 
 
-def _audit(
+def audit_run(
     connection: sqlite3.Connection, run: RunContext, action: str, details: dict[str, Any]
 ) -> None:
+    """A business audit record of this run: fixed codes and numbers only, never free text."""
     record_audit(
         connection,
         actor_id=run.actor_id,

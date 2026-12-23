@@ -80,7 +80,7 @@ Two separate stores with different readers. This reconciles the client technical
 | `next_request.intake_flag` (activation, no run needed) | claim number, flag `raised`, reason (`count_above_zero`, `missing`, `invalid`, `check_failed`), resulting actions (a list) `human_review_shown`; no run ID |
 | `next_request.intake_flag` (at run start) | the same fields plus run ID; resulting actions `intake_details_withheld`, `approval_requires_confirmation` |
 | `next_request.model_call` | run ID, claim number, step, attempt, status, latency ms, input and output tokens, estimated cost |
-| `next_request.tool_call` | run ID, claim number, step, tool name, authorization (`allowed` or `denied`) and reason, execution status (`ok`, `error`, `blocked`), latency ms |
+| `next_request.tool_call` | run ID, claim number, step, tool name, authorization (`allowed` or `denied`) and reason (empty when allowed; otherwise `no_permission`, `not_assigned`, or `check_failed` when access could not be read), execution status (`ok`, `error`, `blocked`), latency ms |
 | `next_request.security_stop` | run ID, claim number, reason (`not_authorized`, `unexpected_tool_request`). For `unexpected_tool_request` also: tool name `unregistered`, authorization `denied`, execution status `blocked`, latency ms; never the name or arguments the model wrote |
 | `next_request.run_finished` | run ID, claim number, outcome, failure code, model attempts, tool executions, latency ms, estimated cost (empty when the usage of any attempt is unknown or incomplete), known cost, number of attempts with unknown cost |
 | `next_request.approved` / `.rejected` | run ID, claim number, intake confirmed (if flagged), reason recorded (yes/no; not the text) |
