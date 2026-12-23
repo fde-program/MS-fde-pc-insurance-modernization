@@ -7,7 +7,7 @@
 | Depends on | NR-02, NR-05, NR-07 |
 | Blocks | NR-09 |
 | Status | Revised for decision table version 0.4 (criteria 6, 7, 9 and 15); not started |
-| Client approval | Approved 2026-12-22 on the program platform (claims manager), before the revision for decision table 0.4, whose confirmation is pending; later changes are listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). **The revision for decision table 0.4 approved 2026-12-23, 10:47, on the program platform (claims manager)**; changes after the first approval are listed [separately](README.md#week-3-clarifications-after-the-reviewed-version) |
 
 Requirements: W3-CR1, W3-CR2, W3-CR8, W3-CR9, W3-CR10, W3-CR11, W3-CR14, W3-CR23. Design: [architecture sections 5 to 8](../week-03/architecture.md#5-model-call-limits-retries-and-accounting).
 

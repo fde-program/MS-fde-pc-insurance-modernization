@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | NR-04, NR-05 |
 | Blocks | NR-07, NR-09 |
-| Status | Built, not merged; independent review passed |
+| Status | Merged to `dev` (PR #29) |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR4, W3-CR16. Design: [security section 6](../week-03/security-privacy.md#6-partner-intake-review-flag).
