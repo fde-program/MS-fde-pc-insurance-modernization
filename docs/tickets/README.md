@@ -4,13 +4,13 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 3 tickets
 
-Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has not started; customer-facing rules are switched on only rule by rule as approved.
+Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has started; each ticket's status is updated on its own branch. Customer-facing rules are switched on only rule by rule as approved.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
 | [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted; rule decisions pending | Approved 2026-12-22 |
 | [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Not started | Approved 2026-12-22 |
-| [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Not started | Approved 2026-12-22 |
+| [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Built, not merged; independent review passed | Approved 2026-12-22 |
 | [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Not started | Approved 2026-12-22; rules and wording pending |
 | [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Not started | Approved 2026-12-22 |
 | [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Not started | Approved 2026-12-22 |
