@@ -26,7 +26,7 @@ Out: model calls (NR-08); UI (NR-09); deletion of audit rows; cost reservation a
 ## Acceptance criteria
 
 1. Run start is one `BEGIN IMMEDIATE` transaction that inserts the run `RUNNING` with its explanation snapshot only if the claim has no `RUNNING` run younger than 90 s. Two concurrent starts on one claim produce exactly one run. An older `RUNNING` row does not block and is reported as "did not finish".
-2. The explanation snapshot holds the rule ID and table version, item ID, request class, evidence references with normalized category and status, internal findings with owners, intake flag state and reason, observation time, prompt and model version, and the fingerprint; no free text.
+2. The explanation snapshot holds the selected line (A, B1 or B2) and table version, item ID, audience, evidence references with normalized category and status, internal findings with owners, intake flag state and reason, observation time, prompt and model version, and the fingerprint; no free text.
 3. `charge_attempt(claim, worst_case)` is one short `BEGIN IMMEDIATE` transaction: if the ledger total plus the worst case would exceed USD 0.05 it refuses; otherwise it adds the worst case. Concurrent charges never take the total over the budget.
 4. The worst case of an attempt is its size caps ([architecture section 5](../week-03/architecture.md#5-model-call-limits-retries-and-accounting)) at the configured prices. If prices are unset, or the per-run caps would cost more than USD 0.01, AI drafting is reported unavailable (checked at start-up and at run start).
 5. Actual usage and cost per attempt are stored on the run for reporting; they never reduce the ledger.

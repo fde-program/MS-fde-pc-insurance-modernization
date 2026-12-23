@@ -7,9 +7,9 @@
 | Depends on | None |
 | Blocks | Every other NR ticket (approval) |
 | Status | Approved; documents drafted (version 4), rule decisions still to be recorded (criterion 7) |
-| Client approval | Approved 2026-12-22 on the program platform (claims manager). The business rules and wording are still pending |
+| Client approval | Approved 2026-12-22 on the program platform (claims manager). Business agreement with decision table lines A, B1 and B2 confirmed by email, 2026-12-22, 17:15; they are not switched on |
 
-Requirements: W3-CR1 to W3-CR24 ([spec](../week-03/spec.md#2-requirements-ledger)).
+Requirements: W3-CR1 to W3-CR26 ([spec](../week-03/spec.md#2-requirements-ledger)).
 
 ## Who it helps and what changes
 
@@ -26,8 +26,8 @@ Out: any code; any change to Week 1 or Week 2 tickets or documents.
 ## Acceptance criteria
 
 1. The spec separates confirmed requirements, engineering decisions, working assumptions and pending decisions, each with a source or owner.
-2. The decision table gives each customer item its applicability, satisfaction, owner, missing and replacement conditions, priority, approved wording and approval status; lists every rule with its source; gives examples on existing claims; and names the minimum approvals for an end-to-end demo.
-3. The six outcome classes are defined: missing customer evidence, evidence awaiting internal verification, rejected evidence needing replacement, missing or unavailable coverage information, no request needed, and insufficient information.
+2. The decision table separates rules the application already enforces, the confirmed review workflow, scenarios A and B with exact wording and approval status, and the switched-off assumptions; and gives examples on existing claims.
+3. The outcomes are defined: internal follow-up, customer document selected by the adjuster, no request needed, and manual review; missing coverage information is shown as a fact and triggers no request.
 4. The technical diagram shows deterministic, AI and human steps, authorization, tool execution, the single model call, validation, memory lifecycle, retries and limits, audit events, approval and rejection, and failure paths. The business diagram fits one slide.
 5. Readers, storage location, minimization and a proposed retention period are stated for drafts, rejection reasons, traces, run metadata, the cost ledger, audit records and logs, marked as working assumptions; audit rows stay append-only.
 6. The local role picker is documented as not authentication, and W3-CR22 as not met, with the decision requested.

@@ -1,10 +1,10 @@
 # Week 3 spec: next-request assistant
 
-Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 ([approval record](../tickets/README.md#week-3-approval-record)); the business rules, wording and workflow semantics are not approved, and customer drafting stays switched off. Implementation has started; ticket status is in the [ticket index](../tickets/README.md#week-3-tickets). Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
+Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 ([approval record](../tickets/README.md#week-3-approval-record)); the review workflow is confirmed; scenarios A, B1 and B2 of [decision table](decision-table.md) version 0.4 have the claims manager's business agreement (email, 2026-12-22, 17:15) but are not switched on, so there is no drafting yet. Implementation has started; ticket status is in the [ticket index](../tickets/README.md#week-3-tickets). Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
 
 ## 1. Problem
 
-Adjusters compare coverage, evidence and claim status by hand before every customer request, just to work out which one item is still missing. The claims operations director asked for an assistant that looks at a claim, says what is missing and drafts the next-step request, on every claim, including the ones that arrive overnight from roadside and agency partners. The business outcome is less investigation effort with the same accuracy; a drafted note that asks for the wrong item is a failure even if it is well written.
+Adjusters compare coverage, evidence and claim status by hand before every customer request, just to work out which one item is still missing. The claims operations director asked for an assistant that looks at a claim, says what is missing and drafts the next-step request, on every claim, including the ones that arrive overnight from roadside and agency partners. On 2026-12-22 the director confirmed how this is met in this version (W3-CR25): the adjuster chooses which document to request, and the assistant prepares it. The business outcome is less investigation effort with the same accuracy; a drafted note that asks for the wrong item is a failure even if it is well written.
 
 The director also asked whether the assistant should send requests by itself once it is good enough. Section 6 answers that.
 
@@ -16,7 +16,7 @@ Four kinds of item are kept apart: confirmed requirements (a stakeholder or the 
 
 | ID | Requirement | Source |
 |---|---|---|
-| W3-CR1 | The assistant looks at one claim, identifies the one item still missing and drafts the next-step request | Claims operations director |
+| W3-CR1 | The assistant looks at one claim, identifies the one item still missing and drafts the next-step request. How this is met is confirmed in W3-CR25 | Claims operations director |
 | W3-CR2 | It suggests; adjusters decide. It never approves or denies a claim and never gives itself more access than it started with | Claims operations director |
 | W3-CR3 | People can see what the assistant looked at | Claims operations director |
 | W3-CR4 | It works on every claim, including overnight partner claims | Claims operations director |
@@ -40,6 +40,8 @@ Four kinds of item are kept apart: confirmed requirements (a stakeholder or the 
 | W3-CR22 | The actor ID in audit records comes from an authenticated, signed-in session | AI platform administrator (our commitment) |
 | W3-CR23 | Tools run by the application satisfy W3-CR5. Both tools are required, authorization happens before each call, and one shared run ID links the tool calls to the draft | Client technical lead (explicit confirmation) |
 | W3-CR24 | The same design meets the security engineer's expectations, **provided both tools use the adjuster's permissions**; what is logged and who can read it is documented ([security section 4](security-privacy.md#4-business-audit-records-and-technical-logs)) | Security engineer (conditional confirmation) |
+| W3-CR25 | Two scenarios meet the business need: an internal follow-up for a driver statement awaiting verification (A), and a customer request for a document the adjuster selects (B). The adjuster controls the recipient and nothing is sent automatically. The Monday demo shows the adjuster's view, approval and rejection, and an unauthorized claim access being denied | Claims operations director, 2026-12-22. The claims manager agrees with both and has confirmed the approve/reject workflow |
+| W3-CR26 | The evidence already on file is visible to the adjuster, to help prevent duplicate requests | Claims manager, 2026-12-22 |
 
 **W3-CR22 is not met by the current application** ([security section 5](security-privacy.md#5-identity-and-the-local-role-picker)). Proposed exception (W3-WA12), pending the AI platform administrator's confirmation: the local role picker serves as simulated identity for the synthetic local prototype and its demo only. The requirement stays open for any other use.
 
@@ -64,7 +66,7 @@ The client technical lead has confirmed that this meets the tool requirement (W3
 
 | ID | Decision |
 |---|---|
-| W3-ED1 | Ordinary code finds the gaps and picks the one next request from an approved decision table; the model only drafts the note |
+| W3-ED1 | Ordinary code decides which requests an approved decision table allows on a claim: an internal review follow-up, or a customer document that the **adjuster** selects. The system never calls a document missing or recommends one; the model only drafts the note |
 | W3-ED2 | One assistant with one structured model call per run: Amazon Nova Lite through the FDE gateway only, reusing the existing gateway class; no tools offered to the model and no loop. The Week 3 response parser detects an unexpected tool request before extracting any text and ends the run as a security stop |
 | W3-ED3 | Two read-only tools run directly by the application, in a fixed order, bound to the current claim and returning enumerated fields only; the model is called only after both succeed |
 | W3-ED4 | Limits per run on time, attempts (one call plus at most one retry), prompt size and output tokens; a cumulative cost budget per claim, charged at worst case before each model attempt |
@@ -82,9 +84,9 @@ The client technical lead has confirmed that this meets the tool requirement (W3
 
 | ID | Assumption | Owner to confirm |
 |---|---|---|
-| W3-WA1 | The decision table: core items, applicability, what satisfies an item, replacement, priority and internal-verification handling ([decision table](decision-table.md)) | Claims manager |
-| W3-WA2 | Customer-facing wording: item descriptions and the phrase catalog of openings and closings ([decision table section 4](decision-table.md#4-approved-wording-proposed)) | Claims manager |
-| W3-WA3 | The recipient is not confirmed by the system; drafts say so and the adjuster decides who receives the request | Claims manager |
+| W3-WA1 | Scenarios A and B of the [decision table](decision-table.md#3-scenarios-a-and-b-business-agreement-confirmed-not-switched-on): business agreement confirmed by email, 2026-12-22, 17:15; not switched on. Mandatory items, automatic replacement and priority ([section 4](decision-table.md#4-not-approved-switched-off)) are not approved, switched off and not built | Claims manager |
+| W3-WA2 | The three exact texts A, B1 and B2 ([decision table section 7](decision-table.md#7-approval-requested-from-the-claims-manager)): business agreement confirmed by the same email; not switched on | Claims manager |
+| W3-WA3 | The recipient is not confirmed by the system; drafts say so and the adjuster decides who receives the request | Confirmed 2026-12-22 (W3-CR25) |
 | W3-WA4 | Only the claim's assigned adjuster can generate, read and review drafts; access ends on reassignment | Security engineer |
 | W3-WA5 | Visibility and retention periods ([security section 2](security-privacy.md#2-data-inventory-storage-and-retention)) | Security engineer |
 | W3-WA6 | Budgets: USD 0.05 per claim over the claim's life; per run, the token caps must cost at most USD 0.01 at the configured prices, or AI drafting does not start | AI platform administrator |
@@ -100,20 +102,20 @@ The client technical lead has confirmed that this meets the tool requirement (W3
 
 | # | Owner | Decision | Effect until answered |
 |---|---|---|---|
-| 1 | Claims manager | Approve or correct the decision table, wording, recipient handling (W3-WA1 to W3-WA3) and workflow semantics. The tickets themselves were approved on 2026-12-22 | No customer draft is generated; rule results show "pending approval" |
+| 1 | Claims manager | Business agreement with A, B1 and B2 is confirmed (W3-WA1, W3-WA2). Still open: switching them on for operational use, and confirming the revised NR-04, NR-08 and NR-09. The original tickets were approved on 2026-12-22 | No draft of any kind is generated; the panel shows "Pending approval" |
 | 2 | AI platform administrator | **Identity (W3-CR22):** confirm the proposed prototype exception W3-WA12, or name the identity mechanism Week 3 must use | Built under the proposed exception, with the trusted actor boundary (NR-03); reported as not met; another mechanism would be a separately estimated change |
 | 3 | AI platform administrator | Definition of "answer" for W3-CR10; the period behind "a few cents per claim"; budgets and worst-case charging; identifier definition; rate limits (W3-WA6 to W3-WA9, W3-WA11). Also whether the demo item "unauthorized tool request blocked" may be shown as a tool execution blocked by the server, since the model is offered no tools | Built and reported as proposed |
 | 4 | Security engineer | Assigned-adjuster rule and access after reassignment, visibility, retention, and how Week 3 audit rows fit the append-only audit log (W3-WA4, W3-WA5). The confirmation in W3-CR24 does not cover these | Built as proposed; audit rows are never deleted |
 | 5 | Client technical lead | Partner identification when a submission row is absent; whether the intake acknowledgement is an adequate review step | Built with the assumptions as stated |
-| 6 | Claims operations director | Delivery expectation (section 8); whether "see what it looked at" needs a director view or an authorized demonstration; the business-success measure (for example investigation time) | Adjuster-visible trace and explanation; engineer-measured walkthrough only |
+| 6 | Claims operations director | Delivery expectation (section 8); whether "see what it looked at" needs a director view or an authorized demonstration; the business-success measure (for example investigation time); whether "unauthorized claim access" in the demo means the assistant on that claim or the claim page itself, which every role can open today | Adjuster-visible trace and explanation; engineer-measured walkthrough only |
 | 7 | Program trainer | Whether a fixed workflow with one AI step is acceptable for Week 3, given the trade-offs in section 2.2 | Built under W3-WA13; trade-offs stated in the delivery |
 
 ## 3. Proposed solution
 
 A deterministic workflow with one bounded AI step and a human decision. Details: [architecture](architecture.md); diagrams: [workflow](workflow.md).
 
-1. **Recorded facts and rules (code).** On the claim page, the assigned adjuster sees the findings from the decision table with their owners and evidence references, without AI. Decided, unclear, internal-only and unapproved cases stop here.
-2. **Run start (code).** "Find next request" appears only when one approved customer item is selected. The server resolves the actor, checks permission and assignment, and creates the run in one transaction (one active run per claim).
+1. **Recorded facts and rules (code).** On the claim page, the assigned adjuster sees the evidence already on file, any internal step with who acts, and the requests the decision table allows, without AI. Decided, unclear and unapproved cases stop here. For a customer request the adjuster selects the document; nothing is preselected or recommended.
+2. **Run start (code).** "Prepare draft" appears only for an approved request: the internal follow-up, or the document the adjuster selected. The server checks the selection, resolves the actor, checks permission and assignment, and creates the run in one transaction (one active run per claim).
 3. **Tools (code).** The application runs both read-only tools in a fixed order. Before each one, the server re-checks the actor's permission and claim assignment; each execution is audited. If either is refused or fails, the run ends: no model call and no draft.
 4. **Draft (one AI call, then code).** The model gets fixed instructions, the item ID, the approved phrase catalog and the two enumerated tool results, and answers with IDs only. The attempt is charged to the claim's budget before it starts. The server first checks the reply for a tool request, before reading its text; if there is one, the run stops for security with no tool run and no draft, even if the answer is otherwise valid. Then it checks the IDs, renders the note from approved text, and saves it only if the facts and the adjuster's access still hold.
 5. **Human decision.** The adjuster approves or rejects (reason required). Nothing is sent; claim status is unchanged.
@@ -149,7 +151,7 @@ Recommendation: no automatic sending in Week 3; revisit only with evidence.
 
 - **Customer impact:** a wrong or duplicate request reaches a policyholder and cannot be taken back.
 - **Accountability:** today a named adjuster approves each request. With automatic sending the system would act without a person, and the audit trail would record a model's choice. The current actor ID is also not authenticated (W3-CR22).
-- **Rules are not approved yet:** the evidence rules and customer wording are working assumptions.
+- **No approved rule says what a claim needs:** the adjuster chooses the document; mandatory-item rules are not approved.
 - **Recipient unknown:** partner claims do not record who reported them.
 - **No evidence yet:** acceptance rates and error types have not been measured on real use.
 
@@ -189,8 +191,8 @@ NR-02's live check runs early, so a gateway problem is found before NR-08 needs 
 
 | Risk | Mitigation |
 |---|---|
-| Rules or wording not approved | No customer draft; the panel still shows the rule results; the demo uses the recovery conditions in [evaluation section 5](evaluation-plan.md#5-monday-demo) |
-| A requested item is not actually required for that claim | Rules carry explicit applicability and satisfaction, approved per rule; unresolved cases go to manual review |
+| A, B1 or B2 not switched on | No draft for that line; the panel still shows the rule results; the demo uses the recovery conditions in [evaluation section 5](evaluation-plan.md#5-monday-demo) |
+| A document is requested that the claim does not need, or twice | The adjuster selects it, with the evidence already on file shown beside the choice, and approves the draft separately; unclear records go to manual review |
 | Identity requirement unmet | Stated as not met; simulated identity proposed for the prototype only; one actor boundary ready for a real mechanism |
 | The structured call fails through the gateway | Checked early (NR-02); AI drafting stays off; the rule panel works |
 | The program trainer does not accept a workflow without model-requested tools | Documented as W3-WA13; the client technical lead and security engineer have confirmed the design; NR-02, NR-07 and NR-08 would change and be re-estimated; NR-03 to NR-06 stay as they are |
