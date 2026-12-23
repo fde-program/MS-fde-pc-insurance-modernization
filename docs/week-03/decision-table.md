@@ -1,12 +1,12 @@
 # Week 3 decision table: next-step requests
 
-**Version 0.4, 2026-12-22. For the claims manager's written approval.** Replaces version 0.3. This file is complete on its own; the links are only for engineers.
+**Version 0.4, 2026-12-22.** Replaces version 0.3. Status updated the same day after the claims manager's review: rules and wording are unchanged; only the status entries and a note at the start of part 3 are new. This file is complete on its own; the links are only for engineers.
 
 | Part | Content | Status |
 |---|---|---|
 | 1 | Rules the application already enforces | In use today; no approval needed |
 | 2 | Human review of a draft | Confirmed by the claims manager; not built yet |
-| 3 | Scenarios A and B, with exact wording | **Acceptable in principle. Waiting for written approval. Switched off** |
+| 3 | Scenarios A and B, with exact wording | **Business agreement confirmed by the claims manager by email, 2026-12-22, 17:15. Not switched on yet** |
 | 4 | Mandatory items, replacements, priority and other wording | **Not approved. Switched off** |
 | 5 | Safeguards | Always apply |
 | 6 | Examples on existing claims | For checking parts 1 and 3 |
@@ -32,7 +32,9 @@
 - The adjuster decides who receives a customer request. Until then the draft says "Recipient not confirmed".
 - Approving a draft is never a claim decision.
 
-## 3. Proposed scenarios (waiting for written approval)
+## 3. Scenarios A and B (business agreement confirmed, not switched on)
+
+The claims operations director confirmed that both scenarios meet the business need. The claims manager also wants the evidence already on file to be visible, to help prevent duplicate requests; see "Already on file" in scenario B.
 
 Both apply only to claims that are Submitted, Under review or Evidence required. Ready for decision, approved and denied claims get no draft. The wording is fixed: the assistant cannot add, remove or change a word.
 
@@ -109,9 +111,9 @@ Please answer "approve", or give a correction, for each line:
 
 | Item | What you approve | Exact wording | Decision |
 |---|---|---|---|
-| A | Scenario A as described in part 3 | "Please review the driver statement already on file and record the verification outcome." | Pending |
-| B1 | Scenario B, statement chosen by the adjuster | "Please send us a statement describing what happened. Thank you." | Pending |
-| B2 | Scenario B, repair estimate chosen by the adjuster | "Please send us a repair estimate for the damage. Thank you." | Pending |
+| A | Scenario A as described in part 3 | "Please review the driver statement already on file and record the verification outcome." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
+| B1 | Scenario B, statement chosen by the adjuster | "Please send us a statement describing what happened. Thank you." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
+| B2 | Scenario B, repair estimate chosen by the adjuster | "Please send us a repair estimate for the damage. Thank you." | Business agreement confirmed by email, 2026-12-22, 17:15. Not switched on yet |
 
 - Each line can be approved alone. A line without written approval stays switched off.
 - Part 4 stays switched off whatever is decided here.

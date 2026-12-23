@@ -8,8 +8,8 @@ Enforced on the server for every route, through one trusted actor boundary (NR-0
 
 | Action or data | Assigned adjuster | Another adjuster | Service rep, evidence reviewer | Technical lead |
 |---|---|---|---|---|
-| Rule results ("why" panel) | Yes | No | No | No |
-| Find next request, approve, reject | Yes | No (403) | No (403) | No (403) |
+| Rule results and evidence on file in the "why" panel | Yes | No | No | No |
+| Select a document, prepare a draft, approve, reject | Yes | No (403) | No (403) | No (403) |
 | Stored draft text | Yes, on the claim page | No | No | No |
 | Rejection reason | Yes, on the claim page | No | No | No |
 | Run trace (steps, authorization, status, latency, attempts, tokens, cost) | Yes, on the claim page | No | No | Through the business audit on the System page |
@@ -75,7 +75,7 @@ Two separate stores with different readers. This reconciles the client technical
 | Action | Recorded fields (details) |
 |---|---|
 | `next_request.denied` | claim number (if the claim exists), reason (`no_permission`, `not_assigned`, `invalid_form_token`, `run_from_other_claim`) |
-| `next_request.run_started` | run ID, claim number, table version, outcome class, selected rule |
+| `next_request.run_started` | run ID, claim number, table version, selected line (`A`, `B1` or `B2`). For B1 and B2 the record's actor is the adjuster who selected the document |
 | `next_request.intake_flag` (activation, no run needed) | claim number, flag `raised`, reason (`count_above_zero`, `missing`, `invalid`, `check_failed`), resulting action `human_review_shown`; no run ID |
 | `next_request.intake_flag` (at run start) | the same fields plus run ID; resulting action `intake_details_withheld`, `approval_requires_confirmation` |
 | `next_request.model_call` | run ID, claim number, step, attempt, status, latency ms, input and output tokens, estimated cost |
@@ -133,7 +133,7 @@ Validated against [app/legacy/fnol_v1.py](../../app/legacy/fnol_v1.py) and `fixt
 
 Missing or invalid is never read as "no conflict".
 
-**Effects:** banner in the panel; intake-derived details withheld from the tools; Approve needs "I reviewed the partner intake"; the flag state and reason are part of the fingerprint and the explanation snapshot. **Never:** a change of claim status, an input to any claim decision, a change to the gap selection, or a write to `fnol_submissions`.
+**Effects:** banner in the panel; intake-derived details withheld from the tools; Approve needs "I reviewed the partner intake"; the flag state and reason are part of the fingerprint and the explanation snapshot. **Never:** a change of claim status, an input to any claim decision, a change to which requests are offered or selected, or a write to `fnol_submissions`.
 
 **Recording the activation:** the flag is evaluated each time the assigned adjuster opens the claim, before and independently of the rule outcome. A raised flag is recorded in the business audit even when no AI run starts: decided or ready claims, internal-only outcomes, manual review, unapproved rules, AI unavailable, or no draft requested.
 
@@ -155,7 +155,8 @@ Missing or invalid is never read as "no conflict".
 
 ## 8. Untrusted data and prompt injection
 
-- Claim and evidence text is untrusted. None of it reaches the model: tool results are enumerated values only.
+- Claim and evidence text is untrusted. None of it reaches the model: tool results are enumerated values only. The panel shows evidence titles, escaped, to the assigned adjuster only.
+- The submitted document selection is untrusted input: the server accepts only an approved line that is offered on that claim at that moment.
 - Instructions travel in the system field; tool results travel in the user message as data.
 - The model has no tools: it cannot name a claim, pass arguments or cause anything to run. The application runs the two tools, and the server authorizes each one before it runs ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). Any tool request in the model's reply, even beside a valid answer, ends the run as a security stop: the Week 3 response parser checks for it before extracting text, discards the whole reply, and the event is recorded ([architecture section 4](architecture.md#4-tool-execution-server-side-authorization)). This is how W3-CR7 and W3-CR8 are met (W3-CR23, W3-CR24).
 - The model's final answer is IDs only, validated against the approved catalog; the note shown is rendered by the server from approved text and escaped. Nothing the model writes is shown.

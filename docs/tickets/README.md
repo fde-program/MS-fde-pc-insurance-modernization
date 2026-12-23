@@ -4,19 +4,19 @@ Each ticket file holds its user story, acceptance criteria, dependencies, techni
 
 ## Week 3 tickets
 
-Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **the business rules and wording are not approved and stay switched off**. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has not started; customer-facing rules are switched on only rule by rule as approved.
+Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision table](../week-03/decision-table.md), [ADR 0008](../adr/0008-next-request-assistant.md)). Version 4, prepared on 2026-12-22. The claims manager approved all ten tickets on 2026-12-22 (recorded below); **decision table lines A, B1 and B2 have the claims manager's business agreement (email, 2026-12-22, 17:15) but are not switched on; every other rule is not approved**. NR-04, NR-08 and NR-09 were revised afterwards for decision table 0.4 and need confirmation. Week 3 tickets use the `NR-` prefix because `T1` to `T5` are Week 2 tickets. Each ticket is one focused change, reviewable on its own. Implementation has not started; lines are switched on only one by one as approved.
 
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
 | [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted; rule decisions pending | Approved 2026-12-22 |
 | [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Not started | Approved 2026-12-22 |
 | [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Not started | Approved 2026-12-22 |
-| [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Not started | Approved 2026-12-22; rules and wording pending |
+| [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Not started; revised for table 0.4 | Approved 2026-12-22; revision to be confirmed |
 | [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Not started | Approved 2026-12-22 |
 | [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Not started | Approved 2026-12-22 |
 | [NR-07](NR-07-server-run-read-only-tools.md) | Two read-only tools run and checked by the server | P1 | NR-03 to NR-06 | 2-2.5h | Not started | Approved 2026-12-22 |
-| [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Not started | Approved 2026-12-22 |
-| [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Not started | Approved 2026-12-22; workflow semantics pending |
+| [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Not started; revised for table 0.4 | Approved 2026-12-22; revision to be confirmed |
+| [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Not started; revised for table 0.4 | Approved 2026-12-22; workflow confirmed; revision to be confirmed |
 | [NR-10](NR-10-evaluation-live-check-and-demo.md) | Evaluation, live check and Monday demo | P1 | NR-02 to NR-09 | 4.5-6h, plus a manual live evaluation | Not started | Approved 2026-12-22 |
 
 Total estimate: 30.5-42.5h of hand-engineering effort for one engineer, plus 1-3h of manual live checks (judgement, not measured; effort, not elapsed time). Not included: a new identity mechanism, gateway troubleshooting, approval waiting time.
@@ -32,14 +32,19 @@ Week 1 and Week 2 functionality is unchanged by every Week 3 ticket. Required re
 | Date | Approver | Channel | Spec version | Tickets and rules covered | Conditions or changes requested |
 |---|---|---|---|---|---|
 | 2026-12-22 | Claims manager | Program platform (verdicts reported by the delivery engineer) | 4, as pushed in commit `fc76e6a` | Tickets NR-01 to NR-10 approved | Asked for section 8 of the decision table, which could not be read in full |
-| Pending | Claims manager | - | 4 (decision table v0.3) | Every business rule, the customer wording and the workflow semantics ([decision table section 8](../week-03/decision-table.md#8-approvals-requested-from-the-claims-manager)) | None approved; all customer-facing rules stay switched off |
+| 2026-12-22 | Claims operations director | Reported by the delivery engineer | Decision table 0.4 | Both scenarios confirmed as meeting the business need; the adjuster controls the recipient; nothing is sent automatically | The demo must show the adjuster's view, approval and rejection, and an unauthorized claim access being denied |
+| 2026-12-22, 17:15 | Claims manager | Email on the program platform (reported by the delivery engineer) | Decision table 0.4, commit `7ab854b`, read in full | Approve and reject workflow confirmed. **Business agreement** with A, B1 and B2 and their exact wording | Existing evidence must be visible, to help prevent duplicate requests |
+| Pending | Claims manager | - | Decision table 0.4 ([section 7](../week-03/decision-table.md#7-approval-requested-from-the-claims-manager)) and the revised NR-04, NR-08, NR-09 | Switching on A, B1 and B2 for operational use; confirmation of the revised tickets | Every line stays switched off until a separate reviewed change. Mandatory items, automatic replacement, priority and other wording are not approved |
 
 ### Week 3 clarifications after the reviewed version
 
-Made after commit `fc76e6a`, so the approval above was given on the text without them. They add no feature and do not change what adjusters see or do. Any response from the claims manager is recorded here.
+Made after commit `fc76e6a`, so the approval above was given on the text without them. Except for the decision table 0.4 rows, they add no feature and do not change what adjusters see or do. Any response from the claims manager is recorded here.
 
 | Where | Clarification | Reason |
 |---|---|---|
+| [NR-04](NR-04-decision-table-and-why-panel.md) | **Changes what adjusters see:** scenarios A and B replace automatic selection of a missing item; evidence on file is shown before and beside each document choice; mandatory-item, replacement and priority rules are not built | Claims manager's and claims operations director's feedback on decision table 0.4 (W3-CR25, W3-CR26) |
+| [NR-08](NR-08-draft-run-and-validated-note.md) criteria 6, 7, 9, 15; [NR-09](NR-09-draft-panel-trace-and-human-review.md) criterion 2 | **Changes what adjusters see:** the adjuster's selection is checked by the server and recorded; notes must equal the approved text; internal follow-ups have their own label | Decision table 0.4 |
+| [NR-01](NR-01-week-3-documentation.md), [NR-05](NR-05-run-record-cost-budget-and-retention.md), spec, ADR 0008 decisions 1, 2 and 8, architecture, workflow, security, user stories, evaluation plan | Matching wording for decision table 0.4. The model's role is unchanged | Consistency |
 | [NR-07](NR-07-server-run-read-only-tools.md), criteria 3 and 8 | Both tools use the adjuster's own permissions, never a service or elevated identity; both records of a run share its run ID; who can read them | Client technical lead's and security engineer's confirmations (W3-CR23, W3-CR24) |
 | [NR-08](NR-08-draft-run-and-validated-note.md), criterion 10 | A test follows a saved draft by its run ID to exactly two successful tool calls | Client technical lead's confirmation (W3-CR23) |
 | [NR-09](NR-09-draft-panel-trace-and-human-review.md), criterion 8 and failure scenarios | Exact fields recorded for a rejection; the reason stays on the run, unchanged at 90 days; no rejection is saved if its audit write fails | Program trainer's question about the rejection audit trail |
