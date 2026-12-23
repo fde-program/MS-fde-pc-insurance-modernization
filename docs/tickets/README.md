@@ -9,11 +9,11 @@ Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision ta
 | ID | Title | Priority | Depends on | Estimate | Status | Client approval |
 |---|---|---|---|---|---|---|
 | [NR-01](NR-01-week-3-documentation.md) | Week 3 documentation: spec, decision table, ADR and diagrams | P1 | None | 1-2h after approval | Drafted; rule decisions pending | Approved 2026-12-22 |
-| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Built, not merged; live check passed at the third attempt, criterion 5 met ([results](../week-03/evaluation.md)) | Approved 2026-12-22 |
+| [NR-02](NR-02-structured-model-call.md) | One structured model call through the gateway | P1 | NR-01 approval | 1-2h, plus a manual live check | Merged to `dev` (PR #28); live check passed at the third attempt, criterion 5 met ([results](../week-03/evaluation.md)) | Approved 2026-12-22 |
 | [NR-03](NR-03-access-control-and-denial-audit.md) | Trusted actor boundary, access control and denial audit | P1 | NR-01 approval | 3-4h | Merged to `dev` (PR #27) | Approved 2026-12-22 |
 | [NR-04](NR-04-decision-table-and-why-panel.md) | Decision table and "Why this request" panel (no AI) | P1 | NR-03 | 5-7h | Merged to `dev` (PR #27) | Approved 2026-12-22; revision to be confirmed |
-| [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Built, not merged; independent review passed | Approved 2026-12-22 |
-| [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Not started | Approved 2026-12-22 |
+| [NR-05](NR-05-run-record-cost-budget-and-retention.md) | Run record, cost budget and retention | P1 | NR-04 | 3.5-5h | Merged to `dev` (PR #28) | Approved 2026-12-22 |
+| [NR-06](NR-06-partner-intake-review-flag.md) | Partner-intake review flag | P1 | NR-04, NR-05 | 2-3h | Built, not merged; independent review passed | Approved 2026-12-22 |
 | [NR-07](NR-07-server-run-read-only-tools.md) | Two read-only tools run and checked by the server | P1 | NR-03 to NR-06 | 2-2.5h | Not started | Approved 2026-12-22 |
 | [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Not started; revised for table 0.4 | Approved 2026-12-22; revision to be confirmed |
 | [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Not started; revised for table 0.4 | Approved 2026-12-22; workflow confirmed; revision to be confirmed |
@@ -49,6 +49,7 @@ Made after commit `fc76e6a`, so the approval above was given on the text without
 | [NR-07](NR-07-server-run-read-only-tools.md), criteria 3 and 8 | Both tools use the adjuster's own permissions, never a service or elevated identity; both records of a run share its run ID; who can read them | Client technical lead's and security engineer's confirmations (W3-CR23, W3-CR24) |
 | [NR-08](NR-08-draft-run-and-validated-note.md), criterion 10 | A test follows a saved draft by its run ID to exactly two successful tool calls | Client technical lead's confirmation (W3-CR23) |
 | [NR-08](NR-08-draft-run-and-validated-note.md), integration notes | What NR-08 must do when it uses the NR-05 run store; the acceptance criteria are unchanged | Independent review of NR-05 |
+| [NR-07](NR-07-server-run-read-only-tools.md), [NR-08](NR-08-draft-run-and-validated-note.md), [NR-09](NR-09-draft-panel-trace-and-human-review.md), integration notes | How they must use the NR-06 intake flag, and the older access-log gap for claim pages; the acceptance criteria are unchanged | Independent review of NR-06 |
 | [NR-09](NR-09-draft-panel-trace-and-human-review.md), criterion 8 and failure scenarios | Exact fields recorded for a rejection; the reason stays on the run, unchanged at 90 days; no rejection is saved if its audit write fails | Program trainer's question about the rejection audit trail |
 | This index, delivery line | Related tickets may share one combined pull request; still one branch per ticket | Program trainer's guidance |
 | [Spec](../week-03/spec.md), [ADR 0008](../adr/0008-next-request-assistant.md), [architecture](../week-03/architecture.md), [security](../week-03/security-privacy.md), [evaluation plan](../week-03/evaluation-plan.md), NR-01 | The same confirmations recorded; what is logged and who can read it | Consistency |

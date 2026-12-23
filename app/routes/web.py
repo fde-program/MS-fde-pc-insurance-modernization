@@ -32,7 +32,8 @@ from app.modernization.claim_brief import (
     fallback_reason_text,
 )
 from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
-from app.modernization.next_request_access import authorize_claim
+from app.modernization.next_request_access import ClaimAccess, authorize_claim
+from app.modernization.next_request_intake import IntakeFlag, read_intake_flag, record_activation
 from app.modernization.next_request_rules import NextRequestPanel
 from app.modernization.next_request_rules import build_panel as next_request_panel
 from app.modernization.policy_documents import Resolved
@@ -345,13 +346,20 @@ def _next_request_panel(request: Request, claim) -> NextRequestPanel | None:
 
     Opening the claim page is not an attempt to use the assistant, so leaving the panel out
     is not recorded as a denial (NR-04, decision open with the security engineer).
+
+    The intake flag comes first and does not depend on the rules, so its banner and its
+    record are there whatever the rules say, also when they fail (NR-06). Recording can wait
+    for a lock, so the access it returns decides, not the one from before.
     """
     number = claim["claim_number"]
+    actor_id = session_actor_id(request)
     try:
         with closing(connect(request.app.state.repositories.database_path)) as connection:
-            access = authorize_claim(
-                connection, session_actor_id(request), number, Permission.VIEW_CLAIM
-            )
+            connection.execute("BEGIN")  # one snapshot for the access and the flag
+            access = authorize_claim(connection, actor_id, number, Permission.VIEW_CLAIM)
+            intake = read_intake_flag(connection, access.claim_id) if access else None
+        if intake is not None and intake.raised:
+            access = _record_intake_activation(request, actor_id, number, intake)
     except sqlite3.Error:
         next_request_logger.warning("next_request event=panel_access_unavailable")
         return None
@@ -360,12 +368,36 @@ def _next_request_panel(request: Request, claim) -> NextRequestPanel | None:
     preview = request.app.state.next_request_preview
     choice = request.query_params.get("preview_line") if preview else None
     try:
-        return next_request_panel(claim, preview=preview, choice=choice)
+        panel = next_request_panel(claim, preview=preview, choice=choice)
+        return replace(panel, intake=intake)
     except Exception as exc:  # noqa: BLE001 - the claim page must render without the panel
         next_request_logger.warning(
             "next_request event=panel_unavailable error=%s", type(exc).__name__
         )
-        return NextRequestPanel(None, preview)
+        return NextRequestPanel(None, preview, intake=intake)
+
+
+def _record_intake_activation(
+    request: Request, actor_id: str | None, claim_number: str, intake: IntakeFlag
+) -> ClaimAccess:
+    """Record the flag and return the access that holds afterwards.
+
+    A failed record alone never hides the banner; the next opening tries again. Access is
+    then read once more, and an error in that read is raised: unconfirmed is refused.
+    """
+    database_path = request.app.state.repositories.database_path
+    try:
+        return record_activation(database_path, actor_id, claim_number, intake)
+    except Exception as exc:  # noqa: BLE001 - the claim page must render without the record
+        next_request_logger.warning(
+            "next_request event=intake_activation_not_recorded reason=%s claim=%s error=%s",
+            intake.reason,
+            request.app.state.policy_pseudonymizer(claim_number),
+            type(exc).__name__,
+        )
+    with closing(connect(database_path)) as connection:
+        connection.execute("BEGIN")  # role and assignment from one snapshot
+        return authorize_claim(connection, actor_id, claim_number, Permission.VIEW_CLAIM)
 
 
 def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None = None):
@@ -384,29 +416,27 @@ def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None
         claim["policy_status"] != "ACTIVE"
         or json.loads(claim["policy_coverage_json"]) != claim["coverage_snapshot"]
     )
-    return templates(request).TemplateResponse(
+    context = page_context(
         request,
-        "claim_detail.html",
-        page_context(
-            request,
-            title=claim_number,
-            claim=claim,
-            snapshot_view=snapshot_view,
-            mirror_diverged=mirror_diverged,
-            brief=build_facts(claim),
-            ai=ai,
-            ai_enabled=ai_enabled,
-            ai_notice=FALLBACK_NOTICE,
-            ai_withheld_notice=WITHHELD_NOTICE,
-            ai_badge=AI_BADGE,
-            ai_prompt_version=PROMPT_VERSION,
-            ai_questions=[text for _, text in QUESTIONS],
-            transitions=transitions,
-            policy=policy,
-            next_request=_next_request_panel(request, claim),
-            evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
-        ),
+        title=claim_number,
+        claim=claim,
+        snapshot_view=snapshot_view,
+        mirror_diverged=mirror_diverged,
+        brief=build_facts(claim),
+        ai=ai,
+        ai_enabled=ai_enabled,
+        ai_notice=FALLBACK_NOTICE,
+        ai_withheld_notice=WITHHELD_NOTICE,
+        ai_badge=AI_BADGE,
+        ai_prompt_version=PROMPT_VERSION,
+        ai_questions=[text for _, text in QUESTIONS],
+        transitions=transitions,
+        policy=policy,
+        evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
     )
+    # Last, after every other read of the page: its access check must be the newest.
+    context["next_request"] = _next_request_panel(request, claim)
+    return templates(request).TemplateResponse(request, "claim_detail.html", context)
 
 
 @router.post("/claims/{claim_number}/evidence")

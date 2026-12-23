@@ -44,6 +44,13 @@ Permission removed; claim reassigned before the first tool and between the two; 
 
 Unit tests of the function for each scenario above; projection tests on seeded and synthetic claims, including injection text; audit-field tests. No model needed.
 
+## Integration notes from the NR-06 review
+
+They detail criteria that are unchanged.
+
+- **Withholding:** NR-06 only supplies the signal, `IntakeFlag.withhold_details`. The projection must act on it: leave out `line_of_business` and return `intake_details: withheld`. Take the flag from the server's own records for the run's claim, never from a caller's free value.
+- **Both tools** check the adjuster who started the run again, each for itself, and record the same run ID.
+
 ## Technical references
 
 [contracts.py](../../app/modernization/contracts.py) (`ToolSpec`), [local_baseline.py](../../app/modernization/local_baseline.py) (`TOOL_SPECS`), `record_audit()` in [app/services/common.py](../../app/services/common.py).

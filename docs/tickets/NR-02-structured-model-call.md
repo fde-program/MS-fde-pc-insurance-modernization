@@ -6,7 +6,7 @@
 | Estimate | 1-2h, plus a manual live check (about 15 min) |
 | Depends on | NR-01 approval |
 | Blocks | NR-08 |
-| Status | Built, not merged. **Criterion 5 passed** on 2026-12-22 at the third live attempt, with prompt v2, after two failures handled under criterion 6 ([results](../week-03/evaluation.md#1-nr-02-live-gateway-check)). AI drafting stays off until NR-08 and the business approvals |
+| Status | Merged to `dev` (PR #28). **Criterion 5 passed** on 2026-12-22 at the third live attempt, with prompt v2, after two failures handled under criterion 6 ([results](../week-03/evaluation.md#1-nr-02-live-gateway-check)). AI drafting stays off until NR-08 and the business approvals |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR5, W3-CR8, W3-CR12, W3-CR17. Design: [architecture section 5](../week-03/architecture.md#5-model-call-limits-retries-and-accounting), [ADR 0008](../adr/0008-next-request-assistant.md) decision 3.

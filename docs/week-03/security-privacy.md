@@ -77,8 +77,8 @@ Two separate stores with different readers. This reconciles the client technical
 |---|---|
 | `next_request.denied` | claim number (if the claim exists), reason (`no_permission`, `not_assigned`, `invalid_form_token`, `run_from_other_claim`) |
 | `next_request.run_started` | run ID, claim number, table version, selected line (`A`, `B1` or `B2`). For B1 and B2 the record's actor is the adjuster who selected the document |
-| `next_request.intake_flag` (activation, no run needed) | claim number, flag `raised`, reason (`count_above_zero`, `missing`, `invalid`, `check_failed`), resulting action `human_review_shown`; no run ID |
-| `next_request.intake_flag` (at run start) | the same fields plus run ID; resulting action `intake_details_withheld`, `approval_requires_confirmation` |
+| `next_request.intake_flag` (activation, no run needed) | claim number, flag `raised`, reason (`count_above_zero`, `missing`, `invalid`, `check_failed`), resulting actions (a list) `human_review_shown`; no run ID |
+| `next_request.intake_flag` (at run start) | the same fields plus run ID; resulting actions `intake_details_withheld`, `approval_requires_confirmation` |
 | `next_request.model_call` | run ID, claim number, step, attempt, status, latency ms, input and output tokens, estimated cost |
 | `next_request.tool_call` | run ID, claim number, step, tool name, authorization (`allowed` or `denied`) and reason, execution status (`ok`, `error`, `blocked`), latency ms |
 | `next_request.security_stop` | run ID, claim number, reason (`not_authorized`, `unexpected_tool_request`). For `unexpected_tool_request` also: tool name `unregistered`, authorization `denied`, execution status `blocked`, latency ms; never the name or arguments the model wrote |
@@ -132,15 +132,16 @@ Validated against [app/legacy/fnol_v1.py](../../app/legacy/fnol_v1.py) and `fixt
 | NULL, not an integer, or negative | Raised | `invalid` | "The partner intake record for this claim is unreadable. Check the intake details before relying on them." |
 | Query error | Raised | `check_failed` | "The partner intake record could not be checked. Check the intake details before relying on them." |
 
-Missing or invalid is never read as "no conflict".
+Missing or invalid is never read as "no conflict". With several rows for one claim, a count above 0 comes first, then an invalid one.
 
 **Effects:** banner in the panel; intake-derived details withheld from the tools; Approve needs "I reviewed the partner intake"; the flag state and reason are part of the fingerprint and the explanation snapshot. **Never:** a change of claim status, an input to any claim decision, a change to which requests are offered or selected, or a write to `fnol_submissions`.
 
 **Recording the activation:** the flag is evaluated each time the assigned adjuster opens the claim, before and independently of the rule outcome. A raised flag is recorded in the business audit even when no AI run starts: decided or ready claims, internal-only outcomes, manual review, unapproved rules, AI unavailable, or no draft requested.
 
-- One activation record per claim and reason, checked and written in one short transaction, so refreshing the page does not add records. A different reason later adds its own record.
+- One activation record per claim and reason, checked and written in one short transaction, so refreshing the page does not add records. A repeat opening only reads. Each single wait for a database lock ends after 500 ms; a first opening can meet two, one to start the write and one to commit it. A different reason later adds its own record.
+- Access is decided after any such wait, not before, and role and assignment are read in one transaction: if the claim was reassigned or the role changed meanwhile, nothing is recorded and the whole panel is left out. No transaction is held while the page is rendered, so a change made after this last check takes effect at the next request. Every later protected operation checks access again.
 - Each run on a flagged claim adds its own record with the run ID.
-- If the activation record cannot be written, the flag stays raised, the banner is still shown, a technical-log warning (pseudonym only) is written, and the write is tried again the next time the claim is opened. At run start, an audit failure stops the run (section 4).
+- If the activation record cannot be written, access is read again. While it is confirmed, the flag stays raised, the banner is still shown, a technical-log warning (pseudonym only) is written, and the write is tried again the next time the claim is opened. At run start, an audit failure stops the run (section 4).
 - Limitation: a claim its assigned adjuster has not opened has no activation record yet. The existing `fnol_v1.conflict` audit row, written at intake, still records the conflict itself.
 
 **Assumptions:** a claim created by the `fnol.bridge` actor is partner intake (W3-WA10). The existing `fnol_v1.conflict` audit row is left unchanged with the intake model.

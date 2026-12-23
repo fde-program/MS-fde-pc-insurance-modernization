@@ -28,6 +28,13 @@ from app.config import Settings
 from app.db import connect, transaction
 from app.modernization.contracts import ModelResult
 from app.modernization.next_request_access import ClaimAccess
+from app.modernization.next_request_intake import (
+    INTAKE_AUDIT_ACTION,
+    IntakeAction,
+    IntakeReason,
+    IntakeState,
+    audit_details,
+)
 from app.modernization.next_request_rules import (
     LINES,
     TABLE_VERSION,
@@ -135,12 +142,15 @@ def start_run(
     records read and the selection check (NR-08) belong to the same transaction. ``access``
     must come from ``authorize_claim`` in it, and the line from ``check_selection``, which
     holds the approval gate. An offered line also means that every evidence type and status
-    is a known value, so the explanation holds no free text.
+    is a known value, so the explanation holds no free text. The intake values come from
+    ``read_intake_flag`` in the same transaction; a raised flag adds its own audit record.
     """
     if not access.allowed:
         raise PermissionError("A run needs an allowed access check.")
     if line_id not in assessment.offered:
         raise ValueError("A run needs a line that is offered on this claim.")
+    # An unknown reason is an error here, before it can reach the permanent audit log.
+    raised = IntakeReason(intake_reason) if intake_state == IntakeState.RAISED else None
     costs = check_costs(settings)
     if costs.problem:
         raise RunRefused(costs.problem)
@@ -211,6 +221,9 @@ def start_run(
     )
     details = {"table_version": TABLE_VERSION, "line": line_id}
     _audit(connection, run, "next_request.run_started", details)
+    if raised:
+        actions = (IntakeAction.DETAILS_WITHHELD, IntakeAction.CONFIRMATION_REQUIRED)
+        _audit(connection, run, INTAKE_AUDIT_ACTION, audit_details(raised, *actions))
     return run
 
 

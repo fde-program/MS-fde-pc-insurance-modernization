@@ -478,6 +478,8 @@ details summary { cursor: pointer; font-weight: 700; }
 .next-request__chip--quiet { border: 1px solid var(--color-muted); background: var(--color-paper); color: var(--color-ink-2); }
 .next-request__state { max-width: none; padding: var(--space-sm) var(--space-md); border-left: 0.25rem solid var(--color-muted); background: var(--color-paper-2); }
 .next-request__state--check { border-left-color: var(--color-warning); background: var(--color-warning-soft); }
+.next-request__intake { display: grid; gap: var(--space-2xs); border: 1px solid var(--color-warning); border-left-width: 0.375rem; border-radius: var(--radius-control); }
+.next-request__intake h3::before { content: "\26A0\FE0E" / ""; margin-right: var(--space-xs); color: var(--color-warning); }
 .next-request__file { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-md) var(--space-lg); }
 .next-request__records { display: grid; margin: 0; padding: 0; list-style: none; }
 .next-request__records li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-2xs) 0 var(--space-xs); border-bottom: 1px solid var(--color-rule); }

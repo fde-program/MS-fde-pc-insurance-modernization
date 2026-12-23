@@ -60,6 +60,15 @@ The NR-05 run store does not enforce these; they detail criteria 3, 8 and 15, wh
 - **Prompt bound:** compare the 6,000-character limit, instructions included, with real token use in the live evaluation.
 - **Codes only:** pass fixed codes, never free text, as intake state, intake reason (NR-06) and failure code; they enter the permanent audit log.
 
+## Integration notes from the NR-06 review
+
+NR-06 does not enforce these; the acceptance criteria are unchanged.
+
+- **Intake values are easy to leave out:** `start_run()` treats a call without them as "no flag", so a flagged claim would get an empty snapshot state and no run-level flag record. It also accepts any reason text beside a state that is not `raised`. Before the route uses it, make it require an `IntakeFlag`, or read the flag inside the run-start transaction, and test a flagged claim through the route.
+- **Access guard:** `require_claim_access()` (NR-03) reads role and assignment in two queries without a transaction. No route uses it yet. Before the first one does, make it read both in one transaction, as the claim page does since NR-06.
+- **At save,** read the flag again and recompute the fingerprint with it.
+- **Access logs:** the existing filter still lets ordinary claim-page URLs through with the raw claim number. This is older than Week 3; include those paths in the redaction work and its tests (criterion 11).
+
 ## Technical references
 
 [bedrock.py](../../app/modernization/bedrock.py), [policy_logging.py](../../app/modernization/policy_logging.py) (access-log redaction), [app/routes/web.py](../../app/routes/web.py) (cooldown pattern).
