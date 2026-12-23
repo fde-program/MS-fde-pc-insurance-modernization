@@ -458,13 +458,24 @@ details summary { cursor: pointer; font-weight: 700; }
 .policy-wording__form { display: grid; gap: var(--space-sm); justify-items: start; }
 .policy-wording__form .field { width: 100%; }
 .policy-wording__missing { font-weight: 600; }
-.policy-results { display: grid; gap: var(--space-md); padding: 0; list-style: none; }
+.policy-wording__state--no-match { max-width: none; padding: var(--space-md) var(--space-lg); border: 1px solid var(--color-info); border-left-width: 0.375rem; border-radius: var(--radius-control); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
+.policy-group { display: grid; gap: var(--space-sm); min-width: 0; margin-top: var(--space-sm); }
+.policy-group--additional { margin-left: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
+.policy-group__heading { display: grid; gap: var(--space-2xs); }
+.policy-group__heading p { color: var(--color-ink-2); font-size: var(--text-sm); }
+.policy-group--additional h3 { color: var(--color-ink-2); font-size: var(--text-lg); }
+.policy-results { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
 .policy-result { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); background: var(--color-paper); border-left: 3px solid var(--color-rule); }
+.policy-result--ranked { border-left: 0.375rem solid var(--color-info); }
+.policy-group--additional .policy-result { background: var(--color-paper-2); }
 .policy-result--amount_check { border-left-color: var(--color-warning); }
 .policy-result--related { border-left-style: dashed; }
 .policy-result__label, .policy-result__path { color: var(--color-muted); font-size: var(--text-sm); }
 .policy-result__text { margin: 0; white-space: pre-line; }
 .policy-result__meta { display: flex; flex-wrap: wrap; gap: var(--space-sm); font-size: var(--text-sm); }
+@media (max-width: 48rem) {
+  .policy-group--additional { margin-left: 0; }
+}
 
 /* Next request (Week 3): evidence on file, then internal and customer requests kept apart. */
 .next-request { display: grid; gap: var(--space-lg); margin-bottom: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid var(--color-ink); scroll-margin-top: var(--space-3xl); }
