@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | NR-08, NR-09; written activation approval for each line |
 | Blocks | Nothing |
-| Status | Ticket approved. Built, not merged; independent review pending. No line is activated |
+| Status | Ticket approved. Built, not merged; independent review passed. No line is activated |
 | Client approval | **Ticket approved 2026-12-23 by Luis Ortega, Claims Manager, by email** ([approval record](README.md#week-3-approval-record)). This approves the ticket only. The activation of A, B1 and B2 is still **Pending**, each on its own ([table below](#individual-demo-activation-approval--2026-12-23)); code and pull request approval are also separate |
 
 Requirements: W3-CR2, W3-CR6, W3-CR25, W3-CR26, W3-CR27. Design: [decision table 0.4, part 3](../week-03/decision-table.md#3-scenarios-a-and-b-business-agreement-confirmed-not-switched-on).
