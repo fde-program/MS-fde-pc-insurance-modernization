@@ -85,7 +85,7 @@ Two separate stores with different readers. This reconciles the client technical
 | `next_request.security_stop` | run ID, claim number, reason (`not_authorized`, `unexpected_tool_request`). For `unexpected_tool_request` also: tool name `unregistered`, authorization `denied`, execution status `blocked`, latency ms; never the name or arguments the model wrote |
 | `next_request.run_finished` | run ID, claim number, outcome, failure code, model attempts, tool executions, latency ms, estimated cost (empty when the usage of any attempt is unknown or incomplete), known cost, number of attempts with unknown cost |
 | `next_request.approved` / `.rejected` | run ID, claim number, intake confirmed (if flagged), reason recorded (yes/no; not the text) |
-| `next_request.review_refused` | run ID, claim number, reason (`stale`, `expired`, `already_reviewed`, `intake_not_confirmed`, `not_authorized`) |
+| `next_request.review_refused` | run ID, claim number, reason (`stale`, also for a replaced draft or a run without one; `expired`; `already_reviewed`; `intake_not_confirmed`; `not_authorized`). For `not_authorized`, `next_request.denied` is written too; the run ID is empty if no such run exists |
 
 **One run ID links everything (W3-CR23).** Both `tool_call` records, the `model_call` records, the draft and the approval or rejection carry the same run ID, so any draft can be traced back to the two tool calls behind it.
 

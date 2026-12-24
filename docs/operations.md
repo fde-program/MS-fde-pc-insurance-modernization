@@ -375,8 +375,9 @@ platform administrator is told.
 
 `POST /claims/{claim_number}/next-request` prepares one draft for the claim's assigned
 adjuster. **It refuses every request today**, because no request line is switched on
-(`APPROVED_LINES` is empty) and no setting can switch one on. There is no button yet
-(NR-09). Without a configured model it answers "AI drafting unavailable".
+(`APPROVED_LINES` is empty) and no setting can switch one on. The panel shows its button
+(NR-09) only for a line that is switched on. Without a configured model the route and the
+panel say "AI drafting unavailable".
 
 - **Limits:** 45 s per run, at most two attempts, 25 s left for each attempt, 6,000 prompt
   characters, 200 output tokens, one run per claim at a time, 15 s between runs of one
@@ -406,6 +407,26 @@ adjuster. **It refuses every request today**, because no request line is switche
   database. The answer was 503 and nothing started.
 - **`access_denied`, `missing_credentials` or `not_configured`** as the reason: tell the AI
   platform administrator. These are never retried.
+
+## Next-request draft panel and review (Week 3, NR-09)
+
+The assigned adjuster sees the stored runs of the claim in the "Next request" panel: the
+newest one, an open draft, up to 10 earlier drafts, and for each the "why" and the trace.
+`POST /claims/{claim_number}/next-request/{run_id}/approve` and `.../reject` review a draft.
+A review changes the run and the audit log only: nothing is sent and the claim status stays.
+
+- **To find a review:** `next_request.approved`, `.rejected` and `.review_refused` in the
+  audit log hold the run ID. The rejection reason is on that run in `next_request_runs`
+  until the cleanup clears it after 90 days; the audit record stays.
+- **`event=review_not_saved`:** the review or its audit record could not be stored, so
+  neither was. The draft is still open and the adjuster can try again. If it repeats, find
+  out why the database or `audit_log` takes no writes.
+- **`event=review_refusal_not_recorded`:** a review was refused, but the audit record of the
+  refusal could not be written. Nothing else changed.
+- **`event=runs_unavailable`:** the stored runs could not be read. The panel says so and
+  still shows the rule result. In a database without the tables, see the next section.
+- **`event=run_unreadable`:** the details of one run do not have the expected form. That run
+  is shown without them and without review controls.
 
 ## Next-request runs, cost budget and cleanup (Week 3, NR-05)
 

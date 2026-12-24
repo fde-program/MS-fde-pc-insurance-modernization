@@ -64,6 +64,7 @@ TEXT_RETENTION = timedelta(days=90)
 RUN_RETENTION = timedelta(days=365)
 
 RUNNING, NO_DRAFT, DRAFT = "RUNNING", "NO_DRAFT", "DRAFT"
+APPROVED, REJECTED = "APPROVED", "REJECTED"  # the adjuster's review of a draft (NR-09)
 SUPERSEDED = "SUPERSEDED"  # an open draft that a newer one replaced
 DID_NOT_FINISH = "DID_NOT_FINISH"  # shown for an old RUNNING row, never stored
 
@@ -514,7 +515,35 @@ def latest_run(
     ).fetchone()
     if row is None:
         return None
+    return _to_show(row, now or datetime.now(UTC))
+
+
+def runs_to_show(
+    connection: sqlite3.Connection, claim_id: int, *, limit: int, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The claim's newest run and its runs that gave a draft, newest first (NR-09).
+
+    As ``latest_run``, with the names of the adjuster who started and who reviewed each run.
+    """
     now = now or datetime.now(UTC)
+    rows = connection.execute(
+        """
+        SELECT r.*, starter.name AS started_by_name, reviewer.name AS reviewed_by_name
+        FROM next_request_runs r
+        JOIN actors starter ON starter.id = r.actor_id
+        LEFT JOIN actors reviewer ON reviewer.id = r.reviewed_by
+        WHERE r.claim_id = ? AND (
+            r.status IN (?, ?, ?, ?)
+            OR r.id = (SELECT MAX(id) FROM next_request_runs WHERE claim_id = ?)
+        )
+        ORDER BY r.id DESC LIMIT ?
+        """,
+        (claim_id, DRAFT, APPROVED, REJECTED, SUPERSEDED, claim_id, limit),
+    ).fetchall()
+    return [_to_show(row, now) for row in rows]
+
+
+def _to_show(row: sqlite3.Row, now: datetime) -> dict[str, Any]:
     run = dict(row) | {"state": row["status"]}
     if row["status"] == RUNNING and row["started_at"] <= stamp(now - RUN_STALE_AFTER):
         run["state"] = DID_NOT_FINISH

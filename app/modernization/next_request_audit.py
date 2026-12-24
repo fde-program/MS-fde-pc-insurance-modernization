@@ -93,6 +93,34 @@ def blocked_call_details(latency_ms: int | None) -> dict[str, Any]:
     }
 
 
+def abandoned_end(attempts_json: str, records: list[Record]) -> dict[str, Any]:
+    """How an abandoned run ended, from its stored attempts and its audit records.
+
+    The recovery stores these values. Until then the panel shows them (NR-09), because the
+    row of an unfinished run holds no tool count and only a mark as its latency.
+    """
+    attempts = json.loads(attempts_json)
+    for item in attempts:
+        if item["status"] == "started":
+            item["status"] = OUTCOME_UNKNOWN
+            item |= dict.fromkeys(
+                ("latency_ms", "input_tokens", "output_tokens", "estimated_cost_usd")
+            )
+    stopped = any(action == SECURITY_STOP for action, _ in records) or any(
+        item["status"] == UNEXPECTED_TOOL_REQUEST for item in attempts
+    )
+    executions = sum(
+        action == TOOL_CALL and details.get("execution_status") != "blocked"
+        for action, details in records
+    )
+    return {
+        "failure_code": ToolFailure.SECURITY_STOP.value if stopped else DID_NOT_FINISH,
+        "attempts_json": json.dumps(attempts, sort_keys=True),
+        "tool_executions": executions,
+        "latency_ms": None,  # unknown
+    }
+
+
 def is_complete(connection: sqlite3.Connection, run: RunContext) -> bool:
     """Whether every step before the save has its record: the condition for a draft."""
     row = _read_run(connection, run.run_id)
@@ -390,29 +418,9 @@ def _close(
         row = _read_run(connection, run_id)
         if row is None or row["status"] != RUNNING or row["started_at"] > cutoff:
             return False
-        attempts = json.loads(row["attempts_json"])
-        for item in attempts:
-            if item["status"] == "started":
-                item["status"] = OUTCOME_UNKNOWN
-                item |= dict.fromkeys(
-                    ("latency_ms", "input_tokens", "output_tokens", "estimated_cost_usd")
-                )
         records = _records(connection, run_id=run_id).get(run_id, [])
-        stopped = any(action == SECURITY_STOP for action, _ in records) or any(
-            item["status"] == UNEXPECTED_TOOL_REQUEST for item in attempts
-        )
-        executions = sum(
-            action == TOOL_CALL and details.get("execution_status") != "blocked"
-            for action, details in records
-        )
-        values = {
-            "status": NO_DRAFT,
-            "failure_code": ToolFailure.SECURITY_STOP.value if stopped else DID_NOT_FINISH,
-            "attempts_json": json.dumps(attempts, sort_keys=True),
-            "tool_executions": executions,
-            "latency_ms": None,  # unknown
-            "finished_at": stamp(now),
-        }
+        ended = abandoned_end(row["attempts_json"], records)
+        values = {"status": NO_DRAFT, **ended, "finished_at": stamp(now)}
         update_run(connection, run_id, row["claim_id"], values)
     return True
 
