@@ -37,13 +37,15 @@ PRESSURES = """\
 """
 
 
-def run_surge() -> None:
-    settings = Settings.from_env()
-    fixture = FIXTURES_DIR / "fnol_v1" / "surge_wind_event.jsonl"
+SURGE_FIXTURE = FIXTURES_DIR / "fnol_v1" / "surge_wind_event.jsonl"
+
+
+def replay_surge(settings: Settings) -> list[tuple[str, int, str]]:
+    """Send the recorded traffic to the application on these settings, without any output."""
     app = create_app(settings)
     outcomes: list[tuple[str, int, str]] = []
     with TestClient(app) as client:
-        for line in fixture.read_text().splitlines():
+        for line in SURGE_FIXTURE.read_text().splitlines():
             payload = json.loads(line)
             response = client.post(
                 "/api/v1/fnol",
@@ -54,7 +56,12 @@ def run_surge() -> None:
             label = body.get("errCd") or body.get("claimNo", "")
             summary = f"{body['status']} {label}"
             outcomes.append((payload["submissionId"], response.status_code, summary))
-    print(f"replayed  : {len(outcomes)} recorded v1 submissions from {fixture.name}")
+    return outcomes
+
+
+def run_surge() -> None:
+    outcomes = replay_surge(Settings.from_env())
+    print(f"replayed  : {len(outcomes)} recorded v1 submissions from {SURGE_FIXTURE.name}")
     for submission_id, status_code, summary in outcomes:
         print(f"  {submission_id:<9} HTTP {status_code}  {summary}")
     print("evidence  : System evidence bridge card; claims register for new JVM-CL rows;")

@@ -28,6 +28,7 @@ from app.modernization import next_request_draft as draft
 from app.modernization import next_request_review as review
 from app.modernization.claim_brief import (
     AI_BADGE,
+    BRIEF_OFF_IN_DEMO,
     COOLDOWN_REASON,
     FALLBACK_NOTICE,
     FALLBACK_REASON_NOT_CONFIGURED,
@@ -45,6 +46,7 @@ from app.modernization.next_request_access import (
     require_claim_access,
     require_form_token,
 )
+from app.modernization.next_request_demo import enabled_lines
 from app.modernization.next_request_intake import IntakeFlag, read_intake_flag, record_activation
 from app.modernization.next_request_rules import NextRequestPanel
 from app.modernization.next_request_rules import build_panel as next_request_panel
@@ -477,6 +479,7 @@ def _review_next_request(
             approve=approve,
             reason=form.get("reason", ""),
             intake_confirmed=form.get("intake_confirmed") == "yes",
+            demo_lines=state.settings.demo_lines,
         )
     except Exception as exc:  # noqa: BLE001 - neither the review nor its record was stored
         next_request_logger.warning(
@@ -554,6 +557,7 @@ def _next_request_panel(request: Request, claim) -> NextRequestPanel | None:
             access = authorize_claim(connection, actor_id, number, Permission.VIEW_CLAIM)
             intake = read_intake_flag(connection, access.claim_id) if access else None
             stored = _stored_runs(connection, access.claim_id, number) if access else None
+            demo_lines = enabled_lines(connection, request.app.state.settings.demo_lines)
         if intake is not None and intake.raised:
             access = _record_intake_activation(request, actor_id, number, intake)
     except sqlite3.Error:
@@ -564,7 +568,7 @@ def _next_request_panel(request: Request, claim) -> NextRequestPanel | None:
     preview = request.app.state.next_request_preview
     choice = request.query_params.get("preview_line") if preview else None
     try:
-        panel = next_request_panel(claim, preview=preview, choice=choice)
+        panel = next_request_panel(claim, preview=preview, choice=choice, demo_lines=demo_lines)
         return replace(
             panel,
             intake=intake,
@@ -637,7 +641,9 @@ def _claim_page(request: Request, claim, *, ai: dict, policy: PolicyPanel | None
     ai_enabled = request.app.state.brief_gateway is not None
     ai = {"reason": "", **ai}
     if ai["state"] == "idle" and not ai_enabled:
-        ai = {"state": "fallback", "reason": FALLBACK_REASON_NOT_CONFIGURED}
+        in_demo = request.app.state.settings.demo_lines is not None
+        reason = BRIEF_OFF_IN_DEMO if in_demo else FALLBACK_REASON_NOT_CONFIGURED
+        ai = {"state": "fallback", "reason": reason}
     # A status the application does not know allows no transition; the page still opens.
     allowed = request.app.state.allowed_transitions.get(claim["status"], ())
     transitions = [item.value for item in allowed]

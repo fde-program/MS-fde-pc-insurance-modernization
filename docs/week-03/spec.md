@@ -1,6 +1,6 @@
 # Week 3 spec: next-request assistant
 
-Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 and the revised NR-04, NR-08 and NR-09 on 2026-12-23 ([approval record](../tickets/README.md#week-3-approval-record)); the review workflow is confirmed; scenarios A, B1 and B2 of [decision table](decision-table.md) version 0.4 have the claims manager's business agreement (email, 2026-12-22, 17:15) but are not switched on, so there is no drafting yet; activation for a synthetic demo is requested separately in [NR-11](../tickets/NR-11-enable-scenarios-for-synthetic-demo.md). Implementation has started; ticket status is in the [ticket index](../tickets/README.md#week-3-tickets). Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
+Status: version 4, prepared 2026-12-22. The claims manager approved tickets NR-01 to NR-10 on 2026-12-22 and the revised NR-04, NR-08 and NR-09 on 2026-12-23 ([approval record](../tickets/README.md#week-3-approval-record)); the review workflow is confirmed; scenarios A, B1 and B2 of [decision table](decision-table.md) version 0.4 have the claims manager's business agreement (email, 2026-12-22, 17:15) but are not switched on, so there is no drafting yet; activation for a synthetic demo is covered separately by [NR-11](../tickets/NR-11-enable-scenarios-for-synthetic-demo.md), whose ticket the claims manager approved on 2026-12-23 (email); the activation of each line is still pending. Implementation has started; ticket status is in the [ticket index](../tickets/README.md#week-3-tickets). Version 2 applied an independent architecture review; version 3 a simplification review; version 4 replaces model-requested tools and the agent loop with two tools run by the application and one model call (W3-CR23). Design: [architecture](architecture.md), [decision table](decision-table.md), [workflow diagrams](workflow.md), [security, privacy and retention](security-privacy.md), [evaluation plan and demo](evaluation-plan.md), [user stories](user-stories.md), [ADR 0008](../adr/0008-next-request-assistant.md).
 
 ## 1. Problem
 
@@ -104,7 +104,7 @@ The client technical lead has confirmed that this meets the tool requirement (W3
 
 | # | Owner | Decision | Effect until answered |
 |---|---|---|---|
-| 1 | Claims manager | Business agreement with A, B1 and B2 is confirmed (W3-WA1, W3-WA2). The original tickets were approved on 2026-12-22 and the revised NR-04, NR-08 and NR-09 on 2026-12-23. Still open: [NR-11](../tickets/NR-11-enable-scenarios-for-synthetic-demo.md) and the activation of each line for the synthetic demo (W3-CR27). Operational use is not requested | No draft of any kind is generated; the panel shows "Pending approval" |
+| 1 | Claims manager | Business agreement with A, B1 and B2 is confirmed (W3-WA1, W3-WA2). The original tickets were approved on 2026-12-22 and the revised NR-04, NR-08 and NR-09 and the [NR-11](../tickets/NR-11-enable-scenarios-for-synthetic-demo.md) ticket on 2026-12-23. Still open: the activation of each line for the synthetic demo (W3-CR27). Operational use is not requested | No draft of any kind is generated; the panel shows "Pending approval" |
 | 2 | AI platform administrator | **Identity (W3-CR22):** confirm the proposed prototype exception W3-WA12, or name the identity mechanism Week 3 must use | Built under the proposed exception, with the trusted actor boundary (NR-03); reported as not met; another mechanism would be a separately estimated change |
 | 3 | AI platform administrator | Definition of "answer" for W3-CR10; the period behind "a few cents per claim"; budgets and worst-case charging; identifier definition; rate limits (W3-WA6 to W3-WA9, W3-WA11). Also whether the demo item "unauthorized tool request blocked" may be shown as a tool execution blocked by the server, since the model is offered no tools | Built and reported as proposed |
 | 4 | Security engineer | Assigned-adjuster rule and access after reassignment, visibility, retention, and how Week 3 audit rows fit the append-only audit log (W3-WA4, W3-WA5). The confirmation in W3-CR24 does not cover these | Built as proposed; audit rows are never deleted |
@@ -124,7 +124,7 @@ A deterministic workflow with one bounded AI step and a human decision. Details:
 
 ## 4. Scope
 
-**In scope:** NR-01 to NR-10, and NR-11 once approved ([index](../tickets/README.md#week-3-tickets)).
+**In scope:** NR-01 to NR-11 ([index](../tickets/README.md#week-3-tickets)).
 
 **Preserved unchanged:** the Claim Brief (Week 1) and the policy-wording panel (Week 2), including privacy safeguards, missing-amount handling, citation accuracy and the no-decision-language notice; the FNOL v1 contract and intake data model; pinned files. Required regression outcome: every existing test passes without modification.
 
@@ -178,7 +178,7 @@ NR-03 actor boundary, NR-04 rules and panel, NR-05 run and budget, NR-06 intake 
 NR-07 tools, NR-08 draft run, NR-09 review panel, NR-10 evaluation and demo
 ```
 
-NR-11 (activation for the synthetic demo) follows NR-09 and needs its own approval. NR-10 does not depend on it.
+NR-11 (activation for the synthetic demo) follows NR-09. Its ticket was approved on 2026-12-23; each line also needs its own activation approval before it is enabled. NR-10 does not depend on it.
 
 NR-02's live check runs early, so a gateway problem is found before NR-08 needs it; it does not block NR-03 to NR-07. Evaluation cases and fixtures for NR-10 can be written early.
 

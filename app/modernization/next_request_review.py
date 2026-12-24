@@ -25,6 +25,7 @@ from app.db import transaction
 from app.domain import Permission
 from app.modernization.claim_brief_model import _scrubber  # the Week 1 scrubber, unchanged
 from app.modernization.next_request_access import ClaimAccess, authorize_claim
+from app.modernization.next_request_demo import enabled_lines
 from app.modernization.next_request_intake import IntakeFlag, read_intake_flag
 from app.modernization.next_request_rules import Assessment, assess, check_selection, fingerprint
 from app.modernization.next_request_store import (
@@ -145,11 +146,13 @@ def review_draft(
     reason: str = "",
     intake_confirmed: bool = False,
     now: datetime | None = None,
+    demo_lines: frozenset[str] | None = None,
 ) -> tuple[Result, ClaimAccess]:
     """Approve or reject one draft, or refuse and record why.
 
     ``actor_id`` comes from the session; the claim number and the run ID from the address, so
-    both are only looked up. Everything is read after any wait for the lock. If the review or
+    both are only looked up. ``demo_lines`` is ``Settings.demo_lines``. Everything is read after
+    any wait for the lock. If the review or
     its audit record cannot be stored, neither is, and the error is raised. A refusal holds
     whether or not it can be recorded.
     """
@@ -158,7 +161,15 @@ def review_draft(
         with transaction(database_path) as connection:
             access = authorize_claim(connection, actor_id, claim_number, Permission.VIEW_CLAIM)
             result = _review(
-                connection, access, claim_number, run_id, approve, reason, intake_confirmed, now
+                connection,
+                access,
+                claim_number,
+                run_id,
+                approve,
+                reason,
+                intake_confirmed,
+                now,
+                demo_lines,
             )
             if result not in SAVED:
                 refused = (result, access)
@@ -190,6 +201,7 @@ def _review(
     reason: str,
     intake_confirmed: bool,
     now: datetime | None,
+    demo_lines: frozenset[str] | None,
 ) -> Result:
     if not access:
         return Result.NOT_AUTHORIZED
@@ -209,7 +221,8 @@ def _review(
     claim = Repositories.read_claim(connection, claim_number)
     flag = read_intake_flag(connection, access.claim_id)
     line_id = json.loads(run["explanation_json"])["line"]
-    if not is_current(assess(claim), flag, line_id, run["fingerprint"]):
+    assessment = assess(claim, demo_lines=enabled_lines(connection, demo_lines))
+    if not is_current(assessment, flag, line_id, run["fingerprint"]):
         return Result.STALE
     values = {"reviewed_by": access.actor.id, "reviewed_at": stamp(now)}
     details: dict[str, Any] = {"reason_recorded": not approve}

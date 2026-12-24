@@ -34,6 +34,7 @@ Every step is one of three kinds, labelled in the UI, the trace and the diagrams
 | Week 1 scrubber ([claim_brief_model.py](../../app/modernization/claim_brief_model.py)) | Rejection reasons; the phrase-catalog test | NR-04, NR-09 | Imported, not changed |
 | Shared scenario table and scripted fake gateway (`tests/`) | One source for tests, offline evaluation and the demo script | NR-02, NR-10 | pytest fixtures |
 | Scripts: `next_request_live_check`, `next_request_eval`, `next_request_demo`, `purge_next_requests` | Live gateway check, live evaluation, demo, cleanup | NR-02, NR-10, NR-05 | Existing script and dry-run conventions; `LOSS_DESK_DB` and `LOSS_DESK_OUTBOX_LEDGER` (both set for the demo) |
+| Script: `synthetic_demo`, with `next_request_demo` in `app/modernization/` | Isolated demo with the individually activated request lines; the database mark they need | NR-11 | Pattern of `next_request_preview`; `app_meta` table; recorded submissions of `scripts/pressure.py` |
 
 Not used: Week 2 policy search; `WorkflowCheckpointStore` (no workflow outlives one request); any agent framework or new infrastructure. Drafts and runs are never added to `Repositories.get_claim()` or to `GET /api/claims/{claim_number}`.
 
