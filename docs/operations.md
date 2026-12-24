@@ -480,6 +480,59 @@ A review changes the run and the audit log only: nothing is sent and the claim s
 - **`event=run_unreadable`:** the details of one run do not have the expected form. That run
   is shown without them and without review controls.
 
+## Next-request evaluation and demo (Week 3, NR-10)
+
+**Offline evaluation** is the pytest run over the shared scenario table, with a scripted model:
+
+```powershell
+uv run pytest --junitxml=.local/next-request-eval/pytest.xml
+```
+
+**Live evaluation** (manual, by a person only). Set the variables of "Next-request assistant
+model call" and both prices first; the NR-02 live check must have passed for the same model
+and region.
+
+```powershell
+uv run python -m scripts.next_request_eval                  # dry run: claims, labels, requests; no call
+uv run python -m scripts.next_request_eval --live --pilot   # smoke test: 3 claims, never counted
+uv run python -m scripts.next_request_eval --live           # 200 claims: 160 calls, at most 320
+uv run python -m scripts.next_request_eval --report         # writes docs/week-03/evaluation.md
+```
+
+- The pilot passes only if every record in its result file is right: `correct`, two tools `ok`,
+  reported token use, no violation, and the endpoint verified. Exit code 0 only means finished.
+  Its three model inputs also occur in the measured claims, so it is not a holdout.
+- At the end it waits up to 80 s for results that arrive after their request.
+- It works on a new temporary database. The three request lines are on only in that process.
+- One claim at a time, 5 s pause after each call (`--pause`). It stops before the worst case of
+  the next run could pass USD 1.00, counted over all live results in the folder.
+- It also stops after `access_denied`, `missing_credentials` or `not_configured`. Every claim
+  measured before a stop is kept, and the report shows the actual sample.
+- Results go to `.local/next-request-eval/live-*.json`, without replies, claim numbers or the
+  gateway address. Keep all of them: the report lists every live run and uses the latest one.
+- The report needs a pytest result that is newer than the code; run pytest again after a change.
+- Do not change a claim or a label of `tests/next_request_sample.py` because of a result.
+  Their hashes are pinned in `tests/test_next_request_eval.py`.
+
+**Adjuster effort** is timed by hand on 5 claims. The report reads
+`.local/next-request-eval/effort.json` and labels it as an engineer measurement:
+`{"claims": [{"by_hand_seconds": 0, "by_hand_corrections": 0, "assistant_seconds": 0,
+"assistant_corrections": 0}]}` with five measured entries. Anything less is "Not evaluated".
+
+**Demo.** Set both variables from the [demo plan](week-03/evaluation-plan.md#5-monday-demo) in
+every terminal, then, with the application stopped:
+
+```powershell
+uv run python -m scripts.next_request_demo --prepare   # check both paths, reset, surge
+uv run python run.py                                   # in a second terminal
+uv run python -m scripts.next_request_demo             # demo steps 7 and 9, scripted model
+uv run pytest tests/test_next_request_scenario_matrix.py -k "O5 or O6" -v   # demo step 8
+uv run python -m scripts.next_request_demo --finish    # the working files are unchanged
+```
+
+`--prepare` runs the two commands of the demo plan. Every command stops before it changes
+anything if one of the variables does not lead to its demo file.
+
 ## Next-request runs, cost budget and cleanup (Week 3, NR-05)
 
 Two tables hold the assistant's data: `next_request_runs` and
