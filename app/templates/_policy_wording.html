@@ -13,12 +13,24 @@
     <button type="submit" class="button button--secondary">Find policy wording</button>
   </form>
   {% endif %}
-  {% if policy.message %}<p class="policy-wording__state" role="status" data-policy-own>{{ policy.message }}</p>{% endif %}
+  {% if policy.message %}<p class="policy-wording__state{% if policy.state == 'no_match' %} policy-wording__state--no-match{% endif %}" role="status" data-policy-own>{{ policy.message }}</p>{% endif %}
   {% if policy.notice %}<p class="constraint-note constraint-note--warning" role="status" data-policy-own>{{ policy.notice }}</p>{% endif %}
   {% for item in policy.missing %}<p class="policy-wording__missing" data-policy-missing><span data-policy-own>{{ item.statement }}</span>{% if item.checked_url %} <a href="{{ item.checked_url }}">Declarations checked</a>{% endif %}</p>{% endfor %}
-  {% if policy.passages %}
-  <ol class="policy-results">
-    {% for item in policy.passages %}
+  {% for role, title, hint in [
+    ('ranked', 'Top matches', 'Ranked by relevance to the question.'),
+    ('amount_check', 'Additional amount checks', 'Not ranked. Found by checking the policy document for the amount asked about.'),
+    ('related', 'Related provisions', 'Not ranked. Linked to a passage shown here.'),
+  ] %}
+  {% set group = policy.passages|selectattr('role', 'equalto', role)|list %}
+  {% if group %}
+  {% set list_tag = 'ol' if role == 'ranked' else 'ul' %}
+  <div class="policy-group policy-group--{{ 'ranked' if role == 'ranked' else 'additional' }}" role="group" aria-labelledby="policy-group-{{ role }}" data-policy-group="{{ role }}">
+  <div class="policy-group__heading">
+    <h3 id="policy-group-{{ role }}" data-policy-own>{{ title }} ({{ group|length }})</h3>
+    <p data-policy-own>{{ hint }}</p>
+  </div>
+  <{{ list_tag }} class="policy-results">
+    {% for item in group %}
     <li class="policy-result policy-result--{{ item.role }}" data-passage="{{ item.passage.passage_id }}" data-role="{{ item.role }}">
       {% if item.label %}<p class="policy-result__label" data-policy-own>{{ item.label }}</p>{% endif %}
       <p class="policy-result__path">{{ item.passage.heading_path|join(' / ') }}</p>
@@ -26,7 +38,9 @@
       <p class="policy-result__meta">{% if item.amount_label %}<span class="policy-passage__label{% if item.not_migrated %} unmigrated-mark{% endif %}" data-amount-label data-policy-own>{{ item.amount_label }}</span> {% endif %}<a class="policy-result__cite" href="{{ item.citation }}"><code>{{ item.passage.doc_id }}</code> <code>{{ item.passage.passage_id }}</code></a></p>
     </li>
     {% endfor %}
-  </ol>
+  </{{ list_tag }}>
+  </div>
   {% endif %}
+  {% endfor %}
 </section>
 {% endif %}
