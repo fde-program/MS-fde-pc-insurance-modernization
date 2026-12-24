@@ -23,7 +23,7 @@ from fastapi import HTTPException, Request, status
 from app.auth import actor_from_row, session_actor_id, verify_csrf
 from app.db import connect
 from app.domain import Actor, Permission, can
-from app.services.common import record_audit
+from app.services.common import record_verified_audit as record_audit
 
 logger = logging.getLogger("loss_desk.next_request")
 
@@ -93,7 +93,16 @@ def require_claim_access(request: Request, claim_number: str) -> ClaimAccess:
     """For reads: the allowed access, or 401/403 with no claim data and a recorded refusal."""
     actor_id = session_actor_id(request)
     with closing(connect(request.app.state.repositories.database_path)) as connection:
+        connection.execute("BEGIN")  # role and assignment from one snapshot
         access = authorize_claim(connection, actor_id, claim_number)
+    return require_allowed(request, access, claim_number)
+
+
+def require_allowed(request: Request, access: ClaimAccess, claim_number: str) -> ClaimAccess:
+    """The access if it is allowed, or 401/403 as ``require_claim_access`` gives.
+
+    A refusal is recorded in its own transaction: do not call this while holding one.
+    """
     if access.denial is Denial.NO_SESSION:
         logger.warning(
             "next_request event=access_refused reason=%s claim=%s",
@@ -109,11 +118,18 @@ def require_claim_access(request: Request, claim_number: str) -> ClaimAccess:
 def require_claim_action(request: Request, claim_number: str, form_token: str) -> ClaimAccess:
     """For writes: ``require_claim_access`` and then the actor's form token."""
     access = require_claim_access(request, claim_number)
+    require_form_token(request, access, claim_number, form_token)
+    return access
+
+
+def require_form_token(
+    request: Request, access: ClaimAccess, claim_number: str, form_token: str
+) -> None:
+    """The allowed actor's form token, or a recorded 403."""
     try:
         verify_csrf(request.app.state.settings.session_secret, access.actor.id, form_token)
     except (HTTPException, TypeError):  # TypeError: a token with non-ASCII characters
         refuse(request, access, claim_number, Denial.INVALID_FORM_TOKEN)
-    return access
 
 
 def refuse(request: Request, access: ClaimAccess, claim_number: str, reason: Denial) -> NoReturn:

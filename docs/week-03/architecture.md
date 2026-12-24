@@ -23,7 +23,11 @@ Every step is one of three kinds, labelled in the UI, the trace and the diagrams
 | `app/modernization/next_request_store.py` | Runs, explanation snapshot, cost ledger, review, retention | NR-05, NR-09 | `transaction()` (BEGIN IMMEDIATE), `record_audit()` |
 | `app/modernization/next_request_intake.py` | Partner-intake review flag | NR-06 | `fnol_submissions`, `claims.created_by`; no schema change |
 | `app/modernization/next_request_tools.py` | Two read-only projections and one function that authorizes, runs and audits a tool | NR-07 | `TOOL_SPECS` names and permissions ([local_baseline.py](../../app/modernization/local_baseline.py)), unchanged |
-| `app/modernization/next_request_draft.py` | The run: both tools, prompt, one model call with one retry, validation, rendering, save | NR-08 | `ModelGateway`, `ModelRequest`, `ModelResult` ([contracts.py](../../app/modernization/contracts.py)), unchanged |
+| `app/modernization/next_request_prompt.py` | The prompt and the strict check of the answer (V1 to V3) | NR-08 | `ModelRequest`, unchanged |
+| `app/modernization/next_request_audit.py` | Check that a run's audit trail is complete; write missing records later; close abandoned runs | NR-08 | `record_audit()`, unchanged |
+| `app/modernization/next_request_draft.py` | The run: start, both tools, one model call with one retry, rendering, save | NR-08 | `ModelGateway`, `ModelRequest`, `ModelResult` ([contracts.py](../../app/modernization/contracts.py)), unchanged |
+| `app/modernization/next_request_review.py` | One review transaction: all checks, approve or reject, its audit record; refusals recorded | NR-09 | Week 1 scrubber, `record_audit()`, unchanged |
+| `app/modernization/next_request_view.py` and `app/templates/_next_request_run.html` | Panel states, stored "why" and trace | NR-09 | Existing table and message styles |
 | [app/modernization/bedrock.py](../../app/modernization/bedrock.py) | A Week 3 gateway builder that requires the FDE gateway, a Week 3 response parser that checks for tool requests before reading text, and the set of retryable reasons | NR-02 | `BedrockGateway`, `resolve_route(require_gateway=True)`, timeouts, the existing fallback reasons and their messages ([claim_brief.py](../../app/modernization/claim_brief.py)), cost estimate |
 | Routes in [app/routes/web.py](../../app/routes/web.py) and `app/templates/_next_request.html` | Panel, generate, approve, reject | NR-04, NR-08, NR-09 | `verify_csrf`, cooldown pattern, styles, `data-progressive-form` spinner ([app.js](../../app/static/js/app.js)) |
 | Access-log path redaction ([policy_logging.py](../../app/modernization/policy_logging.py)) | Template the Week 3 paths so claim numbers never reach access logs | NR-08 | Existing policy-route redaction, extended |
@@ -88,9 +92,13 @@ The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock
 | Active runs per claim | 1 | Prevents double spending and duplicate drafts |
 | Cooldown | 15 s per adjuster and claim | Existing Claim Brief pattern |
 
-**Cost charging.** Before each attempt, one short `BEGIN IMMEDIATE` transaction checks that the claim's ledger total plus the attempt's worst case stays within USD 0.05, and adds that worst case. Amounts are whole millionths of a US dollar, rounded up. A price of zero counts as unset, because it would switch the budget off. Nothing is given back later, so the ledger can only overstate spend. The actual cost reported by the gateway is stored per attempt on the run for reporting; each token count is stored as reported, also when the reply itself is unusable. A count that was not (validly) reported, for example after a timeout, is stored as unknown, not as zero; an attempt with an unknown count has no actual cost, and a run with such an attempt has no total, only the known part. A run that dies mid-attempt has already been charged; a run that stops before the model call is charged nothing.
+**Cost charging.** Before each attempt, one short `BEGIN EXCLUSIVE` transaction checks that the claim's ledger total plus the attempt's worst case stays within USD 0.05, and adds that worst case. Amounts are whole millionths of a US dollar, rounded up. A price of zero counts as unset, because it would switch the budget off. Nothing is given back later, so the ledger can only overstate spend. The actual cost reported by the gateway is stored per attempt on the run for reporting; each token count is stored as reported, also when the reply itself is unusable. A count that was not (validly) reported, for example after a timeout, is stored as unknown, not as zero; an attempt with an unknown count has no actual cost, and a run with such an attempt has no total, only the known part. A run that dies mid-attempt has already been charged. An attempt that is stopped before its charge costs nothing. One that is stopped after its charge and before it was sent keeps the charge, and is stored as `not_sent` with zero tokens and zero actual cost.
 
-**Run start.** One `BEGIN IMMEDIATE` transaction inserts the run as `RUNNING` only if the claim has no `RUNNING` run younger than 90 s (twice the deadline). An older `RUNNING` row no longer blocks and is shown as "did not finish"; it can never save (section 8).
+**Checks before each attempt, also a retry.** The model client is created first. Then access, the full fingerprint, the selection and the 25 s minimum are checked before the charge and again after it, because the charge can wait for a database lock. The second check is made in the thread that calls the gateway, once it runs and directly before the call, because the thread can be scheduled late too. No transaction is open during the call. The clock is read last. A change ends the run `stale` or `not_authorized`. If the second check stops an attempt that is already charged, the charge stays and the attempt is stored as `not_sent` with zero use.
+
+**Enforcing the deadline.** The gateway's timeouts limit single steps, not a whole call. Creating the client and calling the model therefore each run in a short-lived thread, and the request stops waiting 25 s before the deadline for the client and 1 s before it for an answer. The thread makes the second check above and then checks the 25 s once more directly before it starts, and a step that was given up before that never starts. The run then ends with `deadline`; an attempt that was sent is `outcome_unknown`, one that was not is `not_sent`. A result that still arrives is added to the ended run (section 8) without its text; the prompt is let go when the call returns. Nothing is queued, scheduled or repeated.
+
+**Run start.** One `BEGIN IMMEDIATE` transaction inserts the run as `RUNNING` only if the claim has no `RUNNING` run younger than 90 s (twice the deadline). An older `RUNNING` row no longer blocks and is shown as "did not finish"; it can never save (section 8), and the audit recovery closes it as `NO_DRAFT` (`did_not_finish`). The cooldown is checked in the same transaction against the stored runs.
 
 **Retry** (only the existing fallback reasons that are transient):
 
@@ -145,7 +153,7 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 
 **Fingerprint contract** (versioned, `fp1`): SHA-256 over the claim status, the full evidence set (ID, normalized category, status), coverage availability, the intake flag state and reason, the selected line and table version. The rules, save step and review all use this one function.
 
-**Saving** happens in one short transaction after the model answers: the run must still be `RUNNING` and be the claim's newest run; the actor's permission and assignment are re-checked; the facts are re-read and the fingerprint recomputed. Any mismatch ends the run `NO_DRAFT` (`stale` or `not_authorized`) and nothing is saved as a draft. No transaction is held across a model call.
+**Saving** happens in one short transaction after the model answers: the run must still be `RUNNING` and be the claim's newest run; the actor's permission and assignment are re-checked; the facts are re-read and the fingerprint recomputed; the selection must still be offered and switched on; the audit trail so far must be complete; the run must be within its deadline. The transaction is exclusive from its start, so it does not wait for readers at the commit, and it decides 1 s before the deadline. A late run ends with `deadline`. Storing a failed run's end does not wait past the deadline either: an end that the database does not take in time is stored before the next start of a run, or the recovery closes the run. Any other mismatch ends the run `NO_DRAFT` (`stale` or `not_authorized`) and nothing is saved as a draft. No transaction is held across a model call.
 
 ## 9. Failure modes and recovery
 
@@ -153,7 +161,7 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 |---|---|---|---|---|---|
 | Request | No session | Actor boundary | 401 | Choose a role | Yes |
 | | Wrong role, not assigned, bad form token | Actor boundary, CSRF | 403, audited, no claim data, no draft | "Not available for your role or this claim" | Yes |
-| | Run in progress, cooldown | Run table, cooldown map | Refuse | "A draft is already being prepared" or "Please wait before trying again" | Yes |
+| | Run in progress, cooldown | Run table | Refuse | "A draft is already being prepared" or "Please wait before trying again" | Yes |
 | | Claim cost budget used | Ledger | No model call | "AI budget for this claim is used. Rule results only" | Yes |
 | | AI not configured, prices unset or too high for the caps, gateway missing | Configuration | No model call | "AI drafting unavailable: <reason>" with rule results | Yes |
 | Request rules | Records unreadable | Database error | Stop | "Records could not be read. Try again" | Yes |
@@ -165,14 +173,16 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 | Tool execution | Access lost since the run started | Actor boundary before each tool | Security stop; tool not run; model not called | Security message | Yes |
 | | Database error | Exception | Stop `tool_failed`; model not called | "No AI draft: the claim records could not be read" | Yes |
 | | Empty evidence list | Valid result | Continue | Normal | Yes |
-| | Audit write fails | Exception | Stop `audit_failed`; model not called | "No AI draft: the attempt could not be recorded" | Yes |
+| | Audit write fails or is silently dropped | Exception, read-back | Stop `audit_failed`; model not called; record written later from the run row | "No AI draft: the attempt could not be recorded" | Yes |
 | Model call | Throttling, outage, connection | Fallback reason | One retry if allowed, then stop | Existing fallback message | Yes |
 | | Timeout, deadline, no time for an attempt | Timers | Stop | "No AI draft: it took too long" | Yes |
 | | Budget would be exceeded by the next attempt | Ledger | Stop | "AI budget for this claim is used" | Yes |
-| | Audit write for the call fails | Exception | Stop `audit_failed` | "No AI draft: the attempt could not be recorded" | Yes |
+| | Audit write for the call fails or is silently dropped | Exception, read-back | Stop `audit_failed`; token use kept; record written later from the run row | "No AI draft: the attempt could not be recorded" | Yes |
 | Answer | A tool request in the reply, alone or beside a valid answer | Week 3 response parser, before text is extracted | Security stop: reply discarded, nothing run, no draft, never retried; `next_request.security_stop` recorded | Security message | Yes |
 | | Invalid JSON, wrong item, unknown ID, free text | Validator | No AI draft | "No AI draft: <check in plain words>" | Yes |
 | Save | Facts changed, access lost, a newer run exists | Save transaction | Stop | "The claim changed while drafting. Try again" or the access message | Yes |
+| End | The end's audit record cannot be written | Exception, read-back | Run ends without a draft; record written after the run, before the claim's next run, at start-up or before the cleanup | The run's own message | Yes |
+| | The process dies | `RUNNING` row older than 90 s | Closed as `did_not_finish` by the same recovery; nothing is run again. A result that still arrives, or an end that waited in memory with its own reason, time and latency, is added to the closed run, which stays without a draft | "Did not finish" | Yes |
 | Review | Stale, expired, already reviewed, access lost, run from another claim | Review transaction | Refuse, audited | Matching message; no change | Yes |
 | Retention | Cleanup error | Exception | Technical-log warning; retried at the next start-up or scheduled run | Nothing | Yes |
 

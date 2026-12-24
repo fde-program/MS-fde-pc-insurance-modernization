@@ -23,7 +23,7 @@ from app.db import connect
 from app.domain import Permission
 from app.legacy.fnol_v1 import BRIDGE_ACTOR_ID
 from app.modernization.next_request_access import ClaimAccess, authorize_claim
-from app.services.common import record_audit
+from app.services.common import record_verified_audit as record_audit
 
 logger = logging.getLogger("loss_desk.next_request")
 

@@ -51,6 +51,7 @@ LINES_OF_BUSINESS = {"JVM-HO-": "homeowners", "JVM-PA-": "personal_auto"}
 NOT_AUTHORIZED = "not_authorized"  # the reason of the security stop
 CHECK_FAILED = "check_failed"  # access could not be read, so it is refused
 SNAPSHOT = "get_claim_snapshot"
+EVIDENCE = "list_claim_evidence"
 
 ToolData = dict[str, Any]
 
@@ -67,12 +68,14 @@ class ToolFailure(StrEnum):
 class ToolsOutcome:
     """Both results, or a failure and no result at all.
 
-    ``executions`` counts the tools that really ran; a blocked tool did not.
+    ``executions`` counts the tools that really ran; a blocked tool did not. ``unrecorded``
+    is the audit content of the last step if it could not be written, for ``audit_failed``.
     """
 
     failure: ToolFailure | None = None
     executions: int = 0
     results: dict[str, ToolData] = field(default_factory=dict)  # by tool name
+    unrecorded: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +85,7 @@ class _Step:
     data: ToolData | None = None
     withhold: bool = False  # the intake details, as decided in this tool's transaction
     denial: str = ""  # why access was refused; empty when it was allowed
+    unrecorded: dict[str, Any] | None = None
 
 
 def _must_withhold(connection: sqlite3.Connection, run: RunContext) -> bool:
@@ -152,7 +156,7 @@ _PERMISSIONS = {spec.name: Permission(spec.permission) for spec in TOOL_SPECS}
 # Both tools, always in this order.
 _TOOLS: tuple[tuple[str, Projection], ...] = (
     (SNAPSHOT, _claim_snapshot),
-    ("list_claim_evidence", _claim_evidence),
+    (EVIDENCE, _claim_evidence),
 )
 
 
@@ -173,7 +177,8 @@ def run_tools(database_path: Path, run: RunContext) -> ToolsOutcome:
         step = _run_tool(database_path, run, number, name, project)
         executions += step.executed
         if step.failure or step.data is None:
-            return ToolsOutcome(step.failure or ToolFailure.TOOL_FAILED, executions)
+            failure = step.failure or ToolFailure.TOOL_FAILED
+            return ToolsOutcome(failure, executions, unrecorded=step.unrecorded)
         results[name] = step.data
         withhold = withhold or step.withhold
     if withhold:
@@ -199,7 +204,8 @@ def _run_tool(
                 _require_active(connection, run)
                 step = _authorize_and_read(connection, run, name, project)
                 latency_ms = round((time.monotonic() - started) * 1000)
-                _record(connection, run, number, name, step, latency_ms)
+                for action, details in step_records(_details(number, name, step, latency_ms)):
+                    audit_run(connection, run, action, details)
         return step
     except RunRefused:
         raise
@@ -207,7 +213,11 @@ def _run_tool(
         # Without a step nothing ran yet. With one, only its record failed.
         failure = ToolFailure.AUDIT_FAILED if step else ToolFailure.TOOL_FAILED
         _log(run, name, failure, exc)
-        return _Step(failure, executed=step is not None and step.executed)
+        if step is None:
+            return _Step(failure)
+        latency_ms = round((time.monotonic() - started) * 1000)
+        unrecorded = _details(number, name, step, latency_ms)
+        return _Step(failure, executed=step.executed, unrecorded=unrecorded)
 
 
 def _require_active(connection: sqlite3.Connection, run: RunContext) -> None:
@@ -246,17 +256,10 @@ def _authorize_and_read(
         return _Step(ToolFailure.TOOL_FAILED, executed=True)
 
 
-def _record(
-    connection: sqlite3.Connection,
-    run: RunContext,
-    number: int,
-    name: str,
-    step: _Step,
-    latency_ms: int,
-) -> None:
+def _details(number: int, name: str, step: _Step, latency_ms: int) -> dict[str, Any]:
     """Fixed codes and numbers only: these records are never deleted."""
     executed = "error" if step.failure else "ok"
-    details = {
+    return {
         "step": number,
         "tool": name,
         "authorization": "denied" if step.denial else "allowed",
@@ -264,9 +267,14 @@ def _record(
         "execution_status": executed if step.executed else "blocked",
         "latency_ms": latency_ms,
     }
-    audit_run(connection, run, "next_request.tool_call", details)
-    if step.failure is ToolFailure.SECURITY_STOP:
-        audit_run(connection, run, "next_request.security_stop", {"reason": NOT_AUTHORIZED})
+
+
+def step_records(details: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """The audit records of one tool step: the call and, if access was refused, the stop."""
+    records = [("next_request.tool_call", details)]
+    if details["authorization"] == "denied" and details["reason"] != CHECK_FAILED:
+        records.append(("next_request.security_stop", {"reason": NOT_AUTHORIZED}))
+    return records
 
 
 def _log(run: RunContext, name: str, failure: ToolFailure, exc: Exception) -> None:

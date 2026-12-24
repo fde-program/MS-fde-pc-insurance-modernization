@@ -24,6 +24,7 @@ from app.modernization.claim_brief import VERIFIED_RECORDS_FOR_DECISION, build_f
 
 if TYPE_CHECKING:
     from app.modernization.next_request_intake import IntakeFlag
+    from app.modernization.next_request_view import PanelRuns
 
 TABLE_VERSION = "0.4"
 DRIVER_STATEMENT = "driver statement"
@@ -283,7 +284,9 @@ def fingerprint(
 class NextRequestPanel:
     """What the claim page shows. ``assessment`` is None when the records cannot be read.
 
-    ``intake`` is only shown beside the rules' result; no rule reads it (NR-06).
+    ``intake`` is only shown beside the rules' result; no rule reads it (NR-06). ``runs`` are
+    the stored runs, or None when they cannot be read, and ``drafting_problem`` says why AI
+    drafting is unavailable (NR-09).
     """
 
     assessment: Assessment | None
@@ -292,6 +295,8 @@ class NextRequestPanel:
     text: str = ""
     error: str = ""
     intake: IntakeFlag | None = None
+    runs: PanelRuns | None = None
+    drafting_problem: str = ""
 
     @property
     def customer_lines(self) -> tuple[Line, ...]:
@@ -299,6 +304,17 @@ class NextRequestPanel:
 
     def is_offered(self, line_id: str) -> bool:
         return self.assessment is not None and line_id in self.assessment.offered
+
+    @property
+    def switched_on(self) -> tuple[str, ...]:
+        """Offered on this claim and approved for operational use. The preview never is."""
+        if self.assessment is None or self.preview:
+            return ()
+        return tuple(line_id for line_id in LINES if check_selection(self.assessment, line_id))
+
+    def can_prepare(self, line_id: str) -> bool:
+        """Whether to show the control. The server checks every request again."""
+        return line_id in self.switched_on and not self.drafting_problem
 
 
 def build_panel(
