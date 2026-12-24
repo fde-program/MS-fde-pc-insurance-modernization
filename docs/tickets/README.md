@@ -18,7 +18,7 @@ Tickets for the next-request assistant ([spec](../week-03/spec.md), [decision ta
 | [NR-08](NR-08-draft-run-and-validated-note.md) | Draft run: one AI call and a validated note | P1 | NR-02, NR-05, NR-07 | 3.5-5h | Built, not merged; final independent verification passed | Approved 2026-12-22; revision approved 2026-12-23 |
 | [NR-09](NR-09-draft-panel-trace-and-human-review.md) | Draft panel, execution trace and human approval or rejection | P1 | NR-06, NR-08 | 5-6h | Built, not merged; independent review pending | Approved 2026-12-22; workflow confirmed; revision approved 2026-12-23 |
 | [NR-10](NR-10-evaluation-live-check-and-demo.md) | Evaluation, live check and Monday demo | P1 | NR-02 to NR-09 | 4.5-6h, plus a manual live evaluation | Not started | Approved 2026-12-22 |
-| [NR-11](NR-11-enable-scenarios-for-synthetic-demo.md) | Enable approved request scenarios for synthetic demo | P1 | NR-08, NR-09; activation approval per line | 2-3h | Not started; no line activated | Ticket approved 2026-12-23; activation of A, B1 and B2 **pending** |
+| [NR-11](NR-11-enable-scenarios-for-synthetic-demo.md) | Enable approved request scenarios for synthetic demo | P1 | NR-08, NR-09; activation approval per line | 2-3h | Built, not merged; independent review pending; no line activated | Ticket approved 2026-12-23; activation of A, B1 and B2 **pending** |
 
 Total estimate for NR-01 to NR-10: 30.5-42.5h of hand-engineering effort for one engineer, plus 1-3h of manual live checks (judgement, not measured; effort, not elapsed time). Not included: a new identity mechanism, gateway troubleshooting, approval waiting time. NR-11 adds 2-3h.
 

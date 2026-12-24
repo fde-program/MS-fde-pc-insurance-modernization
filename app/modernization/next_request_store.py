@@ -116,6 +116,7 @@ class RunContext:
     attempt_microusd: int
     max_input_tokens: int = MAX_INPUT_TOKENS
     max_output_tokens: int = MAX_OUTPUT_TOKENS
+    demo_lines: frozenset[str] | None = None  # Settings.demo_lines, checked again at each step
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +241,7 @@ def start_run(
         fingerprint=fp,
         deadline=time.monotonic() + RUN_DEADLINE_SECONDS,
         attempt_microusd=costs.attempt_microusd,
+        demo_lines=settings.demo_lines,
     )
     details = {"table_version": TABLE_VERSION, "line": line_id}
     audit_run(connection, run, "next_request.run_started", details)

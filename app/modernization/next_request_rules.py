@@ -6,8 +6,9 @@ Plain code, no model. It says which of three requests a claim's records allow:
 - B1 or B2: a customer request for a document the adjuster selects.
 
 It never calls a document missing, recommends one or selects one. Every line is switched
-off (``APPROVED_LINES`` is empty) until a separate reviewed change switches it on. The
-assumptions in section 4 of docs/week-03/decision-table.md are not built.
+off (``APPROVED_LINES`` is empty) until a separate reviewed change switches it on; only the
+synthetic demo can have lines of its own (``Assessment.demo_lines``, NR-11). The assumptions
+in section 4 of docs/week-03/decision-table.md are not built.
 """
 
 from __future__ import annotations
@@ -133,6 +134,9 @@ class Assessment:
     offered: tuple[str, ...]
     coverage: str  # "available", "not_migrated" or "unreadable"
     checksum_pending: tuple[str, ...]
+    # Lines that count besides APPROVED_LINES: only ever from next_request_demo.enabled_lines,
+    # which gives none outside the synthetic demo.
+    demo_lines: frozenset[str] = frozenset()
 
     @property
     def awaiting_review(self) -> tuple[EvidenceOnFile, ...]:
@@ -175,7 +179,7 @@ def _has_known_markers(snapshot: Mapping[str, Any]) -> bool:
     return known and all(type(value) is int for value in markers.values())
 
 
-def assess(claim: Mapping[str, Any]) -> Assessment:
+def assess(claim: Mapping[str, Any], *, demo_lines: frozenset[str] = frozenset()) -> Assessment:
     """Apply decision table 0.4 to a ``Repositories.get_claim()`` row.
 
     Records it cannot read or does not know give "manual review" and offer nothing.
@@ -209,6 +213,7 @@ def assess(claim: Mapping[str, Any]) -> Assessment:
         checksum_pending=tuple(
             row["evidence_number"] for row in claim["evidence"] if not row["sha256"]
         ),
+        demo_lines=demo_lines,
     )
 
 
@@ -254,9 +259,9 @@ def check_selection(
 
     The value comes from a form, so it is matched against known IDs and never echoed.
     ``usable`` is for the demo preview and tests; operational code leaves it out, and then
-    only ``APPROVED_LINES`` count.
+    only ``APPROVED_LINES`` and, in the synthetic demo, the assessment's ``demo_lines`` count.
     """
-    switched_on = APPROVED_LINES if usable is None else usable
+    switched_on = APPROVED_LINES | assessment.demo_lines if usable is None else usable
     if isinstance(line_id, str) and line_id in assessment.offered and line_id in switched_on:
         return line_id
     return None
@@ -307,7 +312,8 @@ class NextRequestPanel:
 
     @property
     def switched_on(self) -> tuple[str, ...]:
-        """Offered on this claim and approved for operational use. The preview never is."""
+        """Offered on this claim and approved, for operational use or for the synthetic demo.
+        The preview never is."""
         if self.assessment is None or self.preview:
             return ()
         return tuple(line_id for line_id in LINES if check_selection(self.assessment, line_id))
@@ -318,7 +324,11 @@ class NextRequestPanel:
 
 
 def build_panel(
-    claim: Mapping[str, Any], *, preview: bool = False, choice: str | None = None
+    claim: Mapping[str, Any],
+    *,
+    preview: bool = False,
+    choice: str | None = None,
+    demo_lines: frozenset[str] = frozenset(),
 ) -> NextRequestPanel:
     """The panel for the assigned adjuster. The caller has already checked access.
 
@@ -326,7 +336,7 @@ def build_panel(
     shows the base text of a chosen line; it switches nothing on, saves nothing and sends
     nothing. Without it ``choice`` is ignored.
     """
-    assessment = assess(claim)
+    assessment = assess(claim, demo_lines=demo_lines)
     if not preview or choice is None or not assessment.offered:
         return NextRequestPanel(assessment, preview)
     line_id = check_selection(assessment, choice, usable=LINES)

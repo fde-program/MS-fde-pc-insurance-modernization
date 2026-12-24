@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
 from app.domain import ALLOWED_TRANSITIONS
@@ -35,6 +39,12 @@ from app.services.claims import ClaimService
 from app.services.evidence import EvidenceService
 
 logger = logging.getLogger("loss_desk.next_request")
+
+DEMO_LABEL = "Synthetic demo. Nothing is sent."
+DEMO_INCOMPLETE_FORM = (
+    "The form is incomplete or not valid. Nothing was saved. Go back and check it."
+)
+DEMO_UNEXPECTED_ERROR = "An unexpected error stopped this request."
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -64,8 +74,37 @@ def _prepare_next_request(app: FastAPI) -> None:
         logger.warning("next_request event=cleanup_failed error=%s", type(exc).__name__)
 
 
+def _label_every_error(app: FastAPI, error_page: Callable[..., Awaitable[Response]]) -> None:
+    """Synthetic demo only (NR-11): every error a browser can show is a labelled page.
+
+    The normal application answers these with bare JSON or text. Addresses under /api keep
+    those answers here too. The messages are fixed: no input and no error text is shown.
+    """
+
+    async def incomplete_form(request: Request, exc: RequestValidationError) -> Response:
+        if request.url.path.startswith("/api/"):
+            return await request_validation_exception_handler(request, exc)
+        return await error_page(request, HTTPException(422, DEMO_INCOMPLETE_FORM))
+
+    async def unexpected_error(request: Request, _exc: Exception) -> Response:
+        if request.url.path.startswith("/api/"):
+            return PlainTextResponse("Internal Server Error", status_code=500)
+        try:
+            response = await error_page(request, HTTPException(500, DEMO_UNEXPECTED_ERROR))
+        except Exception as error:  # noqa: BLE001 - the page itself can be what fails
+            logger.warning("event=error_page_failed error=%s", type(error).__name__)
+            response = PlainTextResponse(f"{DEMO_LABEL} {DEMO_UNEXPECTED_ERROR}", status_code=500)
+        response.headers.update(SECURITY_HEADERS)  # this handler runs outside the middleware
+        return response
+
+    app.add_exception_handler(StarletteHTTPException, error_page)
+    app.add_exception_handler(RequestValidationError, incomplete_form)
+    app.add_exception_handler(Exception, unexpected_error)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or Settings.from_env()
+    synthetic_demo = active_settings.demo_lines is not None  # only scripts/synthetic_demo.py
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -81,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         docs_url="/api/docs",
         redoc_url=None,
+        # Without it there is no docs page either: neither can carry the demo label.
+        openapi_url=None if synthetic_demo else "/openapi.json",
     )
     repositories = Repositories(active_settings.database_path)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -94,7 +135,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
     # Claim Brief gateway: None unless LOSS_DESK_MODEL_PROVIDER selects a provider.
-    app.state.brief_gateway = build_brief_gateway(active_settings)
+    # Always None in the synthetic demo (NR-11): its log line holds the claim number, and its
+    # cost is not in the next-request ledger. The recorded facts are shown as usual.
+    app.state.brief_gateway = None if synthetic_demo else build_brief_gateway(active_settings)
     # One model call per actor and claim per window; a page refresh resends the form.
     app.state.brief_cooldown_seconds = BRIEF_COOLDOWN_SECONDS
     app.state.brief_last_calls = {}
@@ -150,7 +193,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         except (sqlite3.Error, ValueError) as error:  # the page shows the actor, read again
             logger.warning("event=error_page_failed error=%s", type(error).__name__)
-            return PlainTextResponse(str(exc.detail), status_code=exc.status_code)
+            label = f"{DEMO_LABEL} " if synthetic_demo else ""
+            return PlainTextResponse(f"{label}{exc.detail}", status_code=exc.status_code)
+
+    if synthetic_demo:
+        _label_every_error(app, http_exception_handler)
 
     return app
 

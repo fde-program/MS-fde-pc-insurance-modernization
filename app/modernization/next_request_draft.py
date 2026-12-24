@@ -55,6 +55,7 @@ from app.modernization.next_request_audit import (
     record_missing,
     recover_audit,
 )
+from app.modernization.next_request_demo import enabled_lines
 from app.modernization.next_request_intake import read_intake_flag
 from app.modernization.next_request_prompt import (
     PROMPT_VERSION,
@@ -204,7 +205,10 @@ def begin_run(
         access = authorize_claim(connection, actor_id, claim_number, Permission.VIEW_CLAIM)
         if not access:
             raise AccessRefused(access)
-        assessment = assess(Repositories.read_claim(connection, claim_number))
+        assessment = assess(
+            Repositories.read_claim(connection, claim_number),
+            demo_lines=enabled_lines(connection, settings.demo_lines),
+        )
         selected = check_selection(assessment, line_id)
         if selected is None:
             known = isinstance(line_id, str) and line_id in LINES
@@ -387,7 +391,10 @@ def _require_eligible(connection: sqlite3.Connection, run: RunContext) -> None:
     """
     if not authorize_claim(connection, run.actor_id, run.claim_number, Permission.VIEW_CLAIM):
         raise _Stop(NOT_AUTHORIZED)
-    assessment = assess(Repositories.read_claim(connection, run.claim_number))
+    assessment = assess(
+        Repositories.read_claim(connection, run.claim_number),
+        demo_lines=enabled_lines(connection, run.demo_lines),
+    )
     flag = read_intake_flag(connection, run.claim_id)
     current = fingerprint(
         assessment, run.line_id, intake_state=flag.state, intake_reason=flag.reason or ""

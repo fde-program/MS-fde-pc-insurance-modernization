@@ -36,6 +36,10 @@ class Settings:
     fde_gateway_base_url: str = ""
     # Local vector cache for policy passage embeddings (T2), git-ignored.
     policy_vector_cache_path: Path = PROJECT_ROOT / ".local" / "policy-vectors.sqlite3"
+    # Request lines of the synthetic demo (NR-11). None: this is not the demo. Set only by
+    # scripts/synthetic_demo.py, never from the environment, and without effect on a database
+    # that does not carry the demo mark.
+    demo_lines: frozenset[str] | None = None
 
     @classmethod
     def from_env(cls) -> Settings:

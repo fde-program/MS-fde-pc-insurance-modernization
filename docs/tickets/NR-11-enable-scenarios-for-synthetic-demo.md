@@ -6,7 +6,7 @@
 | Estimate | 2-3h |
 | Depends on | NR-08, NR-09; written activation approval for each line |
 | Blocks | Nothing |
-| Status | Ticket approved; not started. No line is activated |
+| Status | Ticket approved. Built, not merged; independent review pending. No line is activated |
 | Client approval | **Ticket approved 2026-12-23 by Luis Ortega, Claims Manager, by email** ([approval record](README.md#week-3-approval-record)). This approves the ticket only. The activation of A, B1 and B2 is still **Pending**, each on its own ([table below](#individual-demo-activation-approval--2026-12-23)); code and pull request approval are also separate |
 
 Requirements: W3-CR2, W3-CR6, W3-CR25, W3-CR26, W3-CR27. Design: [decision table 0.4, part 3](../week-03/decision-table.md#3-scenarios-a-and-b-business-agreement-confirmed-not-switched-on).
@@ -122,3 +122,17 @@ Automated tests in new files, with each line enabled alone and all three togethe
 ## Definition of Done
 
 The shared [Definition of Done](README.md#definition-of-done-every-ticket) applies. Work starts only after this ticket's approval is recorded, and a line is enabled only after its own activation approval is recorded with its date.
+
+## Implementation notes
+
+They describe how the ticket was built. The acceptance criteria are unchanged.
+
+- **No line is on yet.** `ACTIVATED_LINES` in [synthetic_demo.py](../../scripts/synthetic_demo.py) is empty, because every line in the [approval table](#individual-demo-activation-approval--2026-12-23) is Pending. A test compares the two. To activate a line, change both in one reviewed change: "Approved" and the date in the table, and the same date in the list.
+- **Two conditions, checked together.** The demo command hands its lines to the application in `Settings.demo_lines`, which no environment variable can set. They count only on a database with the demo mark. The mark is read again with every check of a selection: on the page, at the start of a run, before each model attempt, when the draft is saved and at the review. `APPROVED_LINES` and the rules are unchanged, and `check_selection` is still the only gate.
+- **A draft made in the demo cannot be approved in the normal application,** also when that opens the demo database: there it counts as out of date.
+- **Files.** The mark is a row in the existing `app_meta` table, so there is no schema change. Before the command opens or deletes anything, it compares the real places of its files with the working files (the configured and the default ones) and stops on any overlap. It also stops on links, Windows junctions and files with a second name. Only the marked database itself is ever deleted: a SQLite journal, WAL or SHM file beside it stops the command, because nothing shows who owns it.
+- **Every error page is labelled.** In the demo, a form with missing fields and an unexpected error give a page with the label, a fixed message and the usual status (422, 500). The normal application and the `/api` addresses answer as before. `/api/docs` and `/openapi.json` are switched off in the demo, because they cannot carry the label.
+- **Claim Brief answers are off in the demo;** the recorded facts stay. Their log line holds the claim number (criterion 9), and their cost is not in the next-request ledger. The normal application is unchanged.
+- **The recorded partner submissions are checked at every start.** With any other result the command stops.
+- **Demo costs are per start.** Each start resets the claim budgets and recorded charges, so they are not a total over several demos.
+- **Tested** with every combination of lines, switched on by the test only, and a scripted model. No live model call was made for this ticket.

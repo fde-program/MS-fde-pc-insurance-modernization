@@ -326,6 +326,58 @@ the normal application in the same browser: each keeps its own role. Every page 
 preview" strip. Choosing a request only shows its base text; nothing is saved, approved or sent.
 The other claim forms still work there, on the preview database only.
 
+## Synthetic demo with the approved request lines (Week 3, NR-11)
+
+The whole workflow, from the selection to approval or rejection, on synthetic claims only:
+
+```powershell
+uv run python -m scripts.synthetic_demo   # then open http://127.0.0.1:8767
+```
+
+**No line is activated yet.** Until the claims manager approves A, B1 or B2 one by one, the
+demo shows "Pending approval" for each and prepares no draft.
+
+- **Start:** the command prints the lines that are on, whether AI drafting is available, and
+  the links for the demo. Choose Eli Brooks (adjuster). It can run beside the normal
+  application (port 8765) and the preview (8766) in one browser; each keeps its own role.
+- **Stop:** Ctrl+C. **Reset:** start it again. Every start rebuilds the demo database, so
+  drafts, reviews and audit records of the last demo are gone. Never use `scripts.reset_db`
+  for it: that command resets the working database.
+- **Data:** the seed claims and the recorded partner submissions, in
+  `.local/synthetic-demo/demo.db`. Enter synthetic text only; the software cannot recognise
+  real data. Every page says "Synthetic demo" and that nothing is sent.
+- **Working files:** never opened, also when `LOSS_DESK_DB` or `LOSS_DESK_OUTBOX_LEDGER` point
+  to them. The command removes all `LOSS_DESK_*` variables from its own process.
+- **AI:** the model settings and prices of the next section are kept. With them, "Prepare
+  draft" makes **real model calls** through the gateway. The limits of the draft run hold,
+  among them 15 s between runs, USD 0.05 per claim and at most two attempts.
+- **No other model calls:** Claim Brief answers are switched off in the demo, whatever is
+  configured; its recorded facts are shown. A policy question uses keyword search only.
+- **Cost:** the USD 0.05 per claim and the recorded charges are kept in the demo database, so
+  **every start sets them back to zero**. They are not the total spent over several demos;
+  for that, add up the traces before each restart or use the gateway's own records.
+
+**Activate a line** after its own approval, in one reviewed change: set "Approved" and the
+date in the approval table of the
+[NR-11 ticket](tickets/NR-11-enable-scenarios-for-synthetic-demo.md), and add the line with
+the same date to `ACTIVATED_LINES` in `scripts/synthetic_demo.py`, for example
+`{"B1": "2026-12-28"}`. A test fails if the two differ. There is no option, variable or web
+address for it. The lines count only on a database with the demo mark (a row in `app_meta`),
+so the normal application shows "Pending approval" also on the demo database.
+
+| Message or symptom | What to do |
+|---|---|
+| `port 8767 is in use` | The demo is already open. Use it, or stop it with Ctrl+C first |
+| `exists and is not a marked demo database, or cannot be read` | Something else is at the demo location; it was not changed. Look at it, move it away or delete it yourself, then start again |
+| `nothing shows that it belongs to the demo` | A `demo.db-journal`, `-wal` or `-shm` file is beside the demo database, for example after the demo was killed. The command never deletes it. Check it, delete it yourself, then start again |
+| `is also a working file of the application` | A `LOSS_DESK_*` path in this terminal leads to a demo file. Use a new terminal, or remove the variables that the message names |
+| `is a link or has a second name` | The demo folder or a file in it leads somewhere else. Remove the link; never the file it leads to |
+| `did not give the expected results` | The recorded partner submissions were answered differently than expected. Check `fixtures/fnol_v1` and the application; the demo would be incomplete |
+| `is in use or cannot be deleted` | Close the program that has the demo database open, then start again |
+| "Pending approval" on a request | The line has no recorded activation. This is expected today |
+| "AI drafting unavailable" | The provider, model, region, gateway URL or prices are not set in this terminal. Set them, then start again |
+| "No AI draft: ..." | The run failed and nothing was drafted. The facts stay visible; the trace shows the step |
+
 ## Next-request assistant model call (Week 3, NR-02)
 
 The assistant uses the same variables as the Claim Brief, with one difference:
