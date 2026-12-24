@@ -35,6 +35,7 @@ class Permission(StrEnum):
     TRANSITION_CLAIM = "transition_claim"
     DECIDE_CLAIM = "decide_claim"
     VIEW_SYSTEM = "view_system"
+    DRAFT_NEXT_REQUEST = "draft_next_request"  # Week 3 assistant (NR-03)
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -53,6 +54,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ADD_EVIDENCE,
             Permission.TRANSITION_CLAIM,
             Permission.DECIDE_CLAIM,
+            Permission.DRAFT_NEXT_REQUEST,
         }
     ),
     Role.EVIDENCE_REVIEWER: frozenset(

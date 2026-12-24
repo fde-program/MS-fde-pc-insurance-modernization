@@ -1,0 +1,115 @@
+{# The stored runs of the next-request assistant (NR-09). Every message of the panel uses
+   state_message, so that all states look and are announced alike. #}
+{% macro state_message_block(tone='', attributes='') %}
+<div class="next-request__state{% if tone %} next-request__state--{{ tone }}{% endif %}" {{ attributes|safe }}><p>{{ caller() }}</p></div>
+{% endmacro %}
+
+{% macro state_message(title, text, tone='', id='') %}
+<p class="next-request__state{% if tone %} next-request__state--{{ tone }}{% endif %}"{% if id %} id="{{ id }}" tabindex="-1"{% endif %} role="status">{% if title %}<strong>{{ title }}</strong>{% if text %} {% endif %}{% endif %}{{ text }}</p>
+{% endmacro %}
+
+{% macro trace(run) %}
+{% if run.trace %}
+<details class="next-request__trace" data-trace="{{ run.run_id }}">
+  <summary>Every step the assistant took</summary>
+  <p class="next-request__run-id">Run ID <code>{{ run.run_id }}</code></p>
+  {% if run.trace.steps %}
+  <div class="ledger-table-wrap">
+  <table class="ledger-table" aria-label="Steps of run {{ run.run_id }}">
+    <thead><tr><th scope="col">Step</th><th scope="col">Action</th><th scope="col">Authorization</th><th scope="col">Status</th><th scope="col">Time</th></tr></thead>
+    <tbody>
+    {% for step in run.trace.steps %}
+    <tr data-step="{{ step.number }}">
+      <td data-label="Step">{{ step.number }}</td>
+      <td data-label="Action"><div>{{ step.action }}<small>{{ step.kind }}</small></div></td>
+      <td data-label="Authorization"><div>{{ step.authorization }}{% if step.authorization_reason %}<small>{{ step.authorization_reason }}</small>{% endif %}</div></td>
+      <td data-label="Status"><div><strong class="next-request__step{% if step.tone %} next-request__step--{{ step.tone }}{% endif %}">{{ step.status }}</strong>{% if step.status_detail %}<small>{{ step.status_detail }}</small>{% endif %}</div></td>
+      <td data-label="Time"><div>{{ step.duration }}{% if step.recorded_at %}<small>{{ step.recorded_at }}</small>{% endif %}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>No step was recorded.</p>
+  {% endif %}
+  <dl class="next-request__totals">{% for label, value in run.trace.totals %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro why(run) %}
+<div class="next-request__why">
+  <h4>Why this was drafted</h4>
+  <p>{{ run.why.rule }}</p>
+  <dl>
+    <div><dt>Evidence on file then</dt><dd>{% for number, type, status in run.why.evidence %}<span><a href="#{{ number }}"><code>{{ number }}</code></a> {{ type }}, {{ status|lower }}</span>{% else %}None on file{% endfor %}</dd></div>
+    <div><dt>Internal step then</dt><dd>{% if run.why.waiting %}Waiting for the evidence reviewer: {% for number in run.why.waiting %}<code>{{ number }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Nothing was waiting for the evidence reviewer{% endif %}</dd></div>
+    <div><dt>Coverage</dt><dd>{{ run.why.coverage }}</dd></div>
+    <div><dt>Partner intake</dt><dd>{{ run.why.intake }}</dd></div>
+  </dl>
+  <small>Recorded facts, read by code at {{ run.why.read_at }}. {{ run.why.made_with }}.</small>
+</div>
+{% endmacro %}
+
+{% macro review_forms(run) %}
+{% set action = '/claims/' ~ claim.claim_number ~ '/next-request/' ~ run.run_id %}
+{% set flagged = next_request.intake and next_request.intake.raised %}
+<div class="next-request__review" role="group" aria-labelledby="next-request-review-title">
+  <div>
+    <h4 id="next-request-review-title">Your review</h4>
+    <p>It records whether you accept this text. It sends nothing and is not a claim decision.</p>
+  </div>
+  <form method="post" action="{{ action }}/approve" data-next-request-action>
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    {% if flagged %}<div class="next-request__confirm"><input type="checkbox" id="next-request-intake-confirmed" name="intake_confirmed" value="yes" required><label for="next-request-intake-confirmed">I reviewed the partner intake</label></div>{% endif %}
+    <button type="submit" class="button button--primary">Approve draft</button>
+  </form>
+  <form method="post" action="{{ action }}/reject" data-next-request-action>
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="field"><label for="next-request-reason">Reason for rejecting</label><textarea id="next-request-reason" name="reason" rows="3" maxlength="500" required aria-describedby="next-request-reason-hint"></textarea><small id="next-request-reason-hint">Required to reject, at most 500 characters. Do not include personal details.</small></div>
+    <button type="submit" class="button button--secondary">Reject draft</button>
+  </form>
+</div>
+{% endmacro %}
+
+{% macro draft_body(run) %}
+<div class="next-request__draft" data-run-state="{{ run.state }}">
+  <p class="next-request__badge"><span class="brief-ai__icon" aria-hidden="true">AI</span> {{ run.badge }}</p>
+  {% if run.note %}<blockquote>{{ run.note }}</blockquote>{% else %}<p>The text was deleted at the end of its retention period of 90 days.</p>{% endif %}
+  <small>{{ run.line.label }}. Prepared for {{ run.started_by }}, {{ run.started_at }}. The AI chose approved phrases by ID; the application wrote the text.</small>
+  {% if run.reviewed_at %}
+  <dl class="next-request__outcome">
+    <div><dt>Reviewed by</dt><dd>{{ run.reviewed_by }}, {{ run.reviewed_at }}</dd></div>
+    {% if run.state == 'rejected' %}<div><dt>Reason</dt><dd>{{ run.reason or 'Deleted at the end of its retention period of 90 days.' }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro run_message(run) %}
+<div class="next-request__run" data-run="{{ run.run_id }}" data-run-state="{{ run.state }}">
+  {{ state_message(run.title, run.message, run.tone) }}
+  {% if run.started_at %}<small>{% if run.state == 'in_progress' %}Started{% else %}Last attempt{% endif %}: {{ run.line.label }}, {{ run.started_at }}.</small>{% endif %}
+  {{ trace(run) }}
+</div>
+{% endmacro %}
+
+{% macro run_card(run) %}
+<article class="next-request__run" data-run="{{ run.run_id }}" aria-label="Draft: {{ run.line.label }}">
+  {{ state_message(run.title, run.message, run.tone) }}
+  {{ draft_body(run) }}
+  {% if run.reviewable %}{{ review_forms(run) }}{% endif %}
+  {{ why(run) }}
+  {{ trace(run) }}
+</article>
+{% endmacro %}
+
+{% macro earlier_runs(runs) %}
+{% if runs.earlier %}
+<details class="next-request__earlier">
+  <summary>Earlier drafts on this claim ({{ runs.earlier|length }}{% if runs.more %} newest{% endif %})</summary>
+  {% for run in runs.earlier %}{% if run.badge %}{{ run_card(run) }}{% else %}{{ run_message(run) }}{% endif %}{% endfor %}
+</details>
+{% endif %}
+{% endmacro %}

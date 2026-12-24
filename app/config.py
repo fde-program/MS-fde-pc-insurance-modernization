@@ -6,12 +6,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SESSION_COOKIE = "loss_desk_actor"
+MAX_DRAFTS_VARIABLE = "LOSS_DESK_MAX_CONCURRENT_DRAFTS"
+DEFAULT_MAX_DRAFTS = 4  # a cautious first value, to be tuned after load tests
 
 
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_path: Path = PROJECT_ROOT / ".local" / "loss-desk.db"
     session_secret: str = "local-dev-session-secret"  # noqa: S105
+    # Browsers share cookies between ports of one host, so an application that runs beside
+    # the normal one needs its own name. Not configurable from the environment.
+    session_cookie: str = SESSION_COOKIE
     environment_name: str = "local"
     seed_on_start: bool = True
     bridge_key: str = "local-dev-bridge-key"
@@ -32,6 +38,17 @@ class Settings:
     fde_gateway_base_url: str = ""
     # Local vector cache for policy passage embeddings (T2), git-ignored.
     policy_vector_cache_path: Path = PROJECT_ROOT / ".local" / "policy-vectors.sqlite3"
+    # Request lines of the synthetic demo (NR-11). None: this is not the demo. Set only by
+    # scripts/synthetic_demo.py, never from the environment, and without effect on a database
+    # that does not carry the demo mark.
+    demo_lines: frozenset[str] | None = None
+    # Next-request drafts that one server process prepares at the same time. Each holds a
+    # request thread for up to 45 s.
+    max_concurrent_drafts: int = DEFAULT_MAX_DRAFTS
+
+    def __post_init__(self) -> None:
+        if type(self.max_concurrent_drafts) is not int or self.max_concurrent_drafts < 1:
+            raise ValueError(f"{MAX_DRAFTS_VARIABLE} must be a whole number of at least 1.")
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -67,6 +84,7 @@ class Settings:
                 os.getenv("LOSS_DESK_POLICY_VECTOR_CACHE", "").strip()
                 or str(PROJECT_ROOT / ".local" / "policy-vectors.sqlite3")
             ),
+            max_concurrent_drafts=_count(os.getenv(MAX_DRAFTS_VARIABLE), DEFAULT_MAX_DRAFTS),
         )
 
 
@@ -77,6 +95,17 @@ def _price(raw: str | None) -> float | None:
     except ValueError:
         return None
     return value if math.isfinite(value) and value >= 0 else None
+
+
+def _count(raw: str | None, default: int) -> int:
+    """A whole number from the environment, or the default when it is unset or empty.
+
+    Anything else gives 0, which ``Settings`` refuses: a mistyped limit stops the start.
+    """
+    text = (raw or "").strip()
+    if not text:
+        return default
+    return int(text) if text.isascii() and text.isdigit() else 0
 
 
 TEMPLATES_DIR = PROJECT_ROOT / "app" / "templates"

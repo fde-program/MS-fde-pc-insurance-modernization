@@ -115,40 +115,45 @@ class Repositories:
 
     def get_claim(self, claim_number: str) -> dict[str, Any] | None:
         with connect(self.database_path) as connection:
-            row = connection.execute(
-                """
-                SELECT c.*, p.policy_number, p.holder_name, p.property_address,
-                       p.effective_date, p.expiry_date, p.mirror_updated_at,
-                       p.status AS policy_status, p.coverage_json AS policy_coverage_json,
-                       a.name AS assigned_name, a.title AS assigned_title
-                FROM claims c
-                JOIN policies p ON p.id = c.policy_id
-                LEFT JOIN actors a ON a.id = c.assigned_actor_id
-                WHERE c.claim_number = ?
-                """,
-                (claim_number,),
-            ).fetchone()
-            if row is None:
-                return None
-            evidence = connection.execute(
-                """
-                SELECT e.*, added.name AS added_name, verified.name AS verified_name
-                FROM evidence e
-                JOIN actors added ON added.id = e.added_by
-                LEFT JOIN actors verified ON verified.id = e.verified_by
-                WHERE e.claim_id = ? ORDER BY e.created_at DESC
-                """,
-                (row["id"],),
-            ).fetchall()
-            events = connection.execute(
-                """
-                SELECT ce.*, a.name AS actor_name, a.title AS actor_title
-                FROM claim_events ce JOIN actors a ON a.id = ce.actor_id
-                WHERE ce.claim_id = ? ORDER BY ce.created_at DESC, ce.id DESC
-                """,
-                (row["id"],),
-            ).fetchall()
-        claim = self._claim(row)
+            return self.read_claim(connection, claim_number)
+
+    @classmethod
+    def read_claim(cls, connection: Any, claim_number: str) -> dict[str, Any] | None:
+        """``get_claim`` on the caller's connection, inside its transaction."""
+        row = connection.execute(
+            """
+            SELECT c.*, p.policy_number, p.holder_name, p.property_address,
+                   p.effective_date, p.expiry_date, p.mirror_updated_at,
+                   p.status AS policy_status, p.coverage_json AS policy_coverage_json,
+                   a.name AS assigned_name, a.title AS assigned_title
+            FROM claims c
+            JOIN policies p ON p.id = c.policy_id
+            LEFT JOIN actors a ON a.id = c.assigned_actor_id
+            WHERE c.claim_number = ?
+            """,
+            (claim_number,),
+        ).fetchone()
+        if row is None:
+            return None
+        evidence = connection.execute(
+            """
+            SELECT e.*, added.name AS added_name, verified.name AS verified_name
+            FROM evidence e
+            JOIN actors added ON added.id = e.added_by
+            LEFT JOIN actors verified ON verified.id = e.verified_by
+            WHERE e.claim_id = ? ORDER BY e.created_at DESC
+            """,
+            (row["id"],),
+        ).fetchall()
+        events = connection.execute(
+            """
+            SELECT ce.*, a.name AS actor_name, a.title AS actor_title
+            FROM claim_events ce JOIN actors a ON a.id = ce.actor_id
+            WHERE ce.claim_id = ? ORDER BY ce.created_at DESC, ce.id DESC
+            """,
+            (row["id"],),
+        ).fetchall()
+        claim = cls._claim(row)
         claim["evidence"] = [dict(item) for item in evidence]
         claim["events"] = [dict(item) for item in events]
         claim["verified_count"] = sum(1 for item in evidence if item["status"] == "VERIFIED")

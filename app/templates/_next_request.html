@@ -1,0 +1,144 @@
+{% if next_request %}
+{% from "_next_request_run.html" import state_message, state_message_block, run_card, run_message, earlier_runs with context %}
+{% set facts = next_request.assessment %}
+{% macro status_pill(status) %}<span class="status status--{{ status|lower }}">{{ status|title }}</span>{% endmacro %}
+{% macro preview_result() %}
+<div class="next-request__result" id="next-request-result" role="status" tabindex="-1" data-preview-text="{{ next_request.selected.id }}">
+  {% if next_request.selected.audience == 'customer' %}
+  <h4>Customer request: {{ next_request.selected.label }}</h4>
+  <p class="next-request__tags"><span>Not sent</span><span>Recipient not confirmed</span></p>
+  {% else %}
+  <h4>Internal follow-up for the evidence reviewer</h4>
+  <p class="next-request__tags"><span>Not sent</span></p>
+  {% endif %}
+  <blockquote>{{ next_request.text }}</blockquote>
+  <small>Fixed wording prepared by the application, not by AI. Choosing it is not approving it.</small>
+</div>
+{% endmacro %}
+{% macro prepare_button() %}
+<div class="next-request__prepare">
+  <button type="submit" class="button button--primary"{% if next_request.runs and next_request.runs.running %} disabled{% endif %}>Prepare draft</button>
+  <small>{% if next_request.runs and next_request.runs.replaces_open_draft %}A new draft replaces the open one. {% endif %}You review the draft before it is used.</small>
+  <div role="status">{% call state_message_block('', 'hidden data-next-request-progress') %}<strong>Checking records and drafting...</strong> This can take up to 45 seconds.{% endcall %}</div>
+</div>
+{% endmacro %}
+{% set prepare = '/claims/' ~ claim.claim_number ~ '/next-request' %}
+{% set switched_on = next_request.switched_on %}
+<section class="next-request" id="next-request" aria-labelledby="next-request-title" data-next-request data-outcome="{{ facts.outcome if facts else 'unavailable' }}">
+  <div class="next-request__heading">
+    <div>
+      <h2 id="next-request-title">Next request</h2>
+      <p>{% if switched_on %}What can be requested comes from claim records, without AI. AI is used only when you prepare a draft.{% else %}Based on claim records, without AI.{% endif %} You decide what to ask for. Nothing is sent and the claim status does not change.</p>
+    </div>
+    {% if next_request.preview %}<span class="next-request__chip">Demo preview, synthetic data</span>{% endif %}
+  </div>
+  {% if next_request.intake and next_request.intake.raised %}
+  <div class="next-request__state next-request__state--check next-request__intake" role="note" aria-labelledby="next-request-intake-title" data-intake-flag="{{ next_request.intake.reason }}">
+    <h3 id="next-request-intake-title">Partner intake needs your review</h3>
+    <p>{{ next_request.intake.message }}</p>
+  </div>
+  {% endif %}
+  {% if not facts %}
+  {{ state_message('', 'Records could not be read. Try again.', 'check', 'next-request-result') }}
+  {% else %}
+  {% set runs = next_request.runs %}
+  {% if runs is none %}{{ state_message('', 'Earlier drafts could not be read. Try again.', 'check') }}
+  {% elif runs.latest %}
+  <div class="next-request__runs" id="next-request-run" tabindex="-1">
+    {% if runs.open_draft %}{{ run_message(runs.latest) }}{{ run_card(runs.open_draft) }}{% elif runs.latest.badge %}{{ run_card(runs.latest) }}{% else %}{{ run_message(runs.latest) }}{% endif %}
+  </div>
+  {% endif %}
+  {% if facts.outcome == 'no_request' %}{{ state_message('No request needed.', facts.message, '', 'next-request-result') }}
+  {% elif facts.outcome == 'manual_review' %}{{ state_message('Manual review.', facts.message ~ ' No request is offered until a person has checked the records.', 'check', 'next-request-result') }}{% endif %}
+
+  <div class="next-request__file">
+    <div>
+      <h3>Already on file</h3>
+      {% if facts.evidence %}
+      <ul class="next-request__records">
+        {% for item in facts.evidence %}<li data-on-file="{{ item.number }}"><div><strong>{{ item.title }}</strong><small><a href="#{{ item.number }}"><code>{{ item.number }}</code></a> &middot; {{ item.type_label }} &middot; <span>added {{ item.added_on }}</span></small></div>{{ status_pill(item.status) }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="next-request__empty">No evidence recorded.</p>
+      {% endif %}
+      {% if facts.coverage == 'not_migrated' %}<p class="next-request__fact">Coverage not migrated: no amount on record for at least one line.</p>{% endif %}
+      {% if facts.checksum_pending %}<p class="next-request__fact">Checksum awaiting backfill: {{ facts.checksum_pending|join(', ') }}.</p>{% endif %}
+    </div>
+    {% if facts.readiness %}
+    <div class="next-request__count">
+      <h3>Verified records: {{ facts.verified_count }}</h3>
+      <p>{{ facts.readiness }}</p>
+      <small>A count only. It does not name a document.</small>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if next_request.error %}{{ state_message('', next_request.error, 'check', 'next-request-result') }}{% endif %}
+  {% if facts.outcome == 'open' %}
+  {% set pending %}{% if not next_request.preview %}<span class="next-request__chip next-request__chip--quiet">Pending approval</span>{% endif %}{% endset %}
+  {% set customer_on = switched_on|reject('equalto', 'A')|list %}
+  {% set choose = customer_on and not next_request.drafting_problem %}
+  {% if next_request.drafting_problem %}{{ state_message('', next_request.drafting_problem, 'check') }}{% endif %}
+  {% set action = '/claims/' ~ claim.claim_number ~ '#next-request-result' %}
+  <div class="next-request__areas{% if not facts.awaiting_review %} next-request__areas--single{% endif %}">
+    {% if facts.awaiting_review %}
+    <div class="next-request__area next-request__area--internal" data-area="internal">
+      <div class="next-request__area-head"><h3>Internal step</h3><p>The evidence reviewer acts</p></div>
+      <div>
+        <p>Waiting for evidence review:</p>
+        <ul class="next-request__waiting">{% for item in facts.awaiting_review %}<li><strong>{{ item.title }}</strong> <code>{{ item.number }}</code></li>{% endfor %}</ul>
+      </div>
+      {% if next_request.is_offered('A') %}
+      <div class="next-request__action" data-line="A">
+        {% if next_request.preview %}
+        <form method="get" action="{{ action }}">
+          <input type="hidden" name="preview_line" value="A">
+          <button type="submit" class="button button--primary">Preview internal follow-up</button>
+        </form>
+        {% elif next_request.can_prepare('A') %}
+        <form method="post" action="{{ prepare }}" data-next-request-action>
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="line" value="A">
+          <strong>Follow-up on the driver statement</strong>
+          {{ prepare_button() }}
+        </form>
+        {% else %}<strong>Follow-up on the driver statement</strong>{% if 'A' not in switched_on %}{{ pending }}{% endif %}{% endif %}
+      </div>
+      {% elif facts.statement_waiting %}
+      <p class="next-request__fact" data-follow-up-note>No follow-up draft is offered: it needs exactly one waiting statement titled "Driver statement".</p>
+      {% endif %}
+      {% if next_request.selected and next_request.selected.id == 'A' %}{{ preview_result() }}{% endif %}
+    </div>
+    {% else %}
+    <div class="next-request__area next-request__area--internal next-request__area--strip" data-area="internal">
+      <h3>Internal step</h3><p>Nothing is waiting for the evidence reviewer.</p>
+    </div>
+    {% endif %}
+    <div class="next-request__area next-request__area--customer" data-area="customer">
+      <div class="next-request__area-head"><h3>Customer request</h3><p>You choose the document</p>{% if not customer_on %}{{ pending }}{% endif %}</div>
+      <p>Neither document is mandatory. Check what is on file before you choose.</p>
+      {% if next_request.preview %}<form method="get" action="{{ action }}" autocomplete="off" data-next-request-choice>
+      {% elif choose %}<form method="post" action="{{ prepare }}" autocomplete="off" data-next-request-action>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">{% endif %}
+      <fieldset class="next-request__choices">
+        <legend>Document</legend>
+        {% for line in next_request.customer_lines %}
+        <div class="next-request__choice" data-line="{{ line.id }}">
+          {% if next_request.preview %}<input type="radio" id="next-request-{{ line.id }}" name="preview_line" value="{{ line.id }}" required{% if next_request.selected and next_request.selected.id == line.id %} checked{% endif %} aria-describedby="on-file-{{ line.id }}"><label for="next-request-{{ line.id }}">{{ line.label }}</label>{% elif next_request.can_prepare(line.id) %}<input type="radio" id="next-request-{{ line.id }}" name="line" value="{{ line.id }}" required aria-describedby="on-file-{{ line.id }}"><label for="next-request-{{ line.id }}">{{ line.label }}</label>{% else %}<strong>{{ line.label }}</strong>{% if customer_on and line.id not in switched_on %}{{ pending }}{% endif %}{% endif %}
+          <small id="on-file-{{ line.id }}">{% for item in facts.on_file(line.id) %}{% if loop.first %}<span>On file:</span> {% endif %}<span><code>{{ item.number }}</code> {{ status_pill(item.status) }}</span> {% else %}None on file{% endfor %}</small>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% if next_request.preview %}<button type="submit" class="button button--primary">Preview customer request</button>
+      </form>{% elif choose %}{{ prepare_button() }}
+      </form>{% endif %}
+      {% set shown = next_request.selected and next_request.selected.id != 'A' %}
+      {% if shown %}{{ preview_result() }}{% endif %}
+      {% if next_request.preview %}<p class="next-request__hint" role="status" data-preview-hint{% if shown or facts.awaiting_review %} hidden{% endif %}>Choose a document and preview it. The exact wording appears here.</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% if runs %}{{ earlier_runs(runs) }}{% endif %}
+  {% endif %}
+</section>
+{% endif %}

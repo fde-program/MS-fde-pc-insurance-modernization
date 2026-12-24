@@ -211,7 +211,8 @@ resolved document, with server labels and citation links; no model writes text.
   `LOSS_DESK_POLICY_LOG_KEY` to keep identifiers stable across restarts; unset, a
   random key is made at start-up. The key is never logged. The uvicorn access log
   shows the policy routes as templates (`/claims/{claim}/policy-wording`), never the
-  claim number or document id; other routes log as before.
+  claim number or document id. Since Week 3 (NR-08) every other claim page and claim API
+  path is a template too (`/claims/{claim}`), without its query. Other routes log as before.
 - No question is sent for embedding when the document has no cached vectors or the
   cache cannot be read; the panel shows keyword results with a notice.
 - Questions holding part of a reference, a long digit run or a known name joined by
@@ -307,3 +308,289 @@ uv run python -m scripts.brief_live_check --live   # needs the variables above; 
 Both write only under `.local/brief-live-check/` and use their own seeded
 databases, never the working one. Review one dry-run request before the first
 live run, and record results in `docs/week-01/evaluation.md` only as observed.
+
+## Next-request demo preview
+
+The "Next request" panel on the claim page is live for the claim's assigned adjuster, with
+every request switched off ("Pending approval"). To show scenarios A and B before they are
+switched on:
+
+```powershell
+uv run python -m scripts.next_request_preview   # then open http://127.0.0.1:8766
+```
+
+It rebuilds its own synthetic database under `.local/next-request-preview/` at every start
+and removes the `LOSS_DESK_*`, gateway and AWS variables from its own process, so the working
+database and outbox ledger are not touched. No model is configured or called. It can run beside
+the normal application in the same browser: each keeps its own role. Every page carries a "Demo
+preview" strip. Choosing a request only shows its base text; nothing is saved, approved or sent.
+The other claim forms still work there, on the preview database only.
+
+## Synthetic demo with the approved request lines (Week 3, NR-11)
+
+The whole workflow, from the selection to approval or rejection, on synthetic claims only:
+
+```powershell
+uv run python -m scripts.synthetic_demo   # then open http://127.0.0.1:8767
+```
+
+**A, B1 and B2 are on in this demo only**, each approved by the claims manager with the date
+2026-12-23. In the normal application every request still says "Pending approval".
+
+- **Start:** the command prints the lines that are on, whether AI drafting is available, and
+  the links for the demo. Choose Eli Brooks (adjuster). It can run beside the normal
+  application (port 8765) and the preview (8766) in one browser; each keeps its own role.
+- **Stop:** Ctrl+C. **Reset:** start it again. Every start rebuilds the demo database, so
+  drafts, reviews and audit records of the last demo are gone. Never use `scripts.reset_db`
+  for it: that command resets the working database.
+- **Data:** the seed claims and the recorded partner submissions, in
+  `.local/synthetic-demo/demo.db`. Enter synthetic text only; the software cannot recognise
+  real data. Every page says "Synthetic demo" and that nothing is sent.
+- **Working files:** never opened, also when `LOSS_DESK_DB` or `LOSS_DESK_OUTBOX_LEDGER` point
+  to them. The command removes all `LOSS_DESK_*` variables from its own process.
+- **AI:** the model settings and prices of the next section are kept. With them, "Prepare
+  draft" makes **real model calls** through the gateway. The limits of the draft run hold,
+  among them 15 s between runs, USD 0.05 per claim and at most two attempts.
+- **No other model calls:** Claim Brief answers are switched off in the demo, whatever is
+  configured; its recorded facts are shown. A policy question uses keyword search only.
+- **Cost:** the USD 0.05 per claim and the recorded charges are kept in the demo database, so
+  **every start sets them back to zero**. They are not the total spent over several demos;
+  for that, add up the traces before each restart or use the gateway's own records.
+
+**Switch a line off or on** only in one reviewed change of two places: the approval table of
+the [NR-11 ticket](tickets/NR-11-enable-scenarios-for-synthetic-demo.md) ("Approved" and the
+date, or "Pending") and `ACTIVATED_LINES` in `scripts/synthetic_demo.py` (the line with the
+same date, or no entry). A test fails if the two differ. There is no option, variable or web
+address for it. The lines count only on a database with the demo mark (a row in `app_meta`),
+so the normal application shows "Pending approval" also on the demo database.
+
+| Message or symptom | What to do |
+|---|---|
+| `port 8767 is in use` | The demo is already open. Use it, or stop it with Ctrl+C first |
+| `exists and is not a marked demo database, or cannot be read` | Something else is at the demo location; it was not changed. Look at it, move it away or delete it yourself, then start again |
+| `nothing shows that it belongs to the demo` | A `demo.db-journal`, `-wal` or `-shm` file is beside the demo database, for example after the demo was killed. The command never deletes it. Check it, delete it yourself, then start again |
+| `is also a working file of the application` | A `LOSS_DESK_*` path in this terminal leads to a demo file. Use a new terminal, or remove the variables that the message names |
+| `is a link or has a second name` | The demo folder or a file in it leads somewhere else. Remove the link; never the file it leads to |
+| `did not give the expected results` | The recorded partner submissions were answered differently than expected. Check `fixtures/fnol_v1` and the application; the demo would be incomplete |
+| `is in use or cannot be deleted` | Close the program that has the demo database open, then start again |
+| "Pending approval" on a request | This is not the synthetic demo: check the address (port 8767) and the "Synthetic demo" label. In the demo itself, the database has lost its mark: start again |
+| "AI drafting unavailable" | The provider, model, region, gateway URL or prices are not set in this terminal. Set them, then start again |
+| "No AI draft: ..." | The run failed and nothing was drafted. The facts stay visible; the trace shows the step |
+
+## Next-request assistant model call (Week 3, NR-02)
+
+The assistant uses the same variables as the Claim Brief, with one difference:
+`FDE_GATEWAY_BASE_URL` is always required. Without the provider, model ID, region
+or a valid gateway URL no gateway is built (`not_configured`), and there is no
+direct AWS route: the gateway class itself refuses any call without a valid
+gateway endpoint. The Claim Brief's route is unchanged.
+
+The intended model is Amazon Nova Lite, `us.amazon.nova-lite-v1:0`, in the region
+set in `AWS_REGION`; the code does not check the model ID, so set it exactly. Use the
+FDE gateway key from the current session in `AWS_BEARER_TOKEN_BEDROCK`. Without
+it the AWS SDK falls back to any other credentials it finds on the machine; they
+would be used only to sign requests to the gateway, never for AWS directly.
+
+The model is offered no tools. If a reply holds a tool request, alone or beside a
+valid answer, or stops for tool use, the whole reply is discarded with the reason
+`unexpected_tool_request`. The log line holds that reason only, never the tool
+name, its arguments or the reply.
+
+Week 3 calls are stricter than the Claim Brief's in two more ways:
+
+- A reply counts only if it stopped with `end_turn` or `stop_sequence` and reports
+  whole, non-negative token counts. A full context window is `output_truncated`; a
+  missing, unknown or malformed stop reason, or invalid usage, is
+  `malformed_response`.
+- Only `throttled`, `service_error` and `connection_failure` may be retried, and
+  `service_error` is kept for positively transient errors (HTTP 500, 502, 503 or
+  the matching provider codes). Provider timeouts (HTTP 408, 504) are `timeout`;
+  other provider errors, such as a wrong model ID, are `unexpected_error`.
+
+Live check (manual, by a person only):
+
+```powershell
+uv run python -m scripts.next_request_live_check          # dry run: writes the exact request, no call
+uv run python -m scripts.next_request_live_check --live   # one call through the gateway
+```
+
+Only the exact `--live` flag makes a call; abbreviations are rejected. The answer
+must be one raw JSON object: a code fence, extra text or a repeated key fails.
+It uses a synthetic item and phrases, reads no claim and opens no database. The
+live run prints and records pass or fail per point, latency, tokens and estimated
+cost under `.local/next-request-live-check/`, never the reply or the gateway URL.
+If it fails, rerun once; if it fails again, AI drafting stays off and the AI
+platform administrator is told.
+
+## Next-request draft run (Week 3, NR-08)
+
+`POST /claims/{claim_number}/next-request` prepares one draft for the claim's assigned
+adjuster. **It refuses every request today**, because no request line is switched on
+(`APPROVED_LINES` is empty) and no setting can switch one on. The panel shows its button
+(NR-09) only for a line that is switched on. Without a configured model the route and the
+panel say "AI drafting unavailable".
+
+- **Limits:** 45 s per run, at most two attempts, 25 s left for each attempt, 6,000 prompt
+  characters, 200 output tokens, one run per claim at a time, 15 s between runs of one
+  adjuster on one claim.
+- **Drafts at the same time:** at most 4 per server process. A draft holds its request thread
+  until it ends, so without a limit many drafts would hold up every other page.
+  `LOSS_DESK_MAX_CONCURRENT_DRAFTS` changes the limit at the next start; an empty value means
+  4, and anything but a whole number of at least 1 stops the start with a message. Four is a
+  cautious first value, not a measured one: tune it after a load test and keep it well below
+  the 40 request threads of one process. Several processes have one limit each. The synthetic
+  demo and the preview ignore the variable and use 4.
+- **`event=drafts_at_capacity`:** a request found every slot in use. The adjuster was told
+  "AI drafting is busy. Please try again shortly."; no run, charge or cooldown was stored. If
+  it repeats, look for a slow provider first, then consider a higher limit.
+- **Log:** one `event=run_ended` line per run (logger `loss_desk.next_request`) with the
+  run ID, the claim's keyed pseudonym, the outcome, the time taken and a failure code:
+  INFO for a draft, WARNING otherwise. The run ID leads to the business audit records of
+  that run. `audit=pending` means that some of them could not be written yet.
+- **Missing audit records** are written later: before the claim's next run, at every start
+  and by the cleanup command. `event=audit_recovery` shows how many abandoned runs were
+  closed and how many records were written or are still `pending`. If `pending` stays above
+  zero, or `event=audit_recovery_failed` repeats, find out why `audit_log` takes no writes.
+- **`event=run_end_not_stored`:** the database did not take the end of a run before its
+  deadline. The run has no draft, can never go on and blocks new runs on that claim for at
+  most 90 s. The end is stored before the next start of a run in the same process. If the
+  application stops first, the recovery closes the run without the call's result; the log
+  line has its status and token counts.
+- **`event=run_was_closed`:** a model call returned after its run had ended, at the deadline
+  or by the recovery, or an end that had waited was stored after the recovery had closed the
+  run. The result was added to the ended run, which stays without a draft.
+  If this repeats together with the reason `deadline`, the provider is too slow.
+- **`event=audit_check_failed`:** the runs that still need a recovery could not be
+  determined, so the cleanup kept all run rows. Expired texts were still cleared.
+- **Cleanup command:** `Kept until their audit records are written: N` counts the expired
+  run rows it kept. It exits with 1 while any audit record is missing; run it again.
+- **`event=access_check_failed`:** access could not be read, for example because of a locked
+  database. The answer was 503 and nothing started.
+- **`access_denied`, `missing_credentials` or `not_configured`** as the reason: tell the AI
+  platform administrator. These are never retried.
+
+## Next-request draft panel and review (Week 3, NR-09)
+
+The assigned adjuster sees the stored runs of the claim in the "Next request" panel: the
+newest one, an open draft, up to 10 earlier drafts, and for each the "why" and the trace.
+`POST /claims/{claim_number}/next-request/{run_id}/approve` and `.../reject` review a draft.
+A review changes the run and the audit log only: nothing is sent and the claim status stays.
+
+- **To find a review:** `next_request.approved`, `.rejected` and `.review_refused` in the
+  audit log hold the run ID. The rejection reason is on that run in `next_request_runs`
+  until the cleanup clears it after 90 days; the audit record stays.
+- **`event=review_not_saved`:** the review or its audit record could not be stored, so
+  neither was. The draft is still open and the adjuster can try again. If it repeats, find
+  out why the database or `audit_log` takes no writes.
+- **`event=review_refusal_not_recorded`:** a review was refused, but the audit record of the
+  refusal could not be written. Nothing else changed.
+- **`event=runs_unavailable`:** the stored runs could not be read. The panel says so and
+  still shows the rule result. In a database without the tables, see the next section.
+- **`event=run_unreadable`:** the details of one run do not have the expected form. That run
+  is shown without them and without review controls.
+
+## Next-request evaluation and demo (Week 3, NR-10)
+
+**Offline evaluation** is the pytest run over the shared scenario table, with a scripted model:
+
+```powershell
+uv run pytest --junitxml=.local/next-request-eval/pytest.xml
+```
+
+**Live evaluation** (manual, by a person only). Set the variables of "Next-request assistant
+model call" and both prices first; the NR-02 live check must have passed for the same model
+and region.
+
+```powershell
+uv run python -m scripts.next_request_eval                  # dry run: claims, labels, requests; no call
+uv run python -m scripts.next_request_eval --live --pilot   # smoke test: 3 claims, never counted
+uv run python -m scripts.next_request_eval --live           # 200 claims: 160 calls, at most 320
+uv run python -m scripts.next_request_eval --report         # writes docs/week-03/evaluation.md
+```
+
+- The pilot passes only if every record in its result file is right: `correct`, two tools `ok`,
+  reported token use, no violation, and the endpoint verified. Exit code 0 only means finished.
+  Its three model inputs also occur in the measured claims, so it is not a holdout.
+- At the end it waits up to 80 s for results that arrive after their request.
+- It works on a new temporary database. The three request lines are on only in that process.
+- One claim at a time, 5 s pause after each call (`--pause`). It stops before the worst case of
+  the next run could pass USD 1.00, counted over all live results in the folder.
+- It also stops after `access_denied`, `missing_credentials` or `not_configured`. Every claim
+  measured before a stop is kept, and the report shows the actual sample.
+- Results go to `.local/next-request-eval/live-*.json`, without replies, claim numbers or the
+  gateway address. Keep all of them: the report lists every live run and uses the latest one.
+- The report needs a pytest result that is newer than the code; run pytest again after a change.
+- Do not change a claim or a label of `tests/next_request_sample.py` because of a result.
+  Their hashes are pinned in `tests/test_next_request_eval.py`.
+
+**Adjuster effort** is timed by hand on 5 claims. The report reads
+`.local/next-request-eval/effort.json` and labels it as an engineer measurement:
+`{"claims": [{"by_hand_seconds": 0, "by_hand_corrections": 0, "assistant_seconds": 0,
+"assistant_corrections": 0}]}` with five measured entries. Anything less is "Not evaluated".
+
+**Demo.** Set both variables from the [demo plan](week-03/evaluation-plan.md#5-monday-demo) in
+every terminal, then, with the application stopped:
+
+```powershell
+uv run python -m scripts.next_request_demo --prepare   # check both paths, reset, surge
+uv run python run.py                                   # in a second terminal
+uv run python -m scripts.next_request_demo             # demo steps 7 and 9, scripted model
+uv run pytest tests/test_next_request_scenario_matrix.py -k "O5 or O6" -v   # demo step 8
+uv run python -m scripts.next_request_demo --finish    # the working files are unchanged
+```
+
+`--prepare` runs the two commands of the demo plan. Every command stops before it changes
+anything if one of the variables does not lead to its demo file.
+
+## Next-request runs, cost budget and cleanup (Week 3, NR-05)
+
+Two tables hold the assistant's data: `next_request_runs` and
+`next_request_cost_ledger`. The draft route (NR-08) writes to them, but only for a request
+line that is switched on, and none is.
+
+**Existing databases: do not rely on an ordinary start to add the tables.** An
+ordinary start keeps the data only when the database's `seed_version` marker (table
+`app_meta`) equals the current one. If the marker is missing or different, it
+**deletes the rows of every application table**, the audit log and the cost ledger
+included, and seeds again. To keep the data:
+
+1. Stop the application and copy the database file.
+2. Add the missing tables, without seeding:
+
+   ```powershell
+   uv run python -m scripts.upgrade_schema
+   ```
+
+   It changes the database that `LOSS_DESK_DB` names and prints the path. It never
+   changes existing rows, and it refuses a database that does not exist or whose
+   existing tables lack columns. Such an older database is not supported: keep the copy.
+3. Read its last line. If it warns about the seed marker, always start this database
+   with `LOSS_DESK_SEED=0`. With that setting a start never seeds and never adds tables.
+
+**Cleanup deletes data.** It runs at every application start and by command:
+
+```powershell
+uv run python -m scripts.purge_next_requests --dry-run   # counts only, changes nothing
+uv run python -m scripts.purge_next_requests             # deletes
+```
+
+It clears draft texts and rejection reasons 90 days after the run and deletes run
+rows after 1 year, in the database that `LOSS_DESK_DB` names (the command prints
+the path). Claims, evidence, stored audit records and the cost ledger are never changed.
+Missing audit records of runs (NR-08) are written first. A run whose records cannot be
+written keeps its row, without texts, and the command ends with exit code 1; other expired
+rows are deleted as usual.
+Run it daily from the operating system's scheduler; without a schedule, expired
+data stays until the next start. A failed cleanup deletes nothing, logs
+`event=cleanup_failed` and does not stop the start. It trusts the computer's
+clock: a clock set far ahead would delete runs early.
+
+**Cost.** AI drafting needs both price variables (`LOSS_DESK_BEDROCK_INPUT_USD_PER_1K`
+and `LOSS_DESK_BEDROCK_OUTPUT_USD_PER_1K`), each above zero, and prices at which two
+attempts cost at most USD 0.01. Otherwise the start logs
+`event=ai_drafting_unavailable` with `prices_not_set` or `price_over_run_limit`.
+Each attempt is charged at its worst case to the claim's budget of USD 0.05 before
+it starts, and nothing is given back.
+
+The budget and both periods are working assumptions, not approved requirements
+([spec](week-03/spec.md#24-working-assumptions-not-approved), W3-WA5 and W3-WA6).

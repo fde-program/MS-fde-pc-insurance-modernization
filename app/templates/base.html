@@ -8,8 +8,11 @@
   <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}">
   <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
 </head>
-<body>
+{% set preview = request.app.state.next_request_preview %}
+{% set demo = preview or request.app.state.settings.demo_lines is not none %}
+<body{% if demo %} class="is-demo"{% endif %}>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  {% if demo %}<p class="demo-bar" role="note">{% if preview %}<strong>Demo preview</strong> Synthetic data. Nothing is sent.{% else %}<strong>Synthetic demo</strong> Nothing is sent.{% endif %}</p>{% endif %}
   {% if current_actor %}
   <div class="app-shell">
     <aside class="work-rail" aria-label="Primary navigation">

@@ -25,6 +25,7 @@ FALLBACK_NOTICE = (
     "No AI summary was generated. AI-based conflict checking was not performed."
 )
 FALLBACK_REASON_NOT_CONFIGURED = "No AI model is configured for this environment."
+BRIEF_OFF_IN_DEMO = "Claim Brief answers are switched off in the synthetic demo."
 WITHHELD_NOTICE = (
     "AI summary withheld: the response did not pass safety checks. "
     "Showing recorded information only."
