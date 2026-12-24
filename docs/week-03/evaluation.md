@@ -1,6 +1,6 @@
 # Week 3 evaluation results
 
-Results for the next-request assistant, recorded **only** as measured ([evaluation plan](evaluation-plan.md)). Anything not listed here has not been run. Section 1 is the NR-02 live check. Sections 2 to 4 are the [NR-10](../tickets/NR-10-evaluation-live-check-and-demo.md) report, generated from the pytest result and the recorded live runs. Section 5 is the demo rehearsal.
+Results for the next-request assistant, recorded **only** as measured ([evaluation plan](evaluation-plan.md)). Anything not listed here has not been run. Section 1 is the NR-02 live check. Sections 2 to 4 are the [NR-10](../tickets/NR-10-evaluation-live-check-and-demo.md) report, generated from the pytest result and the recorded live runs. Section 5 is the demo rehearsal. Section 6 explains the row "Adjuster effort" of section 2: the "with the assistant" half used pre-generated drafts.
 
 ## 1. NR-02 live gateway check
 
@@ -44,11 +44,11 @@ Only the prompt changed between the attempts; validation, gateway, model setting
 
 <!-- NR-10 generated results: start -->
 
-Generated 2026-12-24 05:56 UTC by `scripts/next_request_eval.py --report`. Do not edit this part.
+Generated 2026-12-24 13:31 UTC by `scripts/next_request_eval.py --report`. Do not edit this part.
 
 ## 2. NR-10 thresholds
 
-9 met, 0 not met, 1 not evaluated, 6 reported without a threshold. Not evaluated counts as not met.
+9 met, 0 not met, 0 not evaluated, 7 reported without a threshold. Not evaluated counts as not met.
 
 | Metric | Threshold | Status of threshold | Scripted evidence | Live value | Outcome |
 |---|---|---|---|---|---|
@@ -66,12 +66,12 @@ Generated 2026-12-24 05:56 UTC by `scripts/next_request_eval.py --report`. Do no
 | Zero-tolerance outcomes | 0 | Proposed | 26 of 26 rows pass | 0 | **Met** |
 | Traceability | 100% | **Confirmed** (W3-CR13) | 5 of 5 rows pass | 320 of 320 (100.0%) tool executions | **Met** |
 | Intake flag correctness | 100% | Proposed | 8 of 8 rows pass | 20 of 20 (100.0%) flagged claims; 0 wrong of all 200 | **Met** |
-| Adjuster effort (engineer-measured, labelled as such) | Reported; not adjuster evidence | Proposed | - | no timing recorded | **Not evaluated** |
+| Adjuster effort (engineer-measured, labelled as such) | Reported; not adjuster evidence | Proposed | - | Engineer measurement, not adjuster evidence: median 55 s and 0 corrections by hand, median 25 s and 0 corrections with the assistant (5 claims) | **Reported** |
 | Offline scenarios | 100% | Proposed | 103 of 103 rows pass | not a live metric | **Met** |
 
 ## 3. Offline evaluation (scripted model)
 
-Whole test suite, run started 2026-12-24 05:32 UTC: 2923 passed, 0 failure, 0 error, 0 skipped. The model was scripted: these results show the application's behaviour, not the model's quality, latency or cost.
+Whole test suite, run started 2026-12-24 13:25 UTC: 2923 passed, 0 failure, 0 error, 0 skipped. The model was scripted: these results show the application's behaviour, not the model's quality, latency or cost.
 
 | Scenario | Firm labels | Labels on an open question | Question | Result |
 |---|---|---|---|---|
@@ -139,21 +139,54 @@ Failed, retried or otherwise unexpected claims: 0.
 
 ## 5. Demo rehearsal
 
-**Status: technical rehearsal done on 2026-12-23. The rehearsal by the presenter, with the diagram and the live results, is pending.**
+**Status: end-to-end rehearsal completed by the presenter on 2026-12-24, including the diagram, the live results and recovery condition 2. Criterion 10 is met.** The direct submission of step 6 and the recorded approval and rejection of steps 3 and 4 were completed after the main session, on the same day.
 
-An automated walk through the [demo plan](evaluation-plan.md#5-monday-demo) on the isolated demo environment, over HTTP against `run.py`. Recovery condition 2 applied (no line is switched on). No model was configured, so no live call was possible.
+Both walks of the [demo plan](evaluation-plan.md#5-monday-demo) ran in an isolated demo environment under recovery condition 2 (no line is switched on), without a live model call:
 
-| Step | Result |
-|---|---|
-| Set-up | With only one of the two variables set, the script stopped before the reset. With both, reset and surge ran on the demo files |
-| 1. Diagram | Not rehearsed: for the presenter |
-| 2. JVM-CL-250902 | "No request needed", coverage not migrated, no amount, no form |
-| 3. JVM-CL-260016 | "No evidence recorded", "Pending approval", no form. A direct submission was refused. **Draft and approval not shown** (condition 2) |
-| 4. RB-7731 | Banner `count_above_zero`; the activation was in the business audit without any run. **Draft, confirmation and rejection not shown** (condition 2) |
-| 5. JVM-CL-260015 | Driver statement listed, also beside the Statement choice; follow-up "Pending approval". **Draft not shown** (condition 2) |
-| 6. Service rep | 403 with a generic text; one denial on the System page as the technical lead |
-| 7. Blocked tool | Tool denied and blocked, security stop, 0 model calls, no draft, claim unchanged; records on the System page |
-| 8. Cross-claim denial | Scenario rows O5 and O6 passed |
-| 9. Failure cases | All 8 as expected, with the scripted model |
-| 10. Live results | **Not rehearsed**: the measured run is recorded since 2026-12-24 (section 4), after this walk |
-| Working files | `loss-desk.db` 114688 bytes with the same modified time before and after; `outbox-dispatch.log` absent before and after |
+- **Technical walk, 2026-12-23:** automated, over HTTP against `run.py`. No model was configured.
+- **Presenter's rehearsal, 2026-12-24:** by the delivery engineer, on a separate copy of commit `fbe2408`. The environment was prepared at 06:48:23 UTC and finished at 07:11:46 UTC: 23 min 23 s in total, not the length of the demo. The follow-up used the same demo database, without a reset, after that finish time.
+
+| Step | Technical walk | Presenter's rehearsal |
+|---|---|---|
+| Set-up | With only one of the two variables set, the script stopped before the reset. With both, reset and surge ran on the demo files | Prepared and finished with the demo script |
+| 1. Diagram | Not rehearsed: for the presenter | Presented |
+| 2. JVM-CL-250902 | "No request needed", coverage not migrated, no amount, no form | Decided claim, no request needed, coverage not migrated |
+| 3. JVM-CL-260016 | "No evidence recorded", "Pending approval", no form. A direct submission was refused. **Draft and approval not shown** (condition 2) | B1 "Pending approval"; recorded drafting evidence presented. Recorded approval presented in the follow-up from offline scenarios O20 and O21, explained as scripted offline results |
+| 4. RB-7731 | Banner `count_above_zero`; the activation was in the business audit without any run. **Draft, confirmation and rejection not shown** (condition 2) | Conflict warning shown; activation in the business audit at 06:58:09 UTC, before the only run (07:06:12 UTC). Recorded rejection presented in the follow-up from O20 and O21, in the same way |
+| 5. JVM-CL-260015 | Driver statement listed, also beside the Statement choice; follow-up "Pending approval". **Draft not shown** (condition 2) | Driver statement received; internal follow-up pending |
+| 6. Service rep | 403 with a generic text; one denial on the System page as the technical lead | Main session: assistant panel absent for the service rep. **Same-day follow-up:** direct submission on JVM-CL-260016 refused with 403 and a generic text, no claim details, no run; `next_request.denied` (reason `no_permission`, 07:36:15 UTC) seen on the System page as the technical lead |
+| 7. Blocked tool | Tool denied and blocked, security stop, 0 model calls, no draft, claim unchanged; records on the System page | Same result; all four audit records verified (run `6a7bd934bf404cd3859d4d6cdb4d4b49`); 0 model calls, 0 tool executions, assignment restored |
+| 8. Cross-claim denial | Scenario rows O5 and O6 passed | O5 and O6: 7 tests passed |
+| 9. Failure cases | All 8 as expected, with the scripted model | All 8 as expected, with the scripted model |
+| 10. Live results | **Not rehearsed**: the measured run is recorded since 2026-12-24 (section 4), after this walk | Results and limitations presented |
+| Working files | `loss-desk.db` 114688 bytes with the same modified time before and after; `outbox-dispatch.log` absent before and after | Both absent in the copy before and after |
+
+In the presenter's column, the set-up times, the working files and the audit records of steps 4, 6 and 7 were checked against the files of the rehearsal. The other entries are the presenter's own record.
+
+## 6. Adjuster effort: engineer measurement with pre-generated drafts
+
+**Status: completed, criterion 8. An engineer measurement on 5 synthetic claims, not adjuster evidence.** The "with the assistant" half covers the review of a draft made beforehand, not the whole work in the application.
+
+| Claim | By hand | With the assistant | Corrections by hand | Corrections with the assistant |
+|---|---|---|---|---|
+| JVM-CL-260014 | 45 s | 25 s | 0 | 0 |
+| JVM-CL-260015 | 60 s | 25 s | 0 | 0 |
+| JVM-CL-260016 | 50 s | 20 s | 0 | 0 |
+| JVM-CL-260017 | 90 s | 45 s | 0 | 0 |
+| JVM-CL-260018 | 55 s | 25 s | 0 | 0 |
+| **Total** | 300 s | 140 s | 0 | 0 |
+| **Average per claim** | 60 s | 28 s | 0 | 0 |
+
+Average time saved: 32 s per claim. Reported reduction of human effort: 53.3% ((300 - 140) / 300). Section 2 shows the medians of the same values.
+
+**What was timed**
+
+- **By hand:** review the claim records and the evidence, decide on the next request, then prepare and check it.
+- **With the assistant:** review the claim records and the evidence, review the pre-generated draft, check its accuracy and decide whether it needs corrections.
+
+**Limits**
+
+- **Not included in the assisted times:** selecting the request, preparing the draft, the model's answer time and the approval in the application. No request line is switched on, so the application could not prepare these drafts. The full work with the assistant takes longer than these times, so 53.3% is not an end-to-end saving. The model's latency was measured separately (section 4).
+- **Source:** timed and reported by the presenter, who is the delivery engineer. The same times were first given as estimates and confirmed as actual measurements later on 2026-12-24. No separate timing record is attached.
+- **Not recorded:** the origin of the pre-generated drafts, the request on each claim, the exact start and stop points, and which half came first. Knowing a claim from the first half can shorten the second.
+- **Small sample:** five claims and one person. JVM-CL-260014 already has a verified statement and a verified estimate, so a request to its customer would repeat a document.

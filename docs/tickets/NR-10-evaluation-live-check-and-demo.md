@@ -6,7 +6,7 @@
 | Estimate | 4.5-6h, plus a manual live evaluation (about 30-60 min) |
 | Depends on | NR-02 to NR-09 (labels and scenario cases can be written earlier) |
 | Blocks | Delivery pull request |
-| Status | Built, not merged. Live evaluation done on 2026-12-24 ([results](../week-03/evaluation.md)). Pending: effort timing on 5 claims (criterion 8), demo rehearsal by the presenter (criterion 10) and the final independent review |
+| Status | Built, not merged. Live evaluation done on 2026-12-24 ([results](../week-03/evaluation.md)). End-to-end rehearsal completed on 2026-12-24 (criterion 10, [record](../week-03/evaluation.md#5-demo-rehearsal)). Effort comparison completed on 2026-12-24 with pre-generated drafts (criterion 8, [results and limits](../week-03/evaluation.md#6-adjuster-effort-engineer-measurement-with-pre-generated-drafts)). Final independent review passed |
 | Client approval | Approved 2026-12-22 on the program platform (claims manager) |
 
 Requirements: W3-CR10, W3-CR11, W3-CR13, W3-CR20, W3-CR21. Design: [evaluation plan](../week-03/evaluation-plan.md).
@@ -70,4 +70,4 @@ They describe how the ticket was built. The acceptance criteria are unchanged.
 - **A threshold is "Met" only on the whole sample.** After an early stop it is "Not met" if it cannot be reached any more, else "Not evaluated".
 - **Report:** `scripts/next_request_eval_report.py` reads metric names, thresholds and their status from the plan, and replaces only the marked part of `evaluation.md`. It lists every live run, failure and retry. It refuses a pytest result older than the code, a scripted result in the place of a live one, and a live result that does not hold the pinned claims once and in order.
 - **Demo step 7** needs a started run while no line is on. The script passes the line to the selection check for that one run on the demo database, as the preview does. Step 9 runs on temporary databases.
-- **Limit of the effort comparison:** with no line switched on, the application cannot prepare a draft for the "with the assistant" half. It stays "Not evaluated" until that is possible and timed.
+- **Limit of the effort comparison:** with no line switched on, the application cannot prepare a draft for the "with the assistant" half. That half was therefore timed as the review of pre-generated drafts, without selecting, preparing or approving in the application. Section 6 of the results states this limit; the work in the application itself has not been timed.
