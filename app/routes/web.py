@@ -399,7 +399,7 @@ def prepare_next_request(
     """
     require_form_token(request, access, claim_number, form.get("csrf", ""))
     state = request.app.state
-    page = f"/claims/{claim_number}"
+    page = _stored_claim_path(request, claim_number)
     gateway = state.next_request_gateway
     if gateway is None:
         return redirect(page, error=draft.message_for(draft.NOT_CONFIGURED))
@@ -469,7 +469,7 @@ def _review_next_request(
 ) -> RedirectResponse:
     require_form_token(request, access, claim_number, form.get("csrf", ""))
     state = request.app.state
-    page = f"/claims/{claim_number}"
+    page = _stored_claim_path(request, claim_number)
     try:
         result, current = review.review_draft(
             state.settings.database_path,
@@ -517,6 +517,11 @@ def _claim_brief_slot_free(request: Request, actor_id: str, claim_number: str) -
         return False
     calls[key] = now
     return True
+
+
+def _stored_claim_path(request: Request, claim_number: str) -> str:
+    """The claim page as a redirect target, built from the stored number, never the URL text."""
+    return f"/claims/{_claim_or_404(request, claim_number)['claim_number']}"
 
 
 def _claim_or_404(request: Request, claim_number: str):
@@ -687,6 +692,7 @@ def add_evidence(
 ):
     actor = require_permission(request, Permission.ADD_EVIDENCE)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    page = _stored_claim_path(request, claim_number)
     try:
         request.app.state.evidence_service.add(
             actor=actor,
@@ -697,8 +703,8 @@ def add_evidence(
             body=body,
         )
     except DomainError as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
-    return redirect(f"/claims/{claim_number}", notice="Evidence record added.")
+        return redirect(page, error=str(exc))
+    return redirect(page, notice="Evidence record added.")
 
 
 @router.post("/evidence/{evidence_number}/review")
@@ -735,6 +741,7 @@ def transition_claim(
 ):
     actor = require_permission(request, Permission.TRANSITION_CLAIM)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    page = _stored_claim_path(request, claim_number)
     try:
         request.app.state.claim_service.transition(
             actor=actor,
@@ -743,8 +750,8 @@ def transition_claim(
             note=note,
         )
     except (DomainError, ValueError) as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
-    return redirect(f"/claims/{claim_number}", notice="Claim state updated.")
+        return redirect(page, error=str(exc))
+    return redirect(page, notice="Claim state updated.")
 
 
 @router.post("/claims/{claim_number}/decision")
@@ -758,6 +765,7 @@ def decide_claim(
 ):
     actor = require_permission(request, Permission.DECIDE_CLAIM)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    page = _stored_claim_path(request, claim_number)
     try:
         request.app.state.claim_service.decide(
             actor=actor,
@@ -767,8 +775,8 @@ def decide_claim(
             approved_amount=approved_amount,
         )
     except (DomainError, ValueError) as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
-    return redirect(f"/claims/{claim_number}", notice="Human decision recorded.")
+        return redirect(page, error=str(exc))
+    return redirect(page, notice="Human decision recorded.")
 
 
 @router.get("/system", response_class=HTMLResponse)
