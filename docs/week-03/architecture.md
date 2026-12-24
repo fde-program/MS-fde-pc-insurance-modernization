@@ -92,6 +92,7 @@ The existing parser cannot be reused as it is: `BedrockGateway._parse` ([bedrock
 | Cost per claim | USD 0.05 (W3-WA6), cumulative in the ledger | Each attempt is charged at its worst case before it starts |
 | Active runs per claim | 1 | Prevents double spending and duplicate drafts |
 | Cooldown | 15 s per adjuster and claim | Existing Claim Brief pattern |
+| Drafts at the same time | 4 per server process, set by `LOSS_DESK_MAX_CONCURRENT_DRAFTS` | A draft holds a request thread for up to 45 s; a cautious first value, to be tuned after a load test |
 
 **Cost charging.** Before each attempt, one short `BEGIN EXCLUSIVE` transaction checks that the claim's ledger total plus the attempt's worst case stays within USD 0.05, and adds that worst case. Amounts are whole millionths of a US dollar, rounded up. A price of zero counts as unset, because it would switch the budget off. Nothing is given back later, so the ledger can only overstate spend. The actual cost reported by the gateway is stored per attempt on the run for reporting; each token count is stored as reported, also when the reply itself is unusable. A count that was not (validly) reported, for example after a timeout, is stored as unknown, not as zero; an attempt with an unknown count has no actual cost, and a run with such an attempt has no total, only the known part. A run that dies mid-attempt has already been charged. An attempt that is stopped before its charge costs nothing. One that is stopped after its charge and before it was sent keeps the charge, and is stored as `not_sent` with zero tokens and zero actual cost.
 
@@ -163,6 +164,7 @@ Run statuses: `RUNNING` -> one of `NO_DRAFT` (with an outcome code, including `s
 | Request | No session | Actor boundary | 401 | Choose a role | Yes |
 | | Wrong role, not assigned, bad form token | Actor boundary, CSRF | 403, audited, no claim data, no draft | "Not available for your role or this claim" | Yes |
 | | Run in progress, cooldown | Run table | Refuse | "A draft is already being prepared" or "Please wait before trying again" | Yes |
+| | As many drafts as allowed already run | Slots of the server process | Refuse before the run starts | "AI drafting is busy. Please try again shortly." | Yes |
 | | Claim cost budget used | Ledger | No model call | "AI budget for this claim is used. Rule results only" | Yes |
 | | AI not configured, prices unset or too high for the caps, gateway missing | Configuration | No model call | "AI drafting unavailable: <reason>" with rule results | Yes |
 | Request rules | Records unreadable | Database error | Stop | "Records could not be read. Try again" | Yes |

@@ -125,6 +125,7 @@ SELECTION_UNKNOWN = "selection_unknown"
 SELECTION_NOT_AVAILABLE = "selection_not_available"
 PROMPT_TOO_LARGE = "prompt_too_large"
 DATABASE_ERROR = "database_error"
+AT_CAPACITY = "at_capacity"  # this server process already prepares as many drafts as it may
 
 DRAFT_SAVED_MESSAGE = (
     "Draft prepared and saved for your review. Nothing was sent and the claim status did not "
@@ -136,6 +137,7 @@ _MESSAGES = {
     PRICES_NOT_SET: "AI drafting unavailable: the model's prices are not set.",
     PRICE_OVER_RUN_LIMIT: "AI drafting unavailable: the model's prices are above the limit.",
     COOLDOWN: "Please wait a few seconds before trying again.",
+    AT_CAPACITY: "AI drafting is busy. Please try again shortly.",
     RUN_IN_PROGRESS: "A draft is already being prepared for this claim.",
     SELECTION_UNKNOWN: "Choose one of the requests listed for this claim.",
     SELECTION_NOT_AVAILABLE: "This request is not available for this claim now.",

@@ -434,6 +434,16 @@ panel say "AI drafting unavailable".
 - **Limits:** 45 s per run, at most two attempts, 25 s left for each attempt, 6,000 prompt
   characters, 200 output tokens, one run per claim at a time, 15 s between runs of one
   adjuster on one claim.
+- **Drafts at the same time:** at most 4 per server process. A draft holds its request thread
+  until it ends, so without a limit many drafts would hold up every other page.
+  `LOSS_DESK_MAX_CONCURRENT_DRAFTS` changes the limit at the next start; an empty value means
+  4, and anything but a whole number of at least 1 stops the start with a message. Four is a
+  cautious first value, not a measured one: tune it after a load test and keep it well below
+  the 40 request threads of one process. Several processes have one limit each. The synthetic
+  demo and the preview ignore the variable and use 4.
+- **`event=drafts_at_capacity`:** a request found every slot in use. The adjuster was told
+  "AI drafting is busy. Please try again shortly."; no run, charge or cooldown was stored. If
+  it repeats, look for a slow provider first, then consider a higher limit.
 - **Log:** one `event=run_ended` line per run (logger `loss_desk.next_request`) with the
   run ID, the claim's keyed pseudonym, the outcome, the time taken and a failure code:
   INFO for a draft, WARNING otherwise. The run ID leads to the business audit records of

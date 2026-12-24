@@ -142,6 +142,11 @@ class Assessment:
     def awaiting_review(self) -> tuple[EvidenceOnFile, ...]:
         return tuple(item for item in self.evidence if item.status == EvidenceStatus.RECEIVED)
 
+    @property
+    def statement_waiting(self) -> bool:
+        """A statement with any title waits. Without A, the panel then says why (NR-04)."""
+        return any(item.type == "statement" for item in self.awaiting_review)
+
     def on_file(self, line_id: str) -> tuple[EvidenceOnFile, ...]:
         """Records of the type this customer line asks for, whatever their status."""
         return tuple(item for item in self.evidence if item.type == LINES[line_id].evidence_type)

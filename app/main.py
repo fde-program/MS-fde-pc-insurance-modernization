@@ -4,6 +4,7 @@ import logging
 import sqlite3
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
+from threading import BoundedSemaphore
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -157,6 +158,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # is counted from the stored runs, so it holds for every process on the database.
     app.state.next_request_gateway = build_next_request_gateway(active_settings)
     app.state.next_request_cooldown_seconds = NEXT_REQUEST_COOLDOWN_SECONDS
+    # A draft holds its request thread until it ends, so only some may run at the same time.
+    app.state.next_request_slots = BoundedSemaphore(active_settings.max_concurrent_drafts)
     app.state.policy_pseudonymizer = ClaimPseudonymizer.from_env()
     configure_policy_logging()
     app.state.tool_specs = TOOL_SPECS

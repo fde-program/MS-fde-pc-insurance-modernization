@@ -26,6 +26,7 @@ from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
 from app.modernization import next_request_draft as draft
 from app.modernization import next_request_review as review
+from app.modernization.bedrock import NextRequestGateway
 from app.modernization.claim_brief import (
     AI_BADGE,
     BRIEF_OFF_IN_DEMO,
@@ -403,12 +404,35 @@ def prepare_next_request(
     gateway = state.next_request_gateway
     if gateway is None:
         return redirect(page, error=draft.message_for(draft.NOT_CONFIGURED))
+    # Before the run starts, so that a refusal stores and charges nothing.
+    if not state.next_request_slots.acquire(blocking=False):
+        next_request_logger.warning(
+            "next_request event=drafts_at_capacity claim=%s",
+            state.policy_pseudonymizer(claim_number),
+        )
+        return redirect(page, error=draft.message_for(draft.AT_CAPACITY))
+    try:
+        return _run_draft(request, claim_number, access, form.get("line", ""), gateway, page)
+    finally:
+        state.next_request_slots.release()
+
+
+def _run_draft(
+    request: Request,
+    claim_number: str,
+    access: ClaimAccess,
+    line_id: str,
+    gateway: NextRequestGateway,
+    page: str,
+) -> RedirectResponse:
+    """Start and complete one run. The caller holds a slot for it."""
+    state = request.app.state
     try:
         run = draft.begin_run(
             state.settings,
             access.actor.id,
             claim_number,
-            form.get("line", ""),
+            line_id,
             cooldown_seconds=state.next_request_cooldown_seconds,
         )
     except draft.AccessRefused as refused:
