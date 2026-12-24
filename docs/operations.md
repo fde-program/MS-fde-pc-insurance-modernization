@@ -211,7 +211,8 @@ resolved document, with server labels and citation links; no model writes text.
   `LOSS_DESK_POLICY_LOG_KEY` to keep identifiers stable across restarts; unset, a
   random key is made at start-up. The key is never logged. The uvicorn access log
   shows the policy routes as templates (`/claims/{claim}/policy-wording`), never the
-  claim number or document id; other routes log as before.
+  claim number or document id. Since Week 3 (NR-08) every other claim page and claim API
+  path is a template too (`/claims/{claim}`), without its query. Other routes log as before.
 - No question is sent for embedding when the document has no cached vectors or the
   cache cannot be read; the panel shows keyword results with a notice.
 - Questions holding part of a reference, a long digit run or a known name joined by
@@ -370,10 +371,47 @@ cost under `.local/next-request-live-check/`, never the reply or the gateway URL
 If it fails, rerun once; if it fails again, AI drafting stays off and the AI
 platform administrator is told.
 
+## Next-request draft run (Week 3, NR-08)
+
+`POST /claims/{claim_number}/next-request` prepares one draft for the claim's assigned
+adjuster. **It refuses every request today**, because no request line is switched on
+(`APPROVED_LINES` is empty) and no setting can switch one on. There is no button yet
+(NR-09). Without a configured model it answers "AI drafting unavailable".
+
+- **Limits:** 45 s per run, at most two attempts, 25 s left for each attempt, 6,000 prompt
+  characters, 200 output tokens, one run per claim at a time, 15 s between runs of one
+  adjuster on one claim.
+- **Log:** one `event=run_ended` line per run (logger `loss_desk.next_request`) with the
+  run ID, the claim's keyed pseudonym, the outcome, the time taken and a failure code:
+  INFO for a draft, WARNING otherwise. The run ID leads to the business audit records of
+  that run. `audit=pending` means that some of them could not be written yet.
+- **Missing audit records** are written later: before the claim's next run, at every start
+  and by the cleanup command. `event=audit_recovery` shows how many abandoned runs were
+  closed and how many records were written or are still `pending`. If `pending` stays above
+  zero, or `event=audit_recovery_failed` repeats, find out why `audit_log` takes no writes.
+- **`event=run_end_not_stored`:** the database did not take the end of a run before its
+  deadline. The run has no draft, can never go on and blocks new runs on that claim for at
+  most 90 s. The end is stored before the next start of a run in the same process. If the
+  application stops first, the recovery closes the run without the call's result; the log
+  line has its status and token counts.
+- **`event=run_was_closed`:** a model call returned after its run had ended, at the deadline
+  or by the recovery, or an end that had waited was stored after the recovery had closed the
+  run. The result was added to the ended run, which stays without a draft.
+  If this repeats together with the reason `deadline`, the provider is too slow.
+- **`event=audit_check_failed`:** the runs that still need a recovery could not be
+  determined, so the cleanup kept all run rows. Expired texts were still cleared.
+- **Cleanup command:** `Kept until their audit records are written: N` counts the expired
+  run rows it kept. It exits with 1 while any audit record is missing; run it again.
+- **`event=access_check_failed`:** access could not be read, for example because of a locked
+  database. The answer was 503 and nothing started.
+- **`access_denied`, `missing_credentials` or `not_configured`** as the reason: tell the AI
+  platform administrator. These are never retried.
+
 ## Next-request runs, cost budget and cleanup (Week 3, NR-05)
 
 Two tables hold the assistant's data: `next_request_runs` and
-`next_request_cost_ledger`. Nothing writes to them until the draft route exists (NR-08).
+`next_request_cost_ledger`. The draft route (NR-08) writes to them, but only for a request
+line that is switched on, and none is.
 
 **Existing databases: do not rely on an ordinary start to add the tables.** An
 ordinary start keeps the data only when the database's `seed_version` marker (table
@@ -403,7 +441,10 @@ uv run python -m scripts.purge_next_requests             # deletes
 
 It clears draft texts and rejection reasons 90 days after the run and deletes run
 rows after 1 year, in the database that `LOSS_DESK_DB` names (the command prints
-the path). Claims, evidence, audit records and the cost ledger are never touched.
+the path). Claims, evidence, stored audit records and the cost ledger are never changed.
+Missing audit records of runs (NR-08) are written first. A run whose records cannot be
+written keeps its row, without texts, and the command ends with exit code 1; other expired
+rows are deleted as usual.
 Run it daily from the operating system's scheduler; without a schedule, expired
 data stays until the next start. A failed cleanup deletes nothing, logs
 `event=cleanup_failed` and does not stop the start. It trusts the computer's

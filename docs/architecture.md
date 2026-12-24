@@ -59,9 +59,12 @@ These are executable, not narrative; each has tests and a reproducible pressure 
 | HTTP and security headers | `app/main.py`, `app/routes/` | local entrypoints, CSP, forms, JSON responses |
 | Authorization | `app/auth.py`, `app/domain.py` | role permissions, CSRF, actor cookie lookup |
 | Next-request rules and panel | `app/modernization/next_request_rules.py` | decision table 0.4, exact wording, evidence on file, fingerprint; no model, every line switched off |
-| Next-request runs, cost and retention | `app/modernization/next_request_store.py` | run record, per-claim cost ledger, deletion of expired drafts and runs; no model call and no route yet |
+| Next-request runs, cost and retention | `app/modernization/next_request_store.py` | run record, per-claim cost ledger, saving a checked draft, deletion of expired drafts and runs; no model call |
 | Partner-intake review flag | `app/modernization/next_request_intake.py` | yes/no human-review flag read from `fnol_submissions`, its banner text and activation record; never an input to status, rules or decisions |
-| Next-request read-only tools | `app/modernization/next_request_tools.py` | the two tools with their access check and audit record, listed values only; no model call and no route yet |
+| Next-request read-only tools | `app/modernization/next_request_tools.py` | the two tools with their access check and audit record, listed values only; no model call |
+| Next-request prompt and answer check | `app/modernization/next_request_prompt.py` | fixed instructions, the model request, strict check of the IDs in the answer; no input or output |
+| Next-request audit trail | `app/modernization/next_request_audit.py` | complete trail before a draft; missing records written later from the run row; abandoned runs closed; never repeats a tool or model call |
+| Next-request draft run | `app/modernization/next_request_draft.py` | run start, both tools, one model call with at most one retry, save; every line is switched off, so the route refuses each request |
 | Next-request assistant access | `app/modernization/next_request_access.py` | assigned-adjuster check, denial audit |
 | Claim behavior | `app/services/claims.py` | first notice, state gates, human decisions, frozen-limit checks, audit events |
 | Evidence behavior | `app/services/evidence.py` | append-only evidence and review outcomes |
