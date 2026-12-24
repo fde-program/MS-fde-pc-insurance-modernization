@@ -334,8 +334,8 @@ The whole workflow, from the selection to approval or rejection, on synthetic cl
 uv run python -m scripts.synthetic_demo   # then open http://127.0.0.1:8767
 ```
 
-**No line is activated yet.** Until the claims manager approves A, B1 or B2 one by one, the
-demo shows "Pending approval" for each and prepares no draft.
+**A, B1 and B2 are on in this demo only**, each approved by the claims manager with the date
+2026-12-23. In the normal application every request still says "Pending approval".
 
 - **Start:** the command prints the lines that are on, whether AI drafting is available, and
   the links for the demo. Choose Eli Brooks (adjuster). It can run beside the normal
@@ -357,11 +357,10 @@ demo shows "Pending approval" for each and prepares no draft.
   **every start sets them back to zero**. They are not the total spent over several demos;
   for that, add up the traces before each restart or use the gateway's own records.
 
-**Activate a line** after its own approval, in one reviewed change: set "Approved" and the
-date in the approval table of the
-[NR-11 ticket](tickets/NR-11-enable-scenarios-for-synthetic-demo.md), and add the line with
-the same date to `ACTIVATED_LINES` in `scripts/synthetic_demo.py`, for example
-`{"B1": "2026-12-28"}`. A test fails if the two differ. There is no option, variable or web
+**Switch a line off or on** only in one reviewed change of two places: the approval table of
+the [NR-11 ticket](tickets/NR-11-enable-scenarios-for-synthetic-demo.md) ("Approved" and the
+date, or "Pending") and `ACTIVATED_LINES` in `scripts/synthetic_demo.py` (the line with the
+same date, or no entry). A test fails if the two differ. There is no option, variable or web
 address for it. The lines count only on a database with the demo mark (a row in `app_meta`),
 so the normal application shows "Pending approval" also on the demo database.
 
@@ -374,7 +373,7 @@ so the normal application shows "Pending approval" also on the demo database.
 | `is a link or has a second name` | The demo folder or a file in it leads somewhere else. Remove the link; never the file it leads to |
 | `did not give the expected results` | The recorded partner submissions were answered differently than expected. Check `fixtures/fnol_v1` and the application; the demo would be incomplete |
 | `is in use or cannot be deleted` | Close the program that has the demo database open, then start again |
-| "Pending approval" on a request | The line has no recorded activation. This is expected today |
+| "Pending approval" on a request | This is not the synthetic demo: check the address (port 8767) and the "Synthetic demo" label. In the demo itself, the database has lost its mark: start again |
 | "AI drafting unavailable" | The provider, model, region, gateway URL or prices are not set in this terminal. Set them, then start again |
 | "No AI draft: ..." | The run failed and nothing was drafted. The facts stay visible; the trace shows the step |
 

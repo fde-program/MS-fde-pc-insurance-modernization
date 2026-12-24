@@ -105,7 +105,7 @@ The working database and the working ledger are never reset for the demo.
 2. **Lines not switched on:** steps 3 to 5 show the evidence on file and "Pending approval" live; the AI draft, approval and rejection are shown from the recorded evaluation results, labelled as such.
 3. **Model or gateway unavailable:** step 3 shows "AI drafting unavailable" with the rule results (the desk keeps working), plus the recorded live results.
 
-**Synthetic demo command (NR-11).** `run.py` never has a line switched on, so steps 3 to 5 can run live only in `scripts/synthetic_demo.py`, on its own database and address ([operations](../operations.md#synthetic-demo-with-the-approved-request-lines-week-3-nr-11)), and only for the lines with a recorded activation approval. For every other line recovery condition 2 applies. The other steps use the environment above.
+**Synthetic demo command (NR-11).** `run.py` never has a line switched on, so steps 3 to 5 can run live only in `scripts/synthetic_demo.py`, on its own database and address ([operations](../operations.md#synthetic-demo-with-the-approved-request-lines-week-3-nr-11)), and only for the lines with a recorded activation approval: A, B1 and B2, dated 2026-12-23. If the model is unavailable there, recovery condition 3 applies. The other steps use the environment above.
 
 | # | Show | Covers |
 |---|---|---|

@@ -42,11 +42,15 @@ from app.seed import seed_database
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-# Request line -> date of its own demo activation approval by the claims manager, for example
-# {"B1": "2026-12-28"}. Add a line only in a reviewed change, together with the same date in
-# the approval table of docs/tickets/NR-11-enable-scenarios-for-synthetic-demo.md: a test
-# compares the two. No setting, option or web address changes this.
-ACTIVATED_LINES: dict[str, str] = {}
+# Request line -> date of its own demo activation approval by the claims manager. Change a line
+# only in a reviewed change, together with the same date in the approval table of
+# docs/tickets/NR-11-enable-scenarios-for-synthetic-demo.md: a test compares the two. No
+# setting, option or web address changes this.
+ACTIVATED_LINES: dict[str, str] = {
+    "A": "2026-12-23",
+    "B1": "2026-12-23",
+    "B2": "2026-12-23",
+}
 
 DEMO_DIR = PROJECT_ROOT / ".local" / "synthetic-demo"
 HOST, PORT = "127.0.0.1", 8767  # run.py uses 8765, the preview 8766
