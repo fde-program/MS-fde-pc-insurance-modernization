@@ -65,6 +65,8 @@ These are executable, not narrative; each has tests and a reproducible pressure 
 | Next-request prompt and answer check | `app/modernization/next_request_prompt.py` | fixed instructions, the model request, strict check of the IDs in the answer; no input or output |
 | Next-request audit trail | `app/modernization/next_request_audit.py` | complete trail before a draft; missing records written later from the run row; abandoned runs closed; never repeats a tool or model call |
 | Next-request draft run | `app/modernization/next_request_draft.py` | run start, both tools, one model call with at most one retry, save; every line is switched off, so the route refuses each request |
+| Next-request draft review | `app/modernization/next_request_review.py` | approve, or reject with a scrubbed reason, in one transaction with its audit record; never the claim, its evidence or the outbox |
+| Next-request panel and trace | `app/modernization/next_request_view.py` | stored runs as panel states, the "why" and the trace; read-only, for the assigned adjuster |
 | Next-request assistant access | `app/modernization/next_request_access.py` | assigned-adjuster check, denial audit |
 | Claim behavior | `app/services/claims.py` | first notice, state gates, human decisions, frozen-limit checks, audit events |
 | Evidence behavior | `app/services/evidence.py` | append-only evidence and review outcomes |

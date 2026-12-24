@@ -37,6 +37,7 @@ def redact_policy_path(path: str) -> str:
 _CLAIM_ACTIONS = frozenset(
     {"brief", "evidence", "transition", "decision", "next-request", "retrieval"}
 )
+_REVIEW_ACTIONS = frozenset({"approve", "reject"})  # of one next-request run (NR-09)
 
 
 def redact_claim_path(path: str) -> str:
@@ -58,6 +59,8 @@ def redact_claim_path(path: str) -> str:
         return "/".join((shown, *rest))
     if len(rest) == 1:
         return f"{shown}/{{claim}}"
+    if len(rest) == 4 and rest[1] == "next-request" and rest[3] in _REVIEW_ACTIONS:
+        return f"{shown}/{{claim}}/next-request/{{run}}/{rest[3]}"
     known = len(rest) == 2 and rest[1] in _CLAIM_ACTIONS
     return f"{shown}/{{claim}}/{rest[1] if known else '{other}'}"
 
