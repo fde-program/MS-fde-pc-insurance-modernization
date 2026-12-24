@@ -258,6 +258,51 @@ def test_the_internal_step_is_one_line_when_nothing_waits(adjuster):
     assert "next-request__areas--single" not in panel(adjuster, DRIVER_CLAIM)
 
 
+FOLLOW_UP_NOTE = (
+    "No follow-up draft is offered: it needs exactly one waiting statement titled "
+    '"Driver statement".'
+)
+
+
+@pytest.mark.parametrize(
+    ("change", "noted", "offered"),
+    [
+        ("", False, True),
+        ("title = ' DRIVER statement '", False, True),
+        ("title = 'Statement of the driver'", True, False),
+        ("title = 'Witness statement'", True, False),
+        ("category = 'report'", False, False),  # no statement waits
+        ("status = 'VERIFIED'", False, False),
+    ],
+)
+def test_the_panel_says_why_a_waiting_statement_has_no_follow_up(
+    app, adjuster, change, noted, offered
+):
+    with transaction(app.state.settings.database_path) as connection:
+        if change:
+            connection.execute(f"UPDATE evidence SET {change}")  # noqa: S608
+    html = panel(adjuster, DRIVER_CLAIM)
+    assert (FOLLOW_UP_NOTE in words(html)) is noted
+    assert ('data-line="A"' in html) is offered
+
+
+def test_two_waiting_driver_statements_are_listed_and_explained(app, adjuster):
+    path = app.state.settings.database_path
+    copied = "claim_id, title, category, body, source, status, added_by, created_at, sha256"
+    with transaction(path) as connection:
+        connection.execute(
+            f"INSERT INTO evidence(evidence_number, {copied}) SELECT 'JVM-EV-990001', {copied} "  # noqa: S608
+            "FROM evidence WHERE title = 'Driver statement'"
+        )
+    html = panel(adjuster, DRIVER_CLAIM)
+    internal, _ = html.split('data-area="customer"')
+    assert "JVM-EV-990001" in internal and internal.count("<li>") == 2
+    assert words(internal).count(FOLLOW_UP_NOTE) == 1 and 'data-line="A"' not in html
+    with transaction(path) as connection:
+        connection.execute("UPDATE claims SET status = 'READY_DECISION'")
+    assert "data-follow-up-note" not in panel(adjuster, DRIVER_CLAIM)  # nothing is offered
+
+
 def test_a_shown_text_and_its_hint_are_never_visible_together(preview):
     """The page script swaps the two when another document is chosen (checked in a browser)."""
     hint = r'<p class="next-request__hint" role="status" data-preview-hint( hidden)?>'

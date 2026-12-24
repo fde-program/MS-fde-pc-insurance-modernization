@@ -104,6 +104,8 @@
         </form>
         {% else %}<strong>Follow-up on the driver statement</strong>{% if 'A' not in switched_on %}{{ pending }}{% endif %}{% endif %}
       </div>
+      {% elif facts.statement_waiting %}
+      <p class="next-request__fact" data-follow-up-note>No follow-up draft is offered: it needs exactly one waiting statement titled "Driver statement".</p>
       {% endif %}
       {% if next_request.selected and next_request.selected.id == 'A' %}{{ preview_result() }}{% endif %}
     </div>
