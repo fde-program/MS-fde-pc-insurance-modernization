@@ -377,9 +377,29 @@ class NextRequestGateway(BedrockGateway):
         """True once a client exists: create_client returns only one pinned to the gateway."""
         return self._client is not None
 
-    def complete(self, request: ModelRequest) -> ModelResult:
+    def prepare(self) -> str:
+        """Create the client now. Returns the reason it cannot be created, or empty.
+
+        Creating it can take time, so the caller does this before its last checks and before
+        an attempt is charged (NR-08). Nothing is sent.
+        """
+        if not self._is_routed() or not self.model_id or not self.region:
+            return NOT_CONFIGURED
+        try:
+            if self._client is None:
+                self._client = create_client(
+                    self._client_factory, self.region, self.route.endpoint_url
+                )
+        except Exception as exc:  # noqa: BLE001 - its text could hold a setting
+            return self._classify(exc)
+        return ""
+
+    def _is_routed(self) -> bool:
         endpoint = self.route.endpoint_url
-        if self.route.error or endpoint is None or not is_gateway_endpoint(endpoint):
+        return not self.route.error and endpoint is not None and is_gateway_endpoint(endpoint)
+
+    def complete(self, request: ModelRequest) -> ModelResult:
+        if not self._is_routed():
             return self._fallback(NOT_CONFIGURED)
         return super().complete(request)
 

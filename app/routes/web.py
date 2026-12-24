@@ -7,10 +7,12 @@ import time
 from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Form, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.requests import ClientDisconnect
 
 from app.auth import (
     current_actor,
@@ -22,6 +24,7 @@ from app.auth import (
 from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission
 from app.legacy.coverage import coverage_view
+from app.modernization import next_request_draft as draft
 from app.modernization.claim_brief import (
     AI_BADGE,
     COOLDOWN_REASON,
@@ -32,10 +35,17 @@ from app.modernization.claim_brief import (
     fallback_reason_text,
 )
 from app.modernization.claim_brief_model import PROMPT_VERSION, QUESTIONS, generate_answers
-from app.modernization.next_request_access import ClaimAccess, authorize_claim
+from app.modernization.next_request_access import (
+    ClaimAccess,
+    authorize_claim,
+    require_allowed,
+    require_claim_access,
+    require_form_token,
+)
 from app.modernization.next_request_intake import IntakeFlag, read_intake_flag, record_activation
 from app.modernization.next_request_rules import NextRequestPanel
 from app.modernization.next_request_rules import build_panel as next_request_panel
+from app.modernization.next_request_store import RunRefused
 from app.modernization.policy_documents import Resolved
 from app.modernization.policy_privacy import MAX_RAW_QUESTION_CHARS
 from app.modernization.policy_results import (
@@ -299,6 +309,96 @@ def policy_wording(
     )
     log_question(pseudonym, result, panel, reason="" if slot_free else "cooldown")
     return _claim_page(request, claim, ai={"state": "idle"}, policy=panel)
+
+
+def next_request_access(request: Request, claim_number: str) -> ClaimAccess:
+    """The assistant's guard as a dependency: it runs before the form is looked at.
+
+    Access that cannot be read is a refusal with a plain answer, not a server error.
+    """
+    try:
+        return require_claim_access(request, claim_number)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        next_request_logger.warning(
+            "next_request event=access_check_failed claim=%s error=%s",
+            request.app.state.policy_pseudonymizer(claim_number),
+            type(exc).__name__,
+        )
+        detail = "The records could not be read. Try again."
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail) from exc
+
+
+async def next_request_form(
+    request: Request, _access: Annotated[ClaimAccess, Depends(next_request_access)]
+) -> dict[str, str]:
+    """The form token and the selected line. A field that is not exactly one text is empty.
+
+    Read by hand: declared form fields are checked before the guard and answer 422, which no
+    audit record would show. An empty token or line is refused like any other wrong one.
+    """
+    try:
+        async with request.form() as form:
+            sent = {name: form.getlist(name) for name in ("csrf", "line")}
+    except ClientDisconnect:
+        raise
+    except Exception:  # noqa: BLE001 - a body that is not a readable form
+        sent = {}
+    return {
+        name: values[0] if len(values) == 1 and isinstance(values[0], str) else ""
+        for name, values in sent.items()
+    }
+
+
+@router.post("/claims/{claim_number}/next-request")
+def prepare_next_request(
+    request: Request,
+    claim_number: str,
+    access: Annotated[ClaimAccess, Depends(next_request_access)],
+    form: Annotated[dict[str, str], Depends(next_request_form)],
+):
+    """Prepare one draft for the request the adjuster selected (NR-08).
+
+    The form gives the selected line and the form token, nothing else. The answer is a
+    redirect with a fixed message, so a page refresh never starts a second run. The draft
+    itself is shown and reviewed on the claim page (NR-09).
+    """
+    require_form_token(request, access, claim_number, form.get("csrf", ""))
+    state = request.app.state
+    page = f"/claims/{claim_number}"
+    gateway = state.next_request_gateway
+    if gateway is None:
+        return redirect(page, error=draft.message_for(draft.NOT_CONFIGURED))
+    try:
+        run = draft.begin_run(
+            state.settings,
+            access.actor.id,
+            claim_number,
+            form.get("line", ""),
+            cooldown_seconds=state.next_request_cooldown_seconds,
+        )
+    except draft.AccessRefused as refused:
+        require_allowed(request, refused.access, claim_number)  # records it and answers 401/403
+        raise  # not reached: that access is refused
+    except RunRefused as refused:
+        return redirect(page, error=draft.message_for(refused.reason))
+    except Exception as exc:  # noqa: BLE001 - nothing was started, stored or charged
+        next_request_logger.warning(
+            "next_request event=run_not_started claim=%s error=%s",
+            state.policy_pseudonymizer(claim_number),
+            type(exc).__name__,
+        )
+        return redirect(page, error=draft.message_for(draft.DATABASE_ERROR))
+    code = draft.prepare_draft(
+        state.settings.database_path,
+        run,
+        gateway,
+        claim_ref=state.policy_pseudonymizer(claim_number),
+    )
+    if code:
+        return redirect(page, error=draft.message_for(code))
+    return redirect(page, notice=draft.DRAFT_SAVED_MESSAGE)
 
 
 def _slot_free(
