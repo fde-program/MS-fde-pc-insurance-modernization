@@ -205,6 +205,23 @@ def test_the_activated_lines_are_exactly_the_approvals_recorded_in_the_ticket():
     assert ticket_approvals() == synthetic_demo.ACTIVATED_LINES
 
 
+def test_the_activated_demo_runs_every_scenario_to_its_review(start):
+    """The recorded activations themselves, not test-only lines, with a scripted model."""
+    demo = start(*synthetic_demo.ACTIVATED_LINES)
+    assert demo.app.state.settings.demo_lines == set(LINE_IDS)
+    assert re.search(r"Lines on +A, B1, B2\n", synthetic_demo.guide(demo.app))
+    before = business_tables(demo.path)
+    for line, action in (("A", "approve"), ("B1", "approve"), ("B2", "reject")):
+        run_id = demo.draft(claim_for(line), line)
+        run = runs(demo.path)[-1]
+        assert (run["note_text"], run["status"]) == (TEXTS[line], "DRAFT")  # a person decides
+        kind, _ = outcome(demo.review(claim_for(line), run_id, action, reason=REASON))
+        assert kind == "notice"
+    assert [run["status"] for run in runs(demo.path)] == ["APPROVED", "APPROVED", "REJECTED"]
+    assert business_tables(demo.path) == before
+    assert rules.APPROVED_LINES == frozenset()  # the normal application has none
+
+
 @pytest.mark.parametrize("active", SUBSETS, ids=lambda lines: "+".join(lines) or "none")
 def test_each_line_is_on_only_if_it_was_activated(start, active):
     demo = start(*active)

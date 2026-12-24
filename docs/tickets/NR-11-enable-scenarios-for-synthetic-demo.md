@@ -6,8 +6,8 @@
 | Estimate | 2-3h |
 | Depends on | NR-08, NR-09; written activation approval for each line |
 | Blocks | Nothing |
-| Status | Ticket approved. Built, not merged; independent review passed. No line is activated |
-| Client approval | **Ticket approved 2026-12-23 by Luis Ortega, Claims Manager, by email** ([approval record](README.md#week-3-approval-record)). This approves the ticket only. The activation of A, B1 and B2 is still **Pending**, each on its own ([table below](#individual-demo-activation-approval--2026-12-23)); code and pull request approval are also separate |
+| Status | Ticket approved. Built and merged to `dev` (PR 31); independent review passed. A, B1 and B2 activated for the synthetic demo in a separate change, not merged; its independent review passed |
+| Client approval | **Ticket approved 2026-12-23 by Luis Ortega, Claims Manager, by email** ([approval record](README.md#week-3-approval-record)). **The activation of A, B1 and B2 for the synthetic demo is approved, each dated 2026-12-23** and confirmed in writing on the program platform on 2026-12-24, 09:16 ([table below](#individual-demo-activation-approval--2026-12-23)); code and pull request approval are separate |
 
 Requirements: W3-CR2, W3-CR6, W3-CR25, W3-CR26, W3-CR27. Design: [decision table 0.4, part 3](../week-03/decision-table.md#3-scenarios-a-and-b-business-agreement-confirmed-not-switched-on).
 
@@ -30,9 +30,9 @@ Reference: Decision Table v0.4, Part 3.
 
 | Line | Scenario | Business agreement | Demo activation | Approval date |
 |---|---|---|---|---|
-| A | Internal driver statement verification follow-up | Confirmed | Pending | — |
-| B1 | Customer statement request | Confirmed | Pending | — |
-| B2 | Customer repair estimate request | Confirmed | Pending | — |
+| A | Internal driver statement verification follow-up | Confirmed | Approved | 2026-12-23 |
+| B1 | Customer statement request | Confirmed | Approved | 2026-12-23 |
+| B2 | Customer repair estimate request | Confirmed | Approved | 2026-12-23 |
 
 Each line requires an explicit, individually dated
 activation approval from the claims manager.
@@ -127,7 +127,7 @@ The shared [Definition of Done](README.md#definition-of-done-every-ticket) appli
 
 They describe how the ticket was built. The acceptance criteria are unchanged.
 
-- **No line is on yet.** `ACTIVATED_LINES` in [synthetic_demo.py](../../scripts/synthetic_demo.py) is empty, because every line in the [approval table](#individual-demo-activation-approval--2026-12-23) is Pending. A test compares the two. To activate a line, change both in one reviewed change: "Approved" and the date in the table, and the same date in the list.
+- **A, B1 and B2 are on, in the demo only.** `ACTIVATED_LINES` in [synthetic_demo.py](../../scripts/synthetic_demo.py) holds each line with its approval date from the [approval table](#individual-demo-activation-approval--2026-12-23). A test compares the two. To switch a line off again, change both in one reviewed change: "Pending" and no date in the table, and no entry in the list.
 - **Two conditions, checked together.** The demo command hands its lines to the application in `Settings.demo_lines`, which no environment variable can set. They count only on a database with the demo mark. The mark is read again with every check of a selection: on the page, at the start of a run, before each model attempt, when the draft is saved and at the review. `APPROVED_LINES` and the rules are unchanged, and `check_selection` is still the only gate.
 - **A draft made in the demo cannot be approved in the normal application,** also when that opens the demo database: there it counts as out of date.
 - **Files.** The mark is a row in the existing `app_meta` table, so there is no schema change. Before the command opens or deletes anything, it compares the real places of its files with the working files (the configured and the default ones) and stops on any overlap. It also stops on links, Windows junctions and files with a second name. Only the marked database itself is ever deleted: a SQLite journal, WAL or SHM file beside it stops the command, because nothing shows who owns it.
